@@ -70,8 +70,8 @@ export function GroomingRunSheet({
     ? downloadSheetPdf({
         title: "Master parlour sheet", subtitle: dayLabel, landscape: true, fileName: `parlour-sheet-${pdfDay(day)}.pdf`,
         total: { value: petTotal, label: "dogs", sub: `${jobs.length} appts` },
-        sections: [{ columns: [{ label: "Time", width: 18 }, { label: "Station", width: 22 }, { label: "Dog & breed", width: 50 }, { label: "Owner", width: 36 }, { label: "Service / brief" }, { label: "Groomer", width: 26 }, { label: "Start", width: 16 }, { label: "Finish", width: 16 }],
-          rows: chronological.map((j) => [time(j), j.groomer, petLine(j), owner(j), brief(j), "", "", ""]),
+        sections: [{ columns: [{ label: "Time", width: 18 }, { label: "Station", width: 22 }, { label: "Dog & breed", width: 50 }, { label: "Owner", width: 36 }, { label: "Service / brief" }, { label: "Condition of dog", width: 34 }, { label: "Groomer", width: 26 }, { label: "Start", width: 16 }, { label: "Finish", width: 16 }],
+          rows: chronological.map((j) => [time(j), j.groomer, petLine(j), owner(j), brief(j), "", "", "", ""]),
           footer: "Write your name or initials when you take a dog. Front desk checked: ______________________" }],
       })
     : downloadSheetPdf({
@@ -158,8 +158,9 @@ export function GroomingRunSheet({
                 <th className={TH} style={{ width: "8%" }}>Time</th>
                 <th className={TH} style={{ width: "9%" }}>Station</th>
                 <th className={TH} style={{ width: "20%" }}>Dog / owner</th>
-                <th className={TH} style={{ width: "22%" }}>Service / brief</th>
-                <th className={TH} style={{ width: "11%" }}>Groomer</th>
+                <th className={TH} style={{ width: "18%" }}>Service / brief</th>
+                <th className={TH} style={{ width: "13%" }}>Condition of dog</th>
+                <th className={TH} style={{ width: "10%" }}>Groomer</th>
                 <th className={TH} style={{ width: "7%" }}>Start</th>
                 <th className={TH} style={{ width: "7%" }}>Finish</th>
                 <th className={TH}>Notes</th>
@@ -175,6 +176,7 @@ export function GroomingRunSheet({
                   <td className={TD}>{j.groomer}</td>
                   {dogCell(j)}
                   {briefCell(j)}
+                  <td className={TD}>{writeBox}</td>
                   <td className={TD}>{writeBox}</td>
                   <td className={TD}>{writeBox}</td>
                   <td className={TD}>{writeBox}</td>
