@@ -40,7 +40,8 @@ export function DaycareRegisterSheet({
 
   return (
     <>
-    {rows.length > 0 && <PdfButton onClick={pdf} />}
+    {rows.length > 0 && !alertsQ.isLoading && !alertsQ.error && <PdfButton onClick={pdf} />}
+    {alertsQ.error && <p role="alert" className="text-destructive">Unable to load dog breeds. Please retry before downloading the register.</p>}
     <Sheet
       title="Daycare register"
       subtitle={dayLabel}
@@ -58,7 +59,7 @@ export function DaycareRegisterSheet({
           <thead>
             <tr>
               <th className={TH} style={{ width: "4%" }}>#</th>
-              <th className={TH} style={{ width: "24%" }}>Dog / owner</th>
+              <th className={TH} style={{ width: "24%" }}>Dog / breed / owner</th>
               <th className={TH} style={{ width: "12%" }}>Plan</th>
               <th className={TH} style={{ width: "11%" }}>In (time)</th>
               <th className={TH} style={{ width: "11%" }}>Out (time)</th>
@@ -79,6 +80,7 @@ export function DaycareRegisterSheet({
                       {r.pet_name}
                       <AlertChips alerts={a?.alerts ?? []} />
                     </div>
+                    {a?.breed && <div className="text-xs print:text-[8pt]">{a.breed}</div>}
                     <div className="text-xs print:text-[8pt]">{r.customer_name}</div>
                     {a?.medical && (
                       <div className="mt-0.5 text-xs font-semibold print:text-[8pt]">Medical: {a.medical}</div>

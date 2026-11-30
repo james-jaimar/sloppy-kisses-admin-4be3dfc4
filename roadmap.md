@@ -1,5 +1,10 @@
 # Roadmap — Charlotte's grooming snags (25 Oct 2026)
 
+## Daycare printed breeds (30 Nov 2026)
+- [x] Show saved breeds under dog names on daily and weekly daycare sheets; weekly PDF now includes breeds using the existing tenant-scoped pet read, including Stay & Play and trial dogs. Daily PDF already includes breeds; both downloads wait for breed loading and block on breed-read errors.
+- [x] All three weekly register regressions passed; preview build OK and diff checks clean. No scheduling or billing changes.
+- [ ] Signed-in staff sheet/PDF walkthrough: unavailable because this user-managed Supabase cannot supply a staff session; live PDF layout remains unverified.
+
 ## Ritasha Kalidas hotel quote repair (30 Nov 2026)
 - [x] Staff hotel saves now derive a missing stay-level accommodation from the first pet's valid selection; eight helper regressions and preview build passed.
 - [x] The permission-checked hotel quote operation now applies the same fallback to existing enquiries, while still rejecting missing or species-incompatible accommodation.
