@@ -4,7 +4,7 @@
 - [x] Staff hotel saves now derive a missing stay-level accommodation from the first pet's valid selection; eight helper regressions and preview build passed.
 - [x] The permission-checked hotel quote operation now applies the same fallback to existing enquiries, while still rejecting missing or species-incompatible accommodation.
 - [x] BK00414 now has Hotel accommodation and draft QU-4906 at R4,055.00: Bella R1,680, Benji extra-pet R1,380, Stay & Play R500 and 50%-discounted grooms R222.50/R272.50. No invoice or customer message was created.
-- [ ] Closure choice: 26 December is the configured Day of Goodwill closure and closure_override remains false; keep the booking draft unless James explicitly approves Requested with an override.
+- [x] James explicitly approved the Day of Goodwill closure override; BK00414 is now Requested with closure_override true, while QU-4906 remains an unsent R4,055.00 draft with no invoice.
 - [ ] Signed-in staff retry/readback: unavailable on the external user-managed Supabase. The temporary repair endpoint was deleted; no credentials were requested.
 
 ## Grooming diary hotel guests and unassigned visibility (30 Nov 2026)
