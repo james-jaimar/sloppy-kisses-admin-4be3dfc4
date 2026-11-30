@@ -5570,6 +5570,7 @@ export type Database = {
           public_view_token: string
           rebill_credit_note_id: string | null
           rebill_reason: string | null
+          recurring_hold: boolean
           reminders_paused: boolean
           replaces_invoice_id: string | null
           scheduled_release_date: string | null
@@ -5613,6 +5614,7 @@ export type Database = {
           public_view_token?: string
           rebill_credit_note_id?: string | null
           rebill_reason?: string | null
+          recurring_hold?: boolean
           reminders_paused?: boolean
           replaces_invoice_id?: string | null
           scheduled_release_date?: string | null
@@ -5656,6 +5658,7 @@ export type Database = {
           public_view_token?: string
           rebill_credit_note_id?: string | null
           rebill_reason?: string | null
+          recurring_hold?: boolean
           reminders_paused?: boolean
           replaces_invoice_id?: string | null
           scheduled_release_date?: string | null
@@ -5751,6 +5754,7 @@ export type Database = {
           next_number: number
           payment_terms_days: number
           prices_include_vat: boolean
+          recurring_invoice_reminder_days: number
           reminder_days: number[]
           service_terms: Json
           tenant_id: string
@@ -5783,6 +5787,7 @@ export type Database = {
           next_number?: number
           payment_terms_days?: number
           prices_include_vat?: boolean
+          recurring_invoice_reminder_days?: number
           reminder_days?: number[]
           service_terms?: Json
           tenant_id: string
@@ -5815,6 +5820,7 @@ export type Database = {
           next_number?: number
           payment_terms_days?: number
           prices_include_vat?: boolean
+          recurring_invoice_reminder_days?: number
           reminder_days?: number[]
           service_terms?: Json
           tenant_id?: string

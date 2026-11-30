@@ -5,6 +5,7 @@ import { AppHeader } from "@/components/layout/AppHeader";
 import { useCurrentTenant } from "@/lib/tenant/TenantContext";
 import { useInvoices, useAllPayments, useIssueInvoice, useVoidInvoice, useUpdateInvoice, useInvoicingSettings, useSendInvoiceEmail } from "./queries";
 import { InvoiceStatusChip, fmtZar } from "./status";
+import { RecurringInvoiceReminders } from "./recurring/RecurringInvoiceReminders";
 import { NewInvoiceDrawer } from "./NewInvoiceDrawer";
 import { format, parseISO } from "date-fns";
 import { Can, useCan } from "@/components/auth/Can";
@@ -369,6 +370,7 @@ export default function InvoicesListPage() {
       <div className="flex-1 space-y-6 p-6">
         {tab === "invoices" ? (
           <>
+            <RecurringInvoiceReminders tenantId={tenantId} />
             {canSeeTotals && <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
               <Stat label="Outstanding" value={fmtZar(stats.outstanding)} tone="text-sk-coral-dark" />
               <div className="sk-card p-5">

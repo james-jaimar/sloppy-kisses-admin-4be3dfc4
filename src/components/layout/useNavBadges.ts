@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase/client";
 import { useCurrentUser } from "@/lib/tenant/TenantContext";
+import { useHeldRecurringInvoices } from "@/features/invoices/recurring/useHeldRecurringInvoices";
 import { useHotelReviewCounts } from "@/features/hotelCattery/useHotelReviewCounts";
 
 /**
@@ -62,7 +63,10 @@ export function useNavBadges(): Record<string, number> {
     },
   });
 
+  const heldRepeat = useHeldRecurringInvoices(tenantId, isPlatform || hasPermission("invoices.update"));
+
   return {
+    "invoices.update": heldRepeat.data?.due.length ?? 0,
     "hotel.view": hotelCounts.data?.total ?? 0,
     "comms.view": commsFailures.data ?? 0,
     "daycare.view": daycareAttention.data ?? 0,

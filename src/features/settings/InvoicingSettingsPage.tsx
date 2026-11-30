@@ -33,6 +33,7 @@ export default function InvoicingSettingsPage() {
     service_terms: {} as Record<string, string>,
     grooming_invoice_release_mode: "appointment_day",
     grooming_invoice_lead_days: 1,
+    recurring_invoice_reminder_days: 3,
   });
   const [interestRunning, setInterestRunning] = useState(false);
   const [interestPreview, setInterestPreview] = useState<{ customers: number; total: number; percent: number } | null>(null);
@@ -68,6 +69,7 @@ export default function InvoicingSettingsPage() {
         ),
         grooming_invoice_release_mode: d.grooming_invoice_release_mode ?? "appointment_day",
         grooming_invoice_lead_days: d.grooming_invoice_lead_days ?? 1,
+        recurring_invoice_reminder_days: Number((d as any).recurring_invoice_reminder_days ?? 3),
       });
     }
   }, [settingsQ.data]);
@@ -93,6 +95,7 @@ export default function InvoicingSettingsPage() {
         auto_invoice_grooming: form.auto_invoice_grooming,
         grooming_invoice_release_mode: form.grooming_invoice_release_mode,
         grooming_invoice_lead_days: form.grooming_invoice_lead_days,
+        recurring_invoice_reminder_days: form.recurring_invoice_reminder_days,
         auto_invoice_transport: form.auto_invoice_transport,
         billing_cycle: form.billing_cycle,
         billing_run_day: form.billing_run_day,
@@ -262,6 +265,13 @@ export default function InvoicingSettingsPage() {
                 </select>
               </Field>
               {form.grooming_invoice_release_mode === "days_before" && <Field label="Days beforehand"><input type="number" min={0} max={365} disabled={!canManage} value={form.grooming_invoice_lead_days} onChange={e => setForm({ ...form, grooming_invoice_lead_days: Number(e.target.value) })} className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm" /></Field>}
+            </div>
+          </Section>
+
+          <Section title="Repeat booking invoices">
+            <p className="mb-3 text-sm text-muted-foreground">The first visit in a repeat series is invoiced as normal. Later visits are kept as internal draft invoices, never sent to the client, until staff issue them. Staff are reminded on the Invoices page this many days before each visit.</p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Remind staff (days before visit)"><input type="number" min={0} max={60} disabled={!canManage} value={form.recurring_invoice_reminder_days} onChange={e => setForm({ ...form, recurring_invoice_reminder_days: Number(e.target.value) })} className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm" /></Field>
             </div>
           </Section>
 
