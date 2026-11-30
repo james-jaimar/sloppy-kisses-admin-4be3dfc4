@@ -1,4 +1,4 @@
-import { collectionDestination } from "@/features/shared/payments/invoiceSummary";
+import { groomingHandoff, HotelGuestChip } from "./hotelGuest";
 import { useBookingPeekClick } from "@/features/bookings/BookingPeek";
 import { useEffect, useState } from "react";
 import { AlertTriangle, Clock, PawPrint, User } from "lucide-react";
@@ -67,7 +67,7 @@ export function GroomingCard({
   const pet = card.pets[0];
   const otherPets = card.pets.length - 1;
   const isMobile = card.service_type === "grooming_mobile";
-  const destination = collectionDestination(card.status === "ready", Boolean(inDaycare));
+  const destination = groomingHandoff(card.status, card.parent_booking_id, Boolean(inDaycare));
   const hasResource = Boolean(card.resource);
 
   return (
@@ -93,7 +93,7 @@ export function GroomingCard({
         <BookingStatusChip status={card.status} />
       </div>
 
-      {destination && <div className="text-xs font-semibold text-sk-turquoise-dark">{destination === "daycare" ? "Ready · return to daycare" : "Ready for collection"}</div>}
+      {destination && <div className="text-xs font-semibold text-sk-turquoise-dark">{destination === "hotel" ? "Ready · return to hotel" : destination === "daycare" ? "Ready · return to daycare" : "Ready for collection"}</div>}
 
       {card.shift_note && (
         <div className="truncate rounded bg-sk-orange-soft px-2 py-0.5 text-[11px] font-semibold text-sk-orange" title={card.shift_note}>
@@ -127,7 +127,8 @@ export function GroomingCard({
             {card.resource.name}
           </span>
         )}
-        {inDaycare && <InDaycareChip status={card.status} />}
+        <HotelGuestChip parentBookingId={card.parent_booking_id} status={card.status} />
+        {!card.parent_booking_id && inDaycare && <InDaycareChip status={card.status} />}
         <PaymentChip bookingId={card.id} showPaid={card.status === "ready"} collection={card.status === "ready"} />
         {prefsState && <GroomingPrefsChip state={prefsState} onClick={onSetPrefs} compact />}
         <StayPlayBadge sessions={stayPlay} graceMinutes={stayPlayGraceMinutes} />

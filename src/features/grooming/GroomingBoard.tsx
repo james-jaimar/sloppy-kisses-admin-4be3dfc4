@@ -19,6 +19,7 @@ import { useStayPlayFlags } from "@/features/daycare/stayPlayQueries";
 import { useDaycarePetIdsForDay } from "./daycareLink";
 import { useGroomingPrefsStates } from "./instructions/prefsQueries";
 import { BookingGroomingPrefsDialog } from "./instructions/BookingGroomingPrefsDialog";
+import { groomingHandoff } from "./hotelGuest";
 
 export function GroomingBoard({ day }: { day: Date }) {
   const { tenant } = useCurrentTenant();
@@ -61,7 +62,8 @@ export function GroomingBoard({ day }: { day: Date }) {
   }, [bookingsQ.data]);
 
   async function moveCard(card: GroomingBoardCard, toCol: GroomingColumn) {
-    const target = GROOMING_COLUMNS.find((c) => c.key === toCol)!;
+    const target = GROOMING_COLUMNS.find((c) => c.key === toCol);
+    if (!target || !tenantId) return;
     if (columnForStatus(card.status) === toCol) return;
 
     // Soft vaccination gate on Check-in
@@ -74,7 +76,7 @@ export function GroomingBoard({ day }: { day: Date }) {
         if (!(await confirm({ title: "Vaccinations not up to date", description: `${parts.join(" · ")}. Continue and log override?`, confirmLabel: "Continue & override" }))) return;
         try {
           await logVaccinationOverride({
-            tenantId: tenantId!,
+            tenantId,
             bookingId: card.id,
             note: `Override at check-in. ${parts.join(" · ")}`,
           });
@@ -86,7 +88,9 @@ export function GroomingBoard({ day }: { day: Date }) {
 
     try {
       await updateStatus.mutateAsync({ bookingId: card.id, status: target.targetStatus });
-      if (toCol === "ready" && isInDaycare(card)) {
+      if (toCol === "ready" && groomingHandoff("ready", card.parent_booking_id, isInDaycare(card)) === "hotel") {
+        toast.success("Ready — return to hotel");
+      } else if (toCol === "ready" && isInDaycare(card)) {
         toast.success(`${card.pets[0]?.name ?? "Dog"} is ready — return to daycare`, {
           description: "This dog is in daycare today. Take it back to the daycare floor; no need to call the owner.",
           duration: 8000,

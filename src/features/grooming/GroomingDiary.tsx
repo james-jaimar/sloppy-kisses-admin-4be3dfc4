@@ -20,6 +20,7 @@ import { BookingFormModal } from "@/features/bookings/BookingFormModal";
 import { useGroomingBoardBookings, useRescheduleGrooming, type GroomingBoardCard } from "./queries";
 import { groomDayNumbers } from "./dayNumbers";
 import { InDaycareChip, useDaycarePetIdsForDay } from "./daycareLink";
+import { HotelGuestChip } from "./hotelGuest";
 import { useGroomingPrefsStates } from "./instructions/prefsQueries";
 import { GroomingPrefsChip } from "./instructions/GroomingPrefsChip";
 import { BookingGroomingPrefsDialog } from "./instructions/BookingGroomingPrefsDialog";
@@ -255,6 +256,51 @@ export function GroomingDiary({ day }: { day: Date }) {
           />
         )}
 
+        {/* Unassigned strip */}
+        <div
+          aria-label="Unassigned grooming bookings"
+          className={unassigned.length ? "rounded-lg border-2 border-sk-orange/50 bg-sk-orange-soft p-3" : "rounded-lg border border-dashed border-border px-3 py-2"}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => { e.preventDefault(); void handleUnassign(); }}
+        >
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-sk-orange">
+            <AlertTriangle className="h-3.5 w-3.5" /> Unassigned ({unassigned.length})
+          </div>
+          {unassigned.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              All appointments assigned.
+            </p>
+          ) : (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {unassigned.map((c) => (
+                <Link
+                  key={c.id}
+                  to={`/admin/bookings/${c.id}`}
+                          onClick={peek(c.id)}
+                  state={{ from: "/admin/grooming" }}
+                  draggable
+                  onDragStart={(e) => {
+                    dragRef.current = { id: c.id, grabOffsetMin: 0 };
+                    e.dataTransfer.setData("text/plain", c.id);
+                    e.dataTransfer.effectAllowed = "move";
+                  }}
+                  className="cursor-grab rounded-lg border border-border bg-background px-3 py-2 text-xs shadow-sm active:cursor-grabbing"
+                >
+                  <div className="font-semibold">{c.pets.map((p) => p.name).filter(Boolean).join(", ") || c.booking_number}</div>
+                  <div className="font-medium">{c.customer?.full_name}</div>
+                  <div className="text-muted-foreground">
+                    {c.start_at ? minutesToLabel(minutesOfDay(c.start_at) ?? 0) : "—"} · {cardMinutes(c, packageMinutes)} min
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-1">
+                    <BookingStatusChip status={c.status} />
+                    <HotelGuestChip parentBookingId={c.parent_booking_id} status={c.status} />
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+
         {/* Preferences outstanding worklist */}
         {!prefs.isLoading && (
           <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-white px-3 py-2 text-xs">
@@ -383,6 +429,7 @@ export function GroomingDiary({ day }: { day: Date }) {
                         `${minutesToLabel(startMin)}–${minutesToLabel(startMin + dur)}`,
                         pkgName,
                         c.status,
+                        c.parent_booking_id ? (c.status === "ready" ? "Return to hotel" : "Hotel guest · hotel booking bill") : null,
                         c.shift_note,
                       ].filter(Boolean).join(" · ");
                       return (
@@ -419,7 +466,8 @@ export function GroomingDiary({ day }: { day: Date }) {
                             ))}
                             <span className="truncate">{c.pets[0]?.name ?? "Pet"}</span>
                             {c.booking_group_id && <Link2 className="h-3 w-3 shrink-0 text-muted-foreground" />}
-                            {c.pets.some((p) => daycarePetIds.has(p.id)) && <InDaycareChip status={c.status} />}
+                            <HotelGuestChip parentBookingId={c.parent_booking_id} status={c.status} iconOnly />
+                            {!c.parent_booking_id && c.pets.some((p) => daycarePetIds.has(p.id)) && <InDaycareChip status={c.status} />}
                           </div>
                           {c.customer?.full_name && (
                             <div className="truncate font-semibold text-foreground/80">{c.customer.full_name}</div>
@@ -436,6 +484,7 @@ export function GroomingDiary({ day }: { day: Date }) {
                           {showChips && (
                             <div className="mt-1 flex flex-wrap items-center gap-1">
                               <BookingStatusChip status={c.status} />
+                              <HotelGuestChip parentBookingId={c.parent_booking_id} status={c.status} />
                               <PaymentChip bookingId={c.id} />
                               {!prefs.isLoading && (
                                 <GroomingPrefsChip
@@ -461,44 +510,7 @@ export function GroomingDiary({ day }: { day: Date }) {
           </div>
         </div>
 
-        {/* Unassigned strip */}
-        <div
-          className="rounded-2xl border border-dashed border-sk-orange/50 bg-sk-orange-soft/40 p-3"
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => { e.preventDefault(); void handleUnassign(); }}
-        >
-          <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-sk-orange">
-            <AlertTriangle className="h-3.5 w-3.5" /> Unassigned ({unassigned.length})
-          </div>
-          {unassigned.length === 0 ? (
-            <p className="text-xs text-muted-foreground">
-              Every dog has a groomer. Drag a block here to take a groomer off a booking.
-            </p>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {unassigned.map((c) => (
-                <Link
-                  key={c.id}
-                  to={`/admin/bookings/${c.id}`}
-                          onClick={peek(c.id)}
-                  state={{ from: "/admin/grooming" }}
-                  draggable
-                  onDragStart={(e) => {
-                    dragRef.current = { id: c.id, grabOffsetMin: 0 };
-                    e.dataTransfer.setData("text/plain", c.id);
-                    e.dataTransfer.effectAllowed = "move";
-                  }}
-                  className="cursor-grab rounded-lg border border-border bg-white px-3 py-2 text-xs shadow-sm active:cursor-grabbing"
-                >
-                  <div className="font-semibold">{c.pets[0]?.name ?? c.booking_number}</div>
-                  <div className="text-muted-foreground">
-                    {c.start_at ? minutesToLabel(minutesOfDay(c.start_at) ?? 0) : "—"} · {cardMinutes(c, packageMinutes)} min
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
+
       </div>
     </PaymentFlagsProvider>
   );

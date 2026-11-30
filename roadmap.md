@@ -1,5 +1,11 @@
 # Roadmap — Charlotte's grooming snags (25 Oct 2026)
 
+## Grooming diary hotel guests and unassigned visibility (30 Nov 2026)
+- [x] Show linked hotel guests in diary, board and owner list; Ready hotel grooms return to hotel rather than owner collection/daycare. Existing billing and booking statuses unchanged.
+- [x] Move the diary unassigned drop zone above the station lanes, retaining drag assignment and unassignment and adding owner/status details.
+- [x] All 14 handoff, numbering, grouping and payment-state tests passed; preview build OK. Browser at 929×674 reached sign-in with no runtime errors.
+- [ ] Live staff diary/board/list and drag walkthrough: blocked by unavailable staff session on user-managed Supabase; signed-in visual results are not claimed.
+
 ## Per-dog grooming duration and surcharge (28 Nov 2026)
 - [x] Add per-dog duration and editable automatic matted surcharge using the existing workflow rate, including repeated and mobile appointments.
 - [x] Use the same overridden duration for slot availability, review and persistence; preserve saved duration and charge when editing.

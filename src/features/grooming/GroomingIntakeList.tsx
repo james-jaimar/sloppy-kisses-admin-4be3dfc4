@@ -12,6 +12,7 @@ import { useDaycarePetIdsForDay } from "./daycareLink";
 import { groomDayNumbers } from "./dayNumbers";
 import { buildIntakeRows } from "./intakeRows";
 import { useGroomingPackages } from "@/features/settings/groomingRateCardQueries";
+import { HotelGuestChip } from "./hotelGuest";
 
 const BANDS = ["bg-sk-orange-soft", "bg-sk-green-soft", "bg-sk-coral-soft", "bg-sk-turquoise-soft"];
 
@@ -42,7 +43,8 @@ export function GroomingIntakeList({ day }: { day: Date }) {
       await downloadIntakePdf({
         day, appointments: cards.length, business: tenant?.name ?? "Sloppy Kisses",
         rows: rows.map((r) => {
-          const c = byId.get(r.bookingId)!;
+          const c = byId.get(r.bookingId);
+          if (!c) throw new Error("Grooming appointment is unavailable. Refresh and try again.");
           const pet = c.pets.find((p) => p.id === r.petId);
           const t = fmtTime(c.start_at);
           const src = c.parent_booking_id ? "Hotel" : daycare.has(r.petId) ? "D/C" : t;
@@ -89,7 +91,8 @@ export function GroomingIntakeList({ day }: { day: Date }) {
             </thead>
             <tbody>
               {rows.map((r) => {
-                const c = byId.get(r.bookingId)!;
+                const c = byId.get(r.bookingId);
+                if (!c) return null;
                 const pet = c.pets.find((p) => p.id === r.petId);
                 const source = c.parent_booking_id ? "Hotel" : daycare.has(r.petId) ? "D/C" : fmtTime(c.start_at);
                 const pkg = c.details?.package_id ? pkgNames.get(c.details.package_id) : null;
@@ -98,7 +101,7 @@ export function GroomingIntakeList({ day }: { day: Date }) {
                     <td className="px-3 py-2">
                       <span className="grid h-8 min-w-8 place-items-center rounded-md bg-foreground px-1 text-base font-black tabular-nums text-background">{r.number ?? "—"}</span>
                     </td>
-                    <td className="px-3 py-2 font-bold">{source}{source !== fmtTime(c.start_at) && <span className="ml-1 text-xs font-normal text-muted-foreground">{fmtTime(c.start_at)}</span>}</td>
+                    <td className="px-3 py-2 font-bold">{c.parent_booking_id ? <HotelGuestChip parentBookingId={c.parent_booking_id} status={c.status} /> : source}{source !== fmtTime(c.start_at) && <span className="ml-1 text-xs font-normal text-muted-foreground">{fmtTime(c.start_at)}</span>}</td>
                     <td className="px-3 py-2">
                       {r.firstOfOwner ? (
                         <><div className="font-bold">{c.customer?.full_name ?? "—"}</div><div className="text-xs text-muted-foreground">{c.customer?.mobile ?? ""}{r.ownerSize > 1 ? ` · ${r.ownerSize} pets` : ""}</div></>
