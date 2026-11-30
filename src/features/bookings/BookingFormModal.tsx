@@ -44,7 +44,7 @@ import { PetsVaccinationGate } from "./VaccinationGatePanel";
 import { RecurrenceFields, DEFAULT_RECURRENCE, toRule, type RecurrenceValue } from "./RecurrenceFields";
 import { useCreateRecurringBooking } from "./recurringQueries";
 import { useConfirm } from "@/components/ui/confirm-dialog";
-import { accommodationForPet } from "@/features/hotelCattery/stayPetRules";
+import { accommodationForPet, accommodationForStay } from "@/features/hotelCattery/stayPetRules";
 import { useHotelRateCards } from "@/features/settings/hotelRateCardQueries";
 import { HotelExtrasPanel, type SurchargeSelection } from "./HotelExtrasPanel";
 import { usePublicHolidays, movementBlockReason, MOVEMENT_RULES_NOTE } from "@/features/hotelForm/dayRules";
@@ -1140,6 +1140,11 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
         bookingId,
         data: {
           ...hotel,
+          accommodation_type: hotel.accommodation_type || accommodationForStay(
+            (petsQ.data ?? []).filter((p) => petIds.includes(p.id)),
+            hotelRatesQ.data ?? [],
+            petAcc,
+          ) || null,
           check_in_window: accom.check_in_window || hotel.check_in_window || null,
           check_out_window: accom.check_out_window || hotel.check_out_window || null,
           feeding_instructions: petCare || hotel.feeding_instructions || null,

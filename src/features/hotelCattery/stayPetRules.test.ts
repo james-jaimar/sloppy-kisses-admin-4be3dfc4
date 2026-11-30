@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accommodationForPet, rescaleHotelExtras } from "./stayPetRules";
+import { accommodationForPet, accommodationForStay, rescaleHotelExtras } from "./stayPetRules";
 
 const catalog = [{ id: "walk", code: "walk" }];
 describe("hotel pet changes", () => {
@@ -20,5 +20,13 @@ describe("hotel pet changes", () => {
   });
   it("does not fall back to another species when no matching rate exists", () => {
     expect(accommodationForPet({ species: "cat" }, [{ species: "dog", accommodation_type: "dog-room" }], "dog-room")).toBe("");
+  });
+  it("derives a missing stay-level accommodation from the first pet's valid selection", () => {
+    const rates = [{ species: "dog", accommodation_type: "hotel" }];
+    const pets = [{ id: "bella", species: "dog", size: "medium" }, { id: "benji", species: "dog", size: "large" }];
+    expect(accommodationForStay(pets, rates, { bella: "hotel", benji: "hotel" }, null)).toBe("hotel");
+  });
+  it("keeps the stay-level accommodation empty when no pet has a compatible rate", () => {
+    expect(accommodationForStay([{ id: "cat", species: "cat" }], [{ species: "dog", accommodation_type: "hotel" }], {}, null)).toBe("");
   });
 });

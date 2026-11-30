@@ -13,6 +13,20 @@ export function accommodationForPet(pet: { species: string | null; size?: string
   return compatible.find(r => r.accommodation_type === preferred)?.accommodation_type ?? compatible[0]?.accommodation_type ?? "";
 }
 
+/** The stay-level fallback follows the first pet's valid selection; per-pet choices remain authoritative. */
+export function accommodationForStay(
+  pets: { id: string; species: string | null; size?: string | null }[],
+  rates: StayRate[],
+  preferredByPet: Record<string, string | undefined>,
+  fallback?: string | null,
+) {
+  for (const pet of pets) {
+    const accommodation = accommodationForPet(pet, rates, preferredByPet[pet.id] || fallback);
+    if (accommodation) return accommodation;
+  }
+  return "";
+}
+
 export function rescaleHotelExtras<T extends { surcharge_id: string; quantity: number }>(
   selection: T[], catalog: { id: string; code: string }[], before: { pets: number; dogs: number }, after: { pets: number; dogs: number },
 ) {
