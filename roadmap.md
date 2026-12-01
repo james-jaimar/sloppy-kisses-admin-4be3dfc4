@@ -1,5 +1,11 @@
 # Roadmap — Charlotte's grooming snags (25 Oct 2026)
 
+## Repeat booking invoicing (30 Nov 2026)
+- [x] One invoice per visit; first visit invoiced as normal, later visits held as internal drafts (never auto-released or emailed). Rollback-only database check confirmed issued/held.
+- [x] "Upcoming repeat invoicing" reminder on Invoices page with Review & issue links, plus sidebar count.
+- [x] Reminder lead time setting (default 3 days) in Settings → Invoicing; 2 reminder-window tests pass.
+- [ ] Signed-in staff walkthrough: unavailable on the user-managed Supabase.
+
 ## Daycare printed breeds (30 Nov 2026)
 - [x] Show saved breeds under dog names on daily and weekly daycare sheets; weekly PDF now includes breeds using the existing tenant-scoped pet read, including Stay & Play and trial dogs. Daily PDF already includes breeds; both downloads wait for breed loading and block on breed-read errors.
 - [x] All three weekly register regressions passed; preview build OK and diff checks clean. No scheduling or billing changes.
