@@ -120,6 +120,8 @@ export default function HotelGroomQueuePage() {
         <ScheduleHotelGroomDialog
           tenantId={tenantId}
           request={{ ...active, petLabel: active.pet?.name ?? active.pet_name }}
+          stayStartAt={active.hotel_booking?.start_date ?? active.hotel_booking?.start_at}
+          stayEndAt={active.hotel_booking?.end_date ?? active.hotel_booking?.end_at}
           open
           onClose={() => setActive(null)}
         />

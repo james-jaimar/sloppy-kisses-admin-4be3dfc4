@@ -41,7 +41,13 @@ export function useBookingGroomRequests(bookingId: string | null | undefined) {
 }
 
 export interface HotelGroomQueueRow extends HotelGroomRequest {
-  hotel_booking: { booking_number: string | null } | null;
+  hotel_booking: {
+    booking_number: string | null;
+    start_at: string | null;
+    end_at: string | null;
+    start_date: string | null;
+    end_date: string | null;
+  } | null;
   pet: { id: string; name: string | null } | null;
   customer: { id: string; first_name: string | null; last_name: string | null } | null;
 }
@@ -60,7 +66,7 @@ export function useHotelGroomQueue(
       const { data, error } = await supabase!
         .from("hotel_grooming_requests" as any)
         .select(
-          "*, hotel_booking:bookings!hotel_grooming_requests_hotel_booking_id_fkey(booking_number), pet:pets(id, name), customer:customers(id, first_name, last_name)",
+          "*, hotel_booking:bookings!hotel_grooming_requests_hotel_booking_id_fkey(booking_number, start_at, end_at, start_date, end_date), pet:pets(id, name), customer:customers(id, first_name, last_name)",
         )
         .eq("tenant_id", tenantId as string)
         .in("status", statuses)

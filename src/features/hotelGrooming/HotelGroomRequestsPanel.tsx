@@ -20,12 +20,14 @@ export function HotelGroomRequestsPanel({
   tenantId,
   bookingId,
   customerId,
+  startAt,
   endAt,
   pets = [],
 }: {
   tenantId: string | null;
   bookingId: string;
   customerId?: string | null;
+  startAt?: string | null;
   endAt?: string | null;
   pets?: { id: string; name: string; species?: string | null }[];
 }) {
@@ -45,8 +47,8 @@ export function HotelGroomRequestsPanel({
     const pet = dogs.find((p) => p.id === petId);
     if (!tenantId || !pet || !pkgId) return toast.error("Choose a dog and a groom package");
     setSaving(true);
-    const end = endAt ? new Date(endAt) : new Date();
-    const start = new Date(end); start.setHours(8, 0, 0, 0);
+    const end = endAt?.slice(0, 10) ?? new Date().toISOString().slice(0, 10);
+    const start = startAt?.slice(0, 10) ?? end;
     // One groom request per dog per stay: if this dog already has one (e.g. an
     // imported "grooming: yes" row without a package), update it instead of
     // inserting a duplicate that the database would reject.
@@ -54,12 +56,13 @@ export function HotelGroomRequestsPanel({
     const { error } = existing
       ? await supabase.from("hotel_grooming_requests" as any).update({
           package_id: pkgId,
-          ...(existing.status === "declined" || existing.status === "cancelled" ? { status: "pending", decline_reason: null } : {}),
+          ...(existing.status === "pending" ? { window_start: start, window_end: end } : {}),
+          ...(existing.status === "declined" || existing.status === "cancelled" ? { status: "pending", decline_reason: null, window_start: start, window_end: end } : {}),
           ...(notes.trim() ? { customer_notes: notes.trim() } : {}),
         }).eq("id", existing.id)
       : await supabase.from("hotel_grooming_requests" as any).insert({
           tenant_id: tenantId, hotel_booking_id: bookingId, pet_id: pet.id, customer_id: customerId ?? null,
-          pet_name: pet.name, window_start: start.toISOString(), window_end: end.toISOString(),
+          pet_name: pet.name, window_start: start, window_end: end,
           customer_notes: notes.trim() || "Groom added by staff", status: "pending", package_id: pkgId, addon_ids: [],
         });
     setSaving(false);
@@ -116,7 +119,7 @@ export function HotelGroomRequestsPanel({
           </select>
           <select aria-label="Groom package" value={pkgId} onChange={(e) => setPkgId(e.target.value)} className="h-9 rounded-md border border-input bg-background px-2 text-sm">
             <option value="">Choose package…</option>
-            {(packagesQ.data ?? []).filter((x: any) => x.species === "dog").map((x: any) => <option key={x.id} value={x.id}>{x.name} · {pct > 0 ? `R${hotelGroomPrice(Number(x.price_zar), pct).toFixed(0)} hotel price (was R${Number(x.price_zar).toFixed(0)})` : `R${Number(x.price_zar).toFixed(0)}`}</option>)}
+            {(packagesQ.data ?? []).filter((x: any) => x.species === "dog").map((x: any) => <option key={x.id} value={x.id}>{x.name} · R{Number(x.price_zar).toFixed(0)}{pct > 0 ? ` (R${hotelGroomPrice(Number(x.price_zar), pct).toFixed(0)} on checkout day)` : ""}</option>)}
           </select>
           <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes (optional)" className="h-9 rounded-md border border-input bg-background px-2 text-sm" />
           {pct > 0 && <p className="text-xs text-muted-foreground sm:col-span-4">Hotel guests get {pct}% off when the groom is on their check-out day.</p>}
@@ -201,6 +204,8 @@ export function HotelGroomRequestsPanel({
         <ScheduleHotelGroomDialog
           tenantId={tenantId}
           request={active}
+          stayStartAt={startAt}
+          stayEndAt={endAt}
           open
           onClose={() => setActive(null)}
         />

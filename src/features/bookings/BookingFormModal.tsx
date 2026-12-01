@@ -1070,12 +1070,13 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
         if (kind === "hotel" && departureGroom) {
           const dogs = (petsQ.data ?? []).filter((p) => petIds.includes(p.id) && p.species !== "cat");
           if (dogs.length) {
-            const dayStart = new Date(endComputed); dayStart.setHours(8, 0, 0, 0);
+            const stayStart = new Date(startAt).toISOString().slice(0, 10);
+            const stayEnd = endComputed.toISOString().slice(0, 10);
             const { error: gErr } = await supabase.from("hotel_grooming_requests" as any).insert(
               dogs.map((p) => ({
                 tenant_id: tenantId, hotel_booking_id: res.id, pet_id: p.id, customer_id: customerId,
-                pet_name: p.name, window_start: dayStart.toISOString(), window_end: endComputed.toISOString(),
-                customer_notes: "Departure groom added by staff", status: "pending",
+                pet_name: p.name, window_start: stayStart, window_end: stayEnd,
+                customer_notes: "Hotel groom added by staff", status: "pending",
                 package_id: departurePlans[p.id]?.packageId || null,
                 addon_ids: departurePlans[p.id]?.addonIds ?? [],
               })),
@@ -1531,8 +1532,8 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
           <label className="flex items-start gap-3 rounded-lg border-2 border-primary/40 bg-primary/5 p-3 text-sm">
             <input type="checkbox" className="mt-1" checked={departureGroom} onChange={(e) => setDepartureGroom(e.target.checked)} />
             <span>
-              <span className="font-semibold">Departure groom (discounted)</span>
-              <span className="block text-muted-foreground">Ask: "Would you like your dog bathed or groomed on checkout morning?" Pick Express or Full per dog — it goes on the quote with the stay discount and into Grooms to schedule.</span>
+              <span className="font-semibold">Hotel groom</span>
+              <span className="block text-muted-foreground">Pick Express or Full per dog, then schedule any day during the stay. Checkout-day grooms receive the configured stay discount.</span>
             </span>
           </label>
         )}

@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase/client";
 import { GroomingSlotPicker } from "@/features/grooming/GroomingSlotPicker";
 import { useGroomingPackages } from "@/features/settings/groomingRateCardQueries";
 import { useScheduleHotelGroom, type HotelGroomRequest } from "./queries";
+import { isHotelGroomCheckoutDay, isHotelGroomWithinWindow, resolveHotelGroomWindow } from "./stayWindow";
 
 function addMinutes(isoLocal: string, minutes: number) {
   const d = new Date(isoLocal);
@@ -18,18 +19,23 @@ function addMinutes(isoLocal: string, minutes: number) {
 export function ScheduleHotelGroomDialog({
   tenantId,
   request,
+  stayStartAt,
+  stayEndAt,
   open,
   onClose,
 }: {
   tenantId: string | null;
   request: HotelGroomRequest & { petLabel?: string };
+  stayStartAt?: string | null;
+  stayEndAt?: string | null;
   open: boolean;
   onClose: () => void;
 }) {
+  const stayWindow = resolveHotelGroomWindow(request, { startAt: stayStartAt, endAt: stayEndAt });
   const packagesQ = useGroomingPackages(tenantId, { activeOnly: true });
   const schedule = useScheduleHotelGroom();
   const [packageId, setPackageId] = useState<string>(request.package_id ?? "");
-  const [start, setStart] = useState<string | null>(request.window_end ? `${request.window_end}T09:00:00` : null);
+  const [start, setStart] = useState<string | null>(stayWindow.end ? `${stayWindow.end}T09:00:00` : null);
   const [end, setEnd] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
 
@@ -47,8 +53,8 @@ export function ScheduleHotelGroomDialog({
     },
   });
   const discountPct = discountQ.data ?? 0;
-  const checkoutDay = request.window_end ?? null;
-  const onCheckoutDay = Boolean(start && checkoutDay && start.slice(0, 10) === checkoutDay);
+  const checkoutDay = stayWindow.end;
+  const onCheckoutDay = isHotelGroomCheckoutDay(start, checkoutDay);
 
   const minutes = useMemo(() => {
     const p = (packagesQ.data ?? []).find((x) => x.id === packageId);
@@ -56,14 +62,11 @@ export function ScheduleHotelGroomDialog({
   }, [packagesQ.data, packageId]);
 
   const windowLabel =
-    request.window_start && request.window_end
-      ? `${request.window_start} → ${request.window_end}`
+    stayWindow.start && stayWindow.end
+      ? `${stayWindow.start} → ${stayWindow.end}`
       : "the stay";
 
-  const inWindow =
-    !start ||
-    ((!request.window_start || start.slice(0, 10) >= request.window_start) &&
-      (!request.window_end || start.slice(0, 10) <= request.window_end));
+  const inWindow = !start || isHotelGroomWithinWindow(start, stayWindow);
 
   async function save() {
     if (!start) {
@@ -182,6 +185,11 @@ export function ScheduleHotelGroomDialog({
           {!inWindow && (
             <p className="mt-2 text-xs text-sk-coral-dark">
               That slot is outside the stay ({windowLabel}).
+            </p>
+          )}
+          {start && inWindow && checkoutDay && !onCheckoutDay && (
+            <p className="mt-2 text-xs text-muted-foreground">
+              This groom is during the stay, not on checkout day. Choose the checkout day if the customer wants the configured stay discount.
             </p>
           )}
         </div>
