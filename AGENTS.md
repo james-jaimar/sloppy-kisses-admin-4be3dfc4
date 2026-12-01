@@ -44,4 +44,3 @@ Render grooming save progress in a body-level portal above the review dialog; ne
 - Cancellation quotes and credits use invoice line net plus VAT; draft recalculation preserves tax totals so cancellations cannot leave VAT outstanding.
 - Invoice corrections go through rebill_invoice (full credit, held customer credit, auto-settled draft copy); never edit issued invoices in place.
 - Repeat series: later visits get held drafts (no auto-release); staff reminded on Invoices.
-- Hotel grooms: parent stay dates bound scheduling (any day); discount only on departure day.
