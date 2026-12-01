@@ -1,11 +1,9 @@
 # Roadmap — Charlotte's grooming snags (25 Oct 2026)
 
 ## Hotel grooms throughout the stay (1 Dec 2026)
-- [ ] Create new hotel groom requests with the full arrival-to-departure window instead of checkout day only.
-- [ ] Allow staff to schedule within that full stay window, with a clear note when the groom is not on checkout day; retain checkout-day discount behaviour.
-- [ ] Update the server-side scheduling rule to match the staff dialog without weakening tenant, booking, pet or package checks.
-- [ ] Expand Dolce's BK00463 request to 25 Dec 2026–3 Jan 2027 without creating an appointment, invoice or customer message.
-- [ ] Run focused regressions, verify saved data and preview build; complete any available live staff check.
+- [x] New staff hotel groom requests span arrival to departure; scheduling uses the parent stay dates (server and dialog), with a note when not on checkout day. Checkout discount rule unchanged.
+- [x] 4 date tests, rollback-only BK00463 scheduling on 2 Jan (linked to stay, no separate invoice) and build passed.
+- [ ] BK00463: Dolce's groom request was cancelled at 08:27 UTC when the stay was re-saved (closure override applied). Awaiting James on whether to reinstate it.
 
 ## Repeat booking invoicing (30 Nov 2026)
 - [x] One invoice per visit; first visit invoiced as normal, later visits held as internal drafts (never auto-released or emailed). Rollback-only database check confirmed issued/held.
