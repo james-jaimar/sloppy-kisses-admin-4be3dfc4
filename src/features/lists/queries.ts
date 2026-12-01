@@ -3,6 +3,7 @@
 // than the interactive board view models.
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase/client";
+import { bookingAddress } from "@/lib/address/format";
 
 export function isoDay(d: Date): string {
   const c = new Date(d);
@@ -296,7 +297,7 @@ export function useVanSheet(tenantId: string | null | undefined, day: Date) {
       const { data, error } = await supabase
         .from("bookings")
         .select(`
-          id, booking_number, start_at, status,
+          id, booking_number, start_at, status, service_address_text,
           resource:resources(name),
           customer:customers(full_name, mobile, suburb),
           address:customer_addresses!bookings_service_address_id_fkey(formatted_address, address_line_1, address_line_2, suburb, access_notes, gate_code),
@@ -314,10 +315,7 @@ export function useVanSheet(tenantId: string | null | undefined, day: Date) {
         .map((b: any) => {
           const d = Array.isArray(b.details) ? b.details[0] : b.details;
           const a = Array.isArray(b.address) ? b.address[0] : b.address;
-          const addr =
-            a?.formatted_address ??
-            [a?.address_line_1, a?.address_line_2, a?.suburb].filter(Boolean).join(", ") ??
-            "";
+          const addr = bookingAddress(b.service_address_text, a);
           return {
             id: b.id,
             booking_number: b.booking_number,
