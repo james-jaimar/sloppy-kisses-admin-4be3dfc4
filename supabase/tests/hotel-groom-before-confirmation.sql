@@ -20,7 +20,8 @@ BEGIN
   VALUES(t,b,c,p,'Regression dog','2027-02-02','2027-02-09','pending',pkg) RETURNING id INTO rid;
   SELECT round(gp.price_zar*(1-w.checkout_groom_discount_pct/100),2) INTO price FROM public.grooming_packages gp JOIN public.hotel_workflow_settings w ON w.tenant_id=gp.tenant_id WHERE gp.id=pkg;
   IF (SELECT total FROM public.estimates WHERE id=q) IS DISTINCT FROM base+price THEN RAISE EXCEPTION 'Adding groom must automatically increase quote by configured hotel-discounted price'; END IF;
-  groom:=public.schedule_hotel_groom(rid,'2027-02-09 09:00+02','2027-02-09 09:30+02',pkg,NULL,NULL);
+  groom:=public.schedule_hotel_groom(rid,'2027-02-08 09:00+02','2027-02-08 09:30+02',pkg,NULL,NULL);
+  IF public.grooming_checkout_discount_pct(groom) IS DISTINCT FROM (SELECT checkout_groom_discount_pct FROM public.hotel_workflow_settings WHERE tenant_id=t) THEN RAISE EXCEPTION 'Hotel stay groom on day before checkout must receive configured stay discount'; END IF;
   IF (SELECT parent_booking_id FROM public.bookings WHERE id=groom) IS DISTINCT FROM b THEN RAISE EXCEPTION 'Scheduled groom must link directly to hotel'; END IF;
   IF (SELECT invoice_id FROM public.bookings WHERE id=groom) IS NOT NULL OR public.ensure_booking_invoice(groom) IS NOT NULL THEN RAISE EXCEPTION 'Scheduling before confirmation must not create a separate invoice'; END IF;
   IF (SELECT total FROM public.estimates WHERE id=q) IS DISTINCT FROM base+price THEN RAISE EXCEPTION 'Scheduling must retain groom on combined quote'; END IF;

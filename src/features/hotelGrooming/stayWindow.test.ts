@@ -29,7 +29,7 @@ describe("hotel groom stay windows", () => {
     expect(isHotelGroomCheckoutDay("2027-01-02T09:00:00", window.end)).toBe(false);
   });
 
-  it("keeps the checkout-day discount identification and actual stay boundary", () => {
+  it("identifies departure while retaining the actual stay boundary", () => {
     const window = resolveHotelGroomWindow(checkoutOnlyRequest, dolcesStay);
     expect(isHotelGroomCheckoutDay("2027-01-03T09:00:00", window.end)).toBe(true);
     expect(isHotelGroomWithinWindow("2027-01-04T09:00:00", window)).toBe(false);

@@ -529,7 +529,7 @@ export function HotelQuoteDrawer({
               })}
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              Checkout grooming is included in this quote total with the configured discount. It is scheduled and invoiced separately from accommodation.
+              Hotel stay grooming is included in this quote total with the configured stay discount, on any day during the stay.
             </p>
           </div>
         )}

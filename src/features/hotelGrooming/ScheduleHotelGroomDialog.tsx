@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase/client";
 import { GroomingSlotPicker } from "@/features/grooming/GroomingSlotPicker";
 import { useGroomingPackages } from "@/features/settings/groomingRateCardQueries";
 import { useScheduleHotelGroom, type HotelGroomRequest } from "./queries";
-import { isHotelGroomCheckoutDay, isHotelGroomWithinWindow, resolveHotelGroomWindow } from "./stayWindow";
+import { isHotelGroomWithinWindow, resolveHotelGroomWindow } from "./stayWindow";
 
 function addMinutes(isoLocal: string, minutes: number) {
   const d = new Date(isoLocal);
@@ -53,8 +53,6 @@ export function ScheduleHotelGroomDialog({
     },
   });
   const discountPct = discountQ.data ?? 0;
-  const checkoutDay = stayWindow.end;
-  const onCheckoutDay = isHotelGroomCheckoutDay(start, checkoutDay);
 
   const minutes = useMemo(() => {
     const p = (packagesQ.data ?? []).find((x) => x.id === packageId);
@@ -118,27 +116,10 @@ export function ScheduleHotelGroomDialog({
       }
     >
       <div className="space-y-4">
-        {discountPct > 0 && checkoutDay && (
-          <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-sm ${onCheckoutDay ? "border-sk-green/40 bg-sk-green-soft text-sk-green" : "border-border bg-sk-surface-muted"}`}>
-            <span className="inline-flex items-center gap-2">
-              <BadgePercent className="h-4 w-4" />
-              {onCheckoutDay
-                ? `Checkout-day groom — ${discountPct}% off applies automatically.`
-                : `Book on the checkout day (${checkoutDay}) for ${discountPct}% off.`}
-            </span>
-            {!onCheckoutDay && (
-              <button
-                type="button"
-                onClick={() => {
-                  const s = `${checkoutDay}T09:00:00`;
-                  setStart(s);
-                  setEnd(addMinutes(s, minutes));
-                }}
-                className="rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-semibold"
-              >
-                Use checkout morning
-              </button>
-            )}
+        {discountPct > 0 && (
+          <div className="flex items-center gap-2 rounded-xl border border-sk-green/40 bg-sk-green-soft p-3 text-sm text-sk-green">
+            <BadgePercent className="h-4 w-4 shrink-0" />
+            <span>Hotel stay groom — {discountPct}% stay discount applies automatically.</span>
           </div>
         )}
 
@@ -187,11 +168,7 @@ export function ScheduleHotelGroomDialog({
               That slot is outside the stay ({windowLabel}).
             </p>
           )}
-          {start && inWindow && checkoutDay && !onCheckoutDay && (
-            <p className="mt-2 text-xs text-muted-foreground">
-              This groom is during the stay, not on checkout day. Choose the checkout day if the customer wants the configured stay discount.
-            </p>
-          )}
+
         </div>
 
         <label className="block">
@@ -203,7 +180,7 @@ export function ScheduleHotelGroomDialog({
             onChange={(e) => setNotes(e.target.value)}
             rows={3}
             className="w-full rounded-xl border border-border bg-white p-3 text-sm"
-            placeholder="e.g. groom on checkout morning, collect after 09:30"
+            placeholder="e.g. matted coat, return to hotel after grooming"
           />
         </label>
       </div>

@@ -119,10 +119,10 @@ export function HotelGroomRequestsPanel({
           </select>
           <select aria-label="Groom package" value={pkgId} onChange={(e) => setPkgId(e.target.value)} className="h-9 rounded-md border border-input bg-background px-2 text-sm">
             <option value="">Choose package…</option>
-            {(packagesQ.data ?? []).filter((x: any) => x.species === "dog").map((x: any) => <option key={x.id} value={x.id}>{x.name} · R{Number(x.price_zar).toFixed(0)}{pct > 0 ? ` (R${hotelGroomPrice(Number(x.price_zar), pct).toFixed(0)} on checkout day)` : ""}</option>)}
+            {(packagesQ.data ?? []).filter((x: any) => x.species === "dog").map((x: any) => <option key={x.id} value={x.id}>{x.name} · R{Number(x.price_zar).toFixed(0)}{pct > 0 ? ` (R${hotelGroomPrice(Number(x.price_zar), pct).toFixed(0)} with stay discount)` : ""}</option>)}
           </select>
           <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes (optional)" className="h-9 rounded-md border border-input bg-background px-2 text-sm" />
-          {pct > 0 && <p className="text-xs text-muted-foreground sm:col-span-4">Hotel guests get {pct}% off when the groom is on their check-out day.</p>}
+          {pct > 0 && <p className="text-xs text-muted-foreground sm:col-span-4">Hotel guests get {pct}% off their stay groom on any day during the stay.</p>}
           <button disabled={saving} onClick={addGroom} className="h-9 rounded-xl bg-sk-coral px-3 text-xs font-semibold text-white hover:bg-sk-coral-dark disabled:opacity-50">{saving ? "Saving…" : "Add"}</button>
         </div>
       )}

@@ -29,7 +29,7 @@ export function useBookingGroomRequests(bookingId: string | null | undefined) {
     queryKey: ["hotel_groom_requests", "booking", bookingId],
     enabled: Boolean(bookingId),
     queryFn: async (): Promise<HotelGroomRequest[]> => {
-      const { data, error } = await supabase!
+      const { data, error } = await supabase
         .from("hotel_grooming_requests" as any)
         .select(SELECT)
         .eq("hotel_booking_id", bookingId as string)
@@ -63,7 +63,7 @@ export function useHotelGroomQueue(
     enabled: Boolean(tenantId),
     refetchOnWindowFocus: true,
     queryFn: async (): Promise<HotelGroomQueueRow[]> => {
-      const { data, error } = await supabase!
+      const { data, error } = await supabase
         .from("hotel_grooming_requests" as any)
         .select(
           "*, hotel_booking:bookings!hotel_grooming_requests_hotel_booking_id_fkey(booking_number, start_at, end_at, start_date, end_date), pet:pets(id, name), customer:customers(id, first_name, last_name)",
@@ -85,7 +85,7 @@ export function useHotelGroomPendingCount(tenantId: string | null | undefined) {
     staleTime: 30_000,
     refetchOnWindowFocus: true,
     queryFn: async () => {
-      const { count, error } = await supabase!
+      const { count, error } = await supabase
         .from("hotel_grooming_requests" as any)
         .select("id", { count: "exact", head: true })
         .eq("tenant_id", tenantId as string)
@@ -107,7 +107,7 @@ export function useScheduleHotelGroom() {
       resourceId?: string | null;
       notes?: string | null;
     }) => {
-      const { data, error } = await supabase!.rpc("schedule_hotel_groom" as any, {
+      const { data, error } = await supabase.rpc("schedule_hotel_groom" as any, {
         p_request_id: input.requestId,
         p_start_at: input.startAt,
         p_end_at: input.endAt,
@@ -131,7 +131,7 @@ export function useDeclineHotelGroom() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: { requestId: string; reason: string }) => {
-      const { error } = await supabase!.rpc("decline_hotel_groom" as any, {
+      const { error } = await supabase.rpc("decline_hotel_groom" as any, {
         p_request_id: input.requestId,
         p_reason: input.reason,
       });
@@ -144,13 +144,13 @@ export function useDeclineHotelGroom() {
   });
 }
 
-/** Hotel checkout-groom discount % from Hotel workflow settings (same value the invoice trigger uses). */
+/** Hotel stay groom discount % from Hotel workflow settings (same value the invoice trigger uses). */
 export function useCheckoutGroomDiscountPct(tenantId: string | null | undefined) {
   return useQuery({
     queryKey: ["hotel_checkout_groom_pct", tenantId],
     enabled: Boolean(tenantId),
     queryFn: async (): Promise<number> => {
-      const { data, error } = await supabase!
+      const { data, error } = await supabase
         .from("hotel_workflow_settings" as any)
         .select("checkout_groom_discount_pct")
         .eq("tenant_id", tenantId as string)

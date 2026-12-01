@@ -392,8 +392,8 @@ export default function HotelWorkflowPage() {
             </label>
 
             <Field
-              label="Checkout-day grooming discount (%)"
-              hint="Applied automatically to a groom booked on the day a hotel guest checks out. Set 0 to disable."
+              label="Hotel stay grooming discount (%)"
+              hint="Applied automatically to a groom linked to a hotel stay, on any day during that stay. Set 0 to disable."
             >
               <input
                 type="number"

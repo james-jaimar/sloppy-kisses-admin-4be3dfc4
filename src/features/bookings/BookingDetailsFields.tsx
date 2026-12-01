@@ -123,7 +123,7 @@ export function HotelFields({
             checked={value.grooming_required ?? false}
             onChange={(e) => onChange({ grooming_required: e.target.checked })}
           />
-          Groom on checkout day
+          Groom during hotel stay
         </label>
         <label className="flex items-center gap-2 text-sm">
           <input

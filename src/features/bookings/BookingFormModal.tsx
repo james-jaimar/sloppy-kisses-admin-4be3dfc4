@@ -1081,7 +1081,7 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
                 addon_ids: departurePlans[p.id]?.addonIds ?? [],
               })),
             );
-            if (gErr) toast.error(`Stay saved, but the departure groom wasn't added: ${gErr.message}`);
+            if (gErr) toast.error(`Stay saved, but the hotel stay groom wasn't added: ${gErr.message}`);
           }
         }
         if (kind === "hotel") {
@@ -1547,7 +1547,7 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
                 <div key={p.id} className="space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="min-w-24 text-sm font-semibold">{p.name}</span>
-                    <select value={plan.packageId} onChange={(e) => setDeparturePlan(p.id, { packageId: e.target.value })} className="h-9 flex-1 rounded-md border border-input bg-background px-2 text-sm" aria-label={`Departure groom package for ${p.name}`}>
+                    <select value={plan.packageId} onChange={(e) => setDeparturePlan(p.id, { packageId: e.target.value })} className="h-9 flex-1 rounded-md border border-input bg-background px-2 text-sm" aria-label={`Hotel stay groom package for ${p.name}`}>
                       <option value="">Choose Express or Full…</option>
                       {(packagesQ.data ?? []).filter((x) => x.species === "dog" && ["express", "full"].includes(x.package_type ?? "")).map((x) => (
                         <option key={x.id} value={x.id}>{x.name} · R{Number(x.price_zar).toFixed(0)}</option>

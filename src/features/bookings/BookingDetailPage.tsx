@@ -288,7 +288,7 @@ export default function BookingDetailPage() {
                             : l.link_kind === "hotel_transport_dropoff"
                               ? "Return home"
                               : l.link_kind === "hotel_checkout_groom"
-                                ? "Checkout groom"
+                                ? "Hotel stay groom"
                                 : "Linked"}
                           {" · "}
                           {fmt(l.start_at)}
