@@ -1,0 +1,1 @@
+- Hotel stay grooms use one discount on any stay day; quote rebuilding reuses hotel_quote_sync_grooms so confirmation keeps billing links.
