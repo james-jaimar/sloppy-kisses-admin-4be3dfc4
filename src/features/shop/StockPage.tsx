@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { PackagePlus, Printer, Upload } from "lucide-react";
+import { PackagePlus, Printer, Search, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useHasPermission } from "@/lib/permissions/permissions";
 import { StockImportDialog } from "./StockImportDialog";
@@ -31,7 +31,10 @@ export default function StockPage() {
     return m;
   }, [stockQ.data]);
 
+  const [search, setSearch] = useState("");
   const rows = productsQ.data ?? [];
+  const term = search.trim().toLowerCase();
+  const shown = term ? rows.filter((p) => [p.name, p.sku, p.barcode].some((v) => String(v ?? "").toLowerCase().includes(term))) : rows;
   const lowCount = rows.filter((p) => {
     if (p.reorder_level == null) return false;
     const qty = stockByProduct.get(p.id)?.qty ?? 0;
@@ -49,8 +52,13 @@ export default function StockPage() {
               <option key={l.id} value={l.id}>{l.name}</option>
             ))}
           </select>
+          <label className="relative min-w-64 flex-1 sm:max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input type="search" aria-label="Search stock items" value={search} onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search stock by name, SKU or barcode…" className="h-10 w-full rounded-lg border border-border bg-white pl-9 pr-3 text-sm" />
+          </label>
           <div className="text-xs text-muted-foreground">
-            {rows.length} products · <span className={lowCount ? "font-semibold text-sk-coral-dark" : ""}>{lowCount} low stock</span>
+            {term ? `${shown.length} of ${rows.length}` : rows.length} products · <span className={lowCount ? "font-semibold text-sk-coral-dark" : ""}>{lowCount} low stock</span>
           </div>
         </div>
 
@@ -67,10 +75,10 @@ export default function StockPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {rows.length === 0 && (
-                <tr><td colSpan={6} className="px-5 py-10 text-center text-muted-foreground">No active products.</td></tr>
+              {shown.length === 0 && (
+                <tr><td colSpan={6} className="px-5 py-10 text-center text-muted-foreground">{term ? "No stock items match your search." : "No active products."}</td></tr>
               )}
-              {rows.map((p) => {
+              {shown.map((p) => {
                 const info = stockByProduct.get(p.id);
                 const qty = info?.qty ?? 0;
                 const low = p.reorder_level != null && qty <= Number(p.reorder_level);
