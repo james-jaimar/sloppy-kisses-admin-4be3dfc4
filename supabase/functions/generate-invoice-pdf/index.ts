@@ -1,3 +1,4 @@
+import { invoiceGroomingVisits } from "../_shared/grooming-visits-read.ts";
 // Generate a branded invoice PDF for the given invoice_id.
 // Layout inspired by the PostNet invoice from document-centre: bordered header
 // with logo + issuer info, metadata strip, items table, totals + banking + notes.
@@ -93,6 +94,8 @@ Deno.serve(async (req) => {
     admin.from("invoicing_settings").select("*").eq("tenant_id", inv.tenant_id).maybeSingle(),
     admin.from("tenants").select("id, name, primary_colour, logo_url, contact_email, contact_phone").eq("id", inv.tenant_id).maybeSingle(),
   ]);
+
+  const visits = await invoiceGroomingVisits(admin, inv);
 
   const brand = hexToRgb(tenant?.primary_colour);
   const brandSoft = tint(brand, 0.85);
@@ -241,6 +244,10 @@ Deno.serve(async (req) => {
     drawText(val, x, cursorY - 25, 10, bold, text);
   });
   cursorY -= stripH + 18;
+
+  for (const visit of visits) {
+    cursorY = drawWrapped(`Grooming visit — ${visit.summary}`, M, cursorY, width - 2 * M, 9, reg, text) - 8;
+  }
 
   // ── Items table ───────────────────────────────────────────────────────────
   const cols = [

@@ -1,3 +1,4 @@
+import { invoiceGroomingVisits } from "../_shared/grooming-visits-read.ts";
 // Sends an invoice PDF to the customer's email via the tenant's SMTP settings.
 // Called by admins from the invoice detail page ("Send" / "Resend") and by the
 // reminder cron (kind="reminder"). Logs to email_log + invoice_events.
@@ -114,7 +115,8 @@ Deno.serve(async (req) => {
   const subjTpl = kind === "reminder" ? DEFAULT_SUBJECT_REMINDER : DEFAULT_SUBJECT_SEND;
   const bodyTpl = kind === "reminder" ? DEFAULT_BODY_REMINDER : DEFAULT_BODY_SEND;
   const subject = render(subjTpl, ctx);
-  const text = render(bodyTpl, ctx);
+  const visits = await invoiceGroomingVisits(admin, inv);
+  const text = render(bodyTpl, ctx) + (visits.length ? "\n\nGrooming visit details:\n" + visits.map(v => v.summary).join("\n") : "");
   const brand = await loadTenantBrand(admin, inv.tenant_id);
   const html = renderBrandedHtml(brand, tenant?.name ?? "Sloppy Kisses", text, {
     heading: kind === "reminder"

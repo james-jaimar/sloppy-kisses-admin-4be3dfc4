@@ -1,3 +1,4 @@
+import { invoiceGroomingVisits } from "../_shared/grooming-visits-read.ts";
 // Public wrapper that resolves a share token to an invoice_id and
 // re-invokes generate-invoice-pdf with the service role. Anonymous access:
 // possession of the token is the authorisation.
@@ -24,9 +25,11 @@ Deno.serve(async (req) => {
 
   const admin = createClient(SUPABASE_URL, SERVICE_KEY);
   const { data: inv, error } = await admin
-    .from("invoices").select("id, status").eq("public_view_token", token).maybeSingle();
+    .from("invoices").select("id, status, tenant_id, customer_id, booking_id").eq("public_view_token", token).maybeSingle();
   if (error) return j(500, { error: error.message });
   if (!inv || inv.status === "draft") return j(404, { error: "Invoice not found" });
+
+  if (body?.format === "visit_summary") return j(200, { visits: await invoiceGroomingVisits(admin, inv) });
 
   const pdfRes = await fetch(`${SUPABASE_URL}/functions/v1/generate-invoice-pdf`, {
     method: "POST",

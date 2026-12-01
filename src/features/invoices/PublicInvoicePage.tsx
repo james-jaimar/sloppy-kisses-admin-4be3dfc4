@@ -1,3 +1,5 @@
+import { GroomingVisitDetails } from "./GroomingVisitSummary";
+import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Loader2, Download, CreditCard } from "lucide-react";
@@ -16,20 +18,28 @@ type Data = {
 
 export default function PublicInvoicePage() {
   const { token } = useParams<{ token: string }>();
+  const [visits, setVisits] = useState<{ summary: string }[]>([]);
   const [data, setData] = useState<Data | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
 
   useEffect(() => {
     if (!token) return;
     setLoading(true);
+    setVisits([]);
     (supabase as any).rpc("get_public_invoice", { p_token: token })
       .then(({ data, error }: any) => {
         if (error) setError(error.message);
         else if (!data) setError("This invoice link is invalid or has expired.");
-        else setData(data as Data);
+        else {
+          setData(data as Data);
+          fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-invoice-public-pdf`, {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, format: "visit_summary" }),
+          }).then(async res => { if (res.ok) setVisits((await res.json()).visits ?? []); }).catch(() => setVisits([]));
+        }
       })
       .finally(() => setLoading(false));
   }, [token]);
@@ -37,8 +47,9 @@ export default function PublicInvoicePage() {
   async function downloadPdf() {
     if (!data) return;
     setDownloading(true);
+    setDownloadError(null);
     try {
-      const url = `${(import.meta as any).env.VITE_SUPABASE_URL}/functions/v1/generate-invoice-public-pdf`;
+      const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-invoice-public-pdf`;
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -49,10 +60,12 @@ export default function PublicInvoicePage() {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = `${data.invoice.invoice_number}.pdf`;
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(a.href);
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     } catch (e) {
-      // Best-effort — public PDF endpoint isn't required for this slice.
+      setDownloadError("Could not download the invoice PDF. Please try again.");
     } finally { setDownloading(false); }
   }
 
@@ -60,7 +73,7 @@ export default function PublicInvoicePage() {
     if (!token) return;
     setPaying(true);
     try {
-      const url = `${(import.meta as any).env.VITE_SUPABASE_URL}/functions/v1/payment-gateway-checkout`;
+      const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/payment-gateway-checkout`;
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -97,11 +110,11 @@ export default function PublicInvoicePage() {
       <div className="mx-auto max-w-3xl px-4">
         <div className="mb-4 flex items-center justify-between">
           <div className="text-sm text-muted-foreground">Invoice from <span className="font-medium text-foreground">{tenant?.name}</span></div>
-          <button onClick={downloadPdf} disabled={downloading}
-            className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-white px-3 text-xs font-medium hover:bg-muted disabled:opacity-50">
+          <Button variant="outline" size="sm" onClick={downloadPdf} disabled={downloading}>
             <Download className="h-3.5 w-3.5" /> Download PDF
-          </button>
+          </Button>
         </div>
+        {downloadError && <p role="alert" className="mb-3 text-sm text-destructive">{downloadError}</p>}
 
         <div className="sk-card overflow-hidden">
           <div className="h-2" style={{ background: brand }} />
@@ -124,6 +137,7 @@ export default function PublicInvoicePage() {
               </div>
             </div>
 
+            <GroomingVisitDetails visits={visits} />
             <div className="mt-6 rounded-lg border border-border bg-white p-4">
               <div className="text-xs uppercase tracking-wide text-muted-foreground">Bill to</div>
               <div className="mt-1 font-medium">{customer?.full_name}</div>

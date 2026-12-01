@@ -7,6 +7,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { loadTransport, loadTenantBrand, renderBrandedHtml, sendMail, type MailAttachment } from "../_shared/comms-transport.ts";
 import { htmlToText, looksLikeHtml } from "../_shared/html-email.ts";
+import { groomingVisits, visitKey, visitSummary, visitWindow, type VisitBooking } from "../_shared/grooming-visits.ts";
+import { VISIT_SELECT } from "../_shared/grooming-visits-read.ts";
 import { hotelNotificationTemplate } from "../_shared/hotel-notifications.ts";
 
 const corsHeaders = {
@@ -127,15 +129,15 @@ Deno.serve(async (req) => {
       .in("booking_id", others).eq("event_type", "booking_created").eq("status", "pending");
     const { data: rows } = await sb
       .from("bookings")
-      .select("id, booking_number, start_at, resource:resources(name), booking_pets(pet:pets(name))")
+      .select(VISIT_SELECT)
       .in("id", groupIds)
       .order("start_at");
     const petSet = new Set<string>();
-    groupSchedule = (rows ?? []).map((b: any) => {
-      const pets = (b.booking_pets ?? []).map((p: any) => p?.pet?.name).filter(Boolean);
-      pets.forEach((n: string) => petSet.add(n));
-      const who = b.resource?.name ? ` with ${b.resource.name}` : "";
-      return `• ${fmtSaDateTime(b.start_at)} — ${pets.join(" & ") || "your pet"}${who} (${b.booking_number})`;
+    groupSchedule = groomingVisits((rows ?? []) as VisitBooking[]).map((visit) => {
+      for (const b of visit) for (const bp of b.booking_pets ?? []) if (bp.pet) petSet.add(bp.pet.name);
+      return visit[0]?.service_type.startsWith("grooming")
+        ? `• ${visitSummary(visit)}`
+        : `• ${fmtSaDateTime(visit[0]?.start_at)} — ${(visit[0]?.booking_pets ?? []).map(bp => bp.pet?.name).filter(Boolean).join(" & ")} (${visit[0]?.booking_number})`;
     }).join("\n");
     groupPets = Array.from(petSet).join(" & ");
   }
@@ -261,13 +263,36 @@ Deno.serve(async (req) => {
         pet = (bp?.[0] as any)?.pet ?? null;
       }
 
+      let visitRows: VisitBooking[] = [];
+      const booking = bookingRes.data;
+      if (booking?.service_type?.startsWith("grooming") && !["cancelled", "no_show"].includes(booking.status)) {
+        let visitQuery = sb.from("bookings").select(VISIT_SELECT)
+          .eq("tenant_id", ev.tenant_id).eq("customer_id", booking.customer_id);
+        visitQuery = booking.booking_group_id ? visitQuery.eq("booking_group_id", booking.booking_group_id) : visitQuery.eq("id", booking.id);
+        const { data: siblings, error: siblingError } = await visitQuery.order("start_at");
+        if (siblingError) throw siblingError;
+        visitRows = ((siblings ?? []) as VisitBooking[]).filter(b => visitKey(b) === visitKey(booking));
+        // Cron fallback also folds one day's dogs into one initial confirmation.
+        if (!groupSchedule && ev.event_type === "booking_created" && visitRows.length > 1) {
+          await sb.from("notification_events").update({ status: "skipped", error: "Included in combined booking confirmation" })
+            .eq("tenant_id", ev.tenant_id).eq("event_type", "booking_created").eq("status", "pending")
+            .in("booking_id", visitRows.filter(b => b.id !== ev.booking_id).map(b => b.id));
+          // A sibling may already be in this drain's snapshot.
+          const { data: current } = await sb.from("notification_events").select("status").eq("id", ev.id).maybeSingle();
+          if (current?.status !== "pending") { skipped++; continue; }
+        }
+      }
+      const window = visitWindow(visitRows);
+      const appointmentSummary = visitSummary(visitRows);
       const isGroup = Boolean(groupSchedule) && ev.event_type === "booking_created";
       if (isGroup && groupPets) pet = { ...(pet ?? {}), name: groupPets };
+      else if (window?.pets.length) pet = { ...(pet ?? {}), name: window.pets.join(" & ") };
       const ctx = {
         tenant: tenantRes.data,
         customer,
         booking: bookingRes.data ? {
           ...bookingRes.data,
+          ...(window ? { start_at: fmtSaDateTime(window.start), end_at: fmtSaDateTime(window.end) } : {}),
           portal_url: `${(brand?.app_url || Deno.env.get("APP_BASE_URL") || "").replace(/\/+$/, "")}/customer/bookings/${ev.booking_id}`,
         } : null,
         invoice: buildInvoiceCtx(invoiceRes.data, brand),
@@ -275,7 +300,8 @@ Deno.serve(async (req) => {
         vaccine: ev.payload?.vaccine ?? {},
         change: buildChangeCtx(ev.payload),
         payload: ev.payload,
-        schedule: isGroup ? groupSchedule : "",
+        schedule: isGroup ? groupSchedule : appointmentSummary,
+        appointment: { summary: appointmentSummary, arrival: window ? fmtSaDateTime(window.start) : "", estimated_finish: window ? fmtSaDateTime(window.end) : "" },
       };
 
       const tenantName = (tenantRes.data as any)?.name ?? "Sloppy Kisses";
@@ -283,15 +309,18 @@ Deno.serve(async (req) => {
       let subject = (tpl.subject ? render(tpl.subject, ctx) : "") || fallbackSubject;
       if (isGroup) {
         const n = groupSchedule.split("\n").length;
-        subject = `Your ${n} appointments are booked — ${tenantName}`;
+        subject = `Your ${n === 1 ? "grooming visit is" : `${n} visits are`} booked — ${tenantName}`;
       }
       let rendered = render(tpl.body, ctx);
       const isHtml = (tpl as any).body_format === "html" || looksLikeHtml(rendered);
       if (isGroup && !/\{\{\s*schedule\s*\}\}/.test(tpl.body)) {
-        const heading = "All your appointments:";
+        const heading = "Your visit details:";
         rendered += isHtml
-          ? `<p><strong>${heading}</strong></p><ul>${groupSchedule.split("\n").map((l) => `<li>${l.replace(/^•\s*/, "")}</li>`).join("")}</ul><p>Your invoices for each visit follow in separate emails.</p>`
-          : `\n\n${heading}\n${groupSchedule}\n\nYour invoices for each visit follow in separate emails.`;
+          ? `<p><strong>${heading}</strong></p><ul>${groupSchedule.split("\n").map((l) => `<li>${l.replace(/^•\s*/, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</li>`).join("")}</ul><p>Each visit has its own invoice; invoicing emails follow your booking’s billing schedule.</p>`
+          : `\n\n${heading}\n${groupSchedule}\n\nEach visit has its own invoice; invoicing emails follow your booking’s billing schedule.`;
+      }
+      if (!isGroup && appointmentSummary && !/\{\{\s*(schedule|appointment\.summary)\s*\}\}/.test(tpl.body)) {
+        rendered += isHtml ? `<p>${appointmentSummary.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p>` : `\n\n${appointmentSummary}`;
       }
       // WhatsApp/SMS always get the plain-text form.
       const body = isHtml ? htmlToText(rendered) : rendered;

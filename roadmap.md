@@ -1,5 +1,11 @@
 # Roadmap — Charlotte's grooming snags (25 Oct 2026)
 
+## One customer-facing grooming visit (1 Dec 2026)
+- [x] Show one arrival/drop-off and estimated finish per grouped visit in confirmations, portal and invoice/PDF summaries; retain per-dog details and per-visit invoices. Repeat dates, vans, addresses and unrelated owners stay separate.
+- [x] Preserve parallel-first parlour allocation and sequential mobile allocation; show the actual visit window in staff preview.
+- [x] All 19 visit/scheduling/duration regressions passed; four email/PDF functions deployed. Real INV-70141 public page and downloaded PDF show arrival 10:00, estimated finish about 11:50 and three pets; desktop/phone display has no overflow or runtime errors. No customer test messages or financial writes.
+- [ ] Staff booking save/reopen and signed-in portal walkthrough: unavailable because the external user-managed Supabase cannot supply a staff/customer session. Email rendering changes deployed but no real message sent solely for testing.
+
 ## Hotel grooms throughout the stay (1 Dec 2026)
 - [x] New staff hotel groom requests span arrival to departure; scheduling uses the parent stay dates (server and dialog), with the configured stay grooming discount on any day of the stay.
 - [x] 4 date tests, rollback-only BK00463 scheduling on 2 Jan (linked to stay, no separate invoice) and build passed.

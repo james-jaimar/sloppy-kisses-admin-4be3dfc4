@@ -1,3 +1,5 @@
+import { groomingVisits, visitSummary, visitWindow } from "../../../../supabase/functions/_shared/grooming-visits";
+import { VISIT_SELECT } from "../../../../supabase/functions/_shared/grooming-visits-read";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -19,8 +21,8 @@ export default function MyBookingsPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("bookings")
-        .select("id, booking_number, service_type, status, start_at, end_at, booking_pets(pet:pets(name))")
-        .eq("customer_id", customerId!)
+        .select(VISIT_SELECT)
+        .eq("customer_id", customerId ?? "")
         .order("start_at", { ascending: false })
         .limit(200);
       if (error) throw error;
@@ -30,7 +32,10 @@ export default function MyBookingsPage() {
 
   const rows = useMemo(() => {
     const now = new Date().toISOString();
-    return (q.data ?? []).filter((b: any) => (tab === "upcoming" ? (b.start_at ?? "") >= now : (b.start_at ?? "") < now));
+    return groomingVisits((q.data ?? []) as any[]).map(visit => ({ ...visit[0], visit })).filter((b: any) => {
+      const start = visitWindow(b.visit)?.start ?? b.start_at;
+      return tab === "upcoming" ? start >= now : start < now;
+    });
   }, [q.data, tab]);
 
   return (
@@ -62,13 +67,13 @@ export default function MyBookingsPage() {
           <div className="sk-card overflow-hidden">
             <ul className="divide-y divide-border">
               {rows.map((b: any) => {
-                const petNames = (b.booking_pets ?? []).map((bp: any) => bp.pet?.name).filter(Boolean).join(", ");
+                const petNames = visitWindow(b.visit)?.pets.join(", ") ?? "";
                 return (
                   <li key={b.id}>
                     <Link to={`/customer/bookings/${b.id}`} className="flex items-center gap-4 px-5 py-4 hover:bg-sk-surface-muted">
                       <div className="flex-1 min-w-0">
                         <div className="text-sm font-semibold">{SERVICE_LABEL[b.service_type] ?? b.service_type} · {petNames || "—"}</div>
-                        <div className="text-xs text-muted-foreground">{fmtDateTime(b.start_at)} · {b.booking_number}</div>
+                        <div className="text-xs text-muted-foreground">{b.service_type.startsWith("grooming") ? visitSummary(b.visit) : fmtDateTime(b.start_at)} · {b.visit.map((row: any) => row.booking_number).join(", ")}</div>
                         <BookingStayPlayBadge tenantId={null} bookingId={b.id} className="mt-1" />
                       </div>
                       <span className={"rounded-full px-2 py-0.5 text-[11px] font-medium " + statusTone(b.status)}>{b.status}</span>

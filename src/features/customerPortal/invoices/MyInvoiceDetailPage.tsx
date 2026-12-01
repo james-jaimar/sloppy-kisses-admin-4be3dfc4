@@ -1,3 +1,4 @@
+import { GroomingVisitSummary } from "@/features/invoices/GroomingVisitSummary";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -110,6 +111,7 @@ export default function MyInvoiceDetailPage() {
             )}
           </div>
 
+          <GroomingVisitSummary invoiceId={inv.id} />
           <table className="w-full text-sm">
             <thead className="text-xs uppercase text-muted-foreground">
               <tr className="text-left"><th className="px-2 py-1">Description</th><th className="px-2 py-1 text-right">Qty</th><th className="px-2 py-1 text-right">Unit</th><th className="px-2 py-1 text-right">Total</th></tr>

@@ -1,3 +1,4 @@
+import { GroomingVisitSummary } from "@/features/invoices/GroomingVisitSummary";
 import { CapturedBy } from "@/features/shared/audit/CapturedBy";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -391,6 +392,7 @@ export default function InvoiceDetailPage() {
 
             <div className="space-y-6">
               <div className="sk-card p-5">
+                <GroomingVisitSummary invoiceId={inv.id} />
                 <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Customer</div>
                 {inv.customer ? (
                   <div className="mt-2 text-sm">

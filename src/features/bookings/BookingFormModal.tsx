@@ -1,3 +1,4 @@
+import { visitSummary } from "../../../supabase/functions/_shared/grooming-visits";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GroomingDurationFields } from "@/features/grooming/booking/GroomingDurationFields";
 import { groomingDurationPrice } from "@/features/grooming/booking/durationOverride";
@@ -1779,6 +1780,9 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
                 <div className="text-sm font-semibold">Who goes when</div>
                 {groomingPlan ? (
                   <>
+                    <div className="mt-2 border-l-2 border-primary pl-3 text-sm font-medium">
+                      {visitSummary(groomingPlan.map(s => ({ id: s.petId, service_type: isMobileVan ? "grooming_mobile" : "grooming_inhouse", start_at: s.start.toISOString(), end_at: s.end.toISOString() })))}
+                    </div>
                     <ul className="mt-2 space-y-2 text-sm">
                       {groomingPlan.map((s) => (
                         <li key={s.petId} className="flex flex-wrap items-center justify-between gap-2">
