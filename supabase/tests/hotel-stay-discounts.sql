@@ -44,6 +44,10 @@ BEGIN
   IF public.hotel_review_action(b,'confirm','{}')<>inv THEN RAISE EXCEPTION 'Repeated confirmation must retain same invoice'; END IF;
   UPDATE public.hotel_booking_details SET discount_amount_zar=1000 WHERE booking_id=b;
   IF (SELECT total FROM public.invoices WHERE id=inv)<>before_total THEN RAISE EXCEPTION 'Issued invoice must not change on discount edit'; END IF;
+  -- Only an explicitly editable draft may be repriced by a later discount save.
+  UPDATE public.invoices SET status='draft' WHERE id=inv;
+  UPDATE public.hotel_booking_details SET discount_amount_zar=1500 WHERE booking_id=b;
+  IF (SELECT total FROM public.invoices WHERE id=inv)<>4100 THEN RAISE EXCEPTION 'Draft invoice must reprice to R4100'; END IF;
   RAISE EXCEPTION USING ERRCODE='P0002',MESSAGE='HOTEL_DISCOUNT_PASSED_ROLLBACK';
  EXCEPTION WHEN no_data_found THEN IF SQLERRM<>'HOTEL_DISCOUNT_PASSED_ROLLBACK' THEN RAISE; END IF; END;
 END $$;

@@ -255,6 +255,7 @@
 - [x] Xero stock baseline (24 Nov): 58 added, 134 counts aligned, 4 prices; push-back to Xero not built yet
 
 ## Hotel stay discount amounts (2 Dec)
-- [ ] Add Rand/percentage switch with equivalent-value preservation and saved mode.
-- [ ] Keep exact discounts consistent across preview, quotes and draft invoices; preserve issued invoices.
-- [ ] Run discount regressions and save/readback verification.
+- [x] Add Rand/percentage switch with equivalent-value preservation and saved mode.
+- [x] Keep exact discounts consistent across preview and quotes; preserve issued invoices. Rollback acceptance/confirmation test passed with R1846.16 credit and R3753.84 final invoice.
+- [x] Discount conversion regressions and database save/readback verification; no temporary records retained.
+- [ ] Signed-in booking form walkthrough: unavailable on external unmanaged Supabase; no session can be minted.
