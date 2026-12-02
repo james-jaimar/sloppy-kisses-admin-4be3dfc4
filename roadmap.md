@@ -3,7 +3,7 @@
 ## Local payment status and Xero (2 Dec 2026)
 - [x] Stop already-synced invoice status-only changes from requeueing; preserve first exports and total changes, payment-sync disabled and independent bank reconciliation.
 - [x] Retire only linked invoice retries with the observed Xero payment-allocation error; retain original errors and skipped history.
-- [ ] Run live rollback regressions and verify invoice 70221, settings and queue readback.
+- [x] Live rollback regressions passed for five linked status changes and unsynced exports; three payment-policy tests passed. INV-70221 retains R5,290 paid/R0 balance, 13 retries retired with errors preserved; payment sync remains off. Staff UI walkthrough unavailable on external Supabase.
 
 ## Multiple hotel grooms + diary colour coding (2 Dec 2026)
 - [x] A dog can have several grooms per hotel stay ("Add groom" again); each has its own Schedule; form resyncs never cancel staff-added extras. Stay discount applies to every groom (James confirmed).
