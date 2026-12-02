@@ -4732,6 +4732,7 @@ export type Database = {
           handled_by: string | null
           hotel_booking_id: string
           id: string
+          is_additional: boolean
           package_id: string | null
           pet_id: string | null
           pet_name: string | null
@@ -4754,6 +4755,7 @@ export type Database = {
           handled_by?: string | null
           hotel_booking_id: string
           id?: string
+          is_additional?: boolean
           package_id?: string | null
           pet_id?: string | null
           pet_name?: string | null
@@ -4775,6 +4777,7 @@ export type Database = {
           handled_by?: string | null
           hotel_booking_id?: string
           id?: string
+          is_additional?: boolean
           package_id?: string | null
           pet_id?: string | null
           pet_name?: string | null

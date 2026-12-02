@@ -96,7 +96,14 @@ export function GroomingDiary({ day }: { day: Date }) {
   const visibleGroomers = groomers.filter((g) => !hidden.includes(g.id));
 
   const cards = bookingsQ.data ?? [];
-  const unassigned = cards.filter((c) => !c.resource_id);
+  const linkKind = (c: (typeof cards)[number]) =>
+    c.parent_booking_id ? "hotel" : c.pets.some((p) => daycarePetIds.has(p.id)) ? "daycare" : null;
+  const linkTint = (c: (typeof cards)[number]) =>
+    linkKind(c) === "hotel" ? "bg-sk-turquoise-soft" : linkKind(c) === "daycare" ? "bg-sk-green-soft" : "bg-white";
+  // Hotel and daycare dogs are already on site, so they lead the unassigned strip.
+  const unassigned = cards
+    .filter((c) => !c.resource_id)
+    .sort((a, b) => (linkKind(a) ? 0 : 1) - (linkKind(b) ? 0 : 1));
   const dayNums = useMemo(
     () => groomDayNumbers(cards.map((c) => ({ id: c.id, start_at: c.start_at, station: c.resource?.name ?? "Unassigned", pets: c.pets }))),
     [cards],
@@ -265,6 +272,11 @@ export function GroomingDiary({ day }: { day: Date }) {
         >
           <div className="flex items-center gap-1.5 text-xs font-semibold text-sk-orange">
             <AlertTriangle className="h-3.5 w-3.5" /> Unassigned ({unassigned.length})
+            <span className="ml-auto flex items-center gap-3 font-medium text-muted-foreground">
+              <span className="inline-flex items-center gap-1"><span className="h-3 w-3 rounded border border-border bg-sk-turquoise-soft" /> Hotel guest</span>
+              <span className="inline-flex items-center gap-1"><span className="h-3 w-3 rounded border border-border bg-sk-green-soft" /> In daycare</span>
+              <span className="inline-flex items-center gap-1"><span className="h-3 w-3 rounded border border-border bg-white" /> Client drop-off</span>
+            </span>
           </div>
           {unassigned.length === 0 ? (
             <p className="text-xs text-muted-foreground">
@@ -284,7 +296,7 @@ export function GroomingDiary({ day }: { day: Date }) {
                     e.dataTransfer.setData("text/plain", c.id);
                     e.dataTransfer.effectAllowed = "move";
                   }}
-                  className="cursor-grab rounded-lg border border-border bg-background px-3 py-2 text-xs shadow-sm active:cursor-grabbing"
+                  className={`cursor-grab rounded-lg border border-border px-3 py-2 text-xs shadow-sm active:cursor-grabbing ${linkTint(c)}`}
                 >
                   <div className="font-semibold">{c.pets.map((p) => p.name).filter(Boolean).join(", ") || c.booking_number}</div>
                   <div className="font-medium">{c.customer?.full_name}</div>
@@ -294,6 +306,7 @@ export function GroomingDiary({ day }: { day: Date }) {
                   <div className="mt-1 flex flex-wrap items-center gap-1">
                     <BookingStatusChip status={c.status} />
                     <HotelGuestChip parentBookingId={c.parent_booking_id} status={c.status} />
+                    {linkKind(c) === "daycare" && <InDaycareChip status={c.status} />}
                   </div>
                 </Link>
               ))}
@@ -448,7 +461,7 @@ export function GroomingDiary({ day }: { day: Date }) {
                             e.dataTransfer.setData("text/plain", c.id);
                             e.dataTransfer.effectAllowed = "move";
                           }}
-                          className="absolute inset-x-1 cursor-grab overflow-hidden rounded-lg border bg-white p-1.5 text-[11px] shadow-sm transition-shadow hover:shadow-lg active:cursor-grabbing"
+                          className={`absolute inset-x-1 cursor-grab overflow-hidden rounded-lg border p-1.5 ${linkTint(c)} text-[11px] shadow-sm transition-shadow hover:shadow-lg active:cursor-grabbing`}
                           style={{
                             top: (startMin - openMin) * PX_PER_MIN,
                             height: expanded ? undefined : cardH,

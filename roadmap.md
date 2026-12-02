@@ -1,5 +1,10 @@
 # Roadmap — Charlotte's grooming snags (25 Oct 2026)
 
+## Multiple hotel grooms + diary colour coding (2 Dec 2026)
+- [x] A dog can have several grooms per hotel stay ("Add groom" again); each has its own Schedule; form resyncs never cancel staff-added extras. Stay discount applies to every groom (James confirmed).
+- [x] Grooming diary: hotel (turquoise) and daycare (green) cards tinted in lanes and unassigned strip, with a key; hotel/daycare dogs lead the unassigned strip.
+- [ ] Signed-in staff walkthrough: unavailable on the user-managed Supabase.
+
 ## One customer-facing grooming visit (1 Dec 2026)
 - [x] Show one arrival/drop-off and estimated finish per grouped visit in confirmations, portal and invoice/PDF summaries; retain per-dog details and per-visit invoices. Repeat dates, vans, addresses and unrelated owners stay separate.
 - [x] Preserve parallel-first parlour allocation and sequential mobile allocation; show the actual visit window in staff preview.

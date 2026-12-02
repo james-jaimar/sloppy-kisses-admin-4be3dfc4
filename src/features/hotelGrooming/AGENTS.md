@@ -1,1 +1,2 @@
 - Hotel stay grooms use one discount on any stay day; quote rebuilding reuses hotel_quote_sync_grooms so confirmation keeps billing links.
+- Extra hotel grooms per pet are hotel_grooming_requests rows with is_additional=true; the per-pet unique index and form sync (sync_hotel_grooming_requests) apply only to the primary row so resyncs never cancel staff extras.

@@ -49,10 +49,11 @@ export function HotelGroomRequestsPanel({
     setSaving(true);
     const end = endAt?.slice(0, 10) ?? new Date().toISOString().slice(0, 10);
     const start = startAt?.slice(0, 10) ?? end;
-    // One groom request per dog per stay: if this dog already has one (e.g. an
-    // imported "grooming: yes" row without a package), update it instead of
-    // inserting a duplicate that the database would reject.
-    const existing = rows.find((r: any) => r.pet_id === pet.id || (!r.pet_id && (r.pet_name ?? "").toLowerCase() === pet.name.toLowerCase()));
+    // Reuse a placeholder (imported "grooming: yes" without a package) or a
+    // declined/cancelled request; otherwise append an extra groom for this dog.
+    const mine = rows.filter((r: any) => r.pet_id === pet.id || (!r.pet_id && (r.pet_name ?? "").toLowerCase() === pet.name.toLowerCase()));
+    const existing = mine.find((r: any) => (!r.package_id && r.status === "pending") || r.status === "declined" || r.status === "cancelled");
+    const hasPrimary = mine.some((r: any) => !r.is_additional);
     const { error } = existing
       ? await supabase.from("hotel_grooming_requests" as any).update({
           package_id: pkgId,
@@ -63,7 +64,7 @@ export function HotelGroomRequestsPanel({
       : await supabase.from("hotel_grooming_requests" as any).insert({
           tenant_id: tenantId, hotel_booking_id: bookingId, pet_id: pet.id, customer_id: customerId ?? null,
           pet_name: pet.name, window_start: start, window_end: end,
-          customer_notes: notes.trim() || "Groom added by staff", status: "pending", package_id: pkgId, addon_ids: [],
+          customer_notes: notes.trim() || "Groom added by staff", status: "pending", package_id: pkgId, addon_ids: [], is_additional: hasPrimary,
         });
     setSaving(false);
     if (error) return toast.error(error.message);
@@ -122,7 +123,8 @@ export function HotelGroomRequestsPanel({
             {(packagesQ.data ?? []).filter((x: any) => x.species === "dog").map((x: any) => <option key={x.id} value={x.id}>{x.name} · R{Number(x.price_zar).toFixed(0)}{pct > 0 ? ` (R${hotelGroomPrice(Number(x.price_zar), pct).toFixed(0)} with stay discount)` : ""}</option>)}
           </select>
           <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes (optional)" className="h-9 rounded-md border border-input bg-background px-2 text-sm" />
-          {pct > 0 && <p className="text-xs text-muted-foreground sm:col-span-4">Hotel guests get {pct}% off their stay groom on any day during the stay.</p>}
+          {pct > 0 && <p className="text-xs text-muted-foreground sm:col-span-4">Hotel guests get {pct}% off every groom during the stay.</p>}
+          <p className="text-xs text-muted-foreground sm:col-span-4">Need more than one groom? Add this one, then click “Add groom” again. Each groom gets its own Schedule button.</p>
           <button disabled={saving} onClick={addGroom} className="h-9 rounded-xl bg-sk-coral px-3 text-xs font-semibold text-white hover:bg-sk-coral-dark disabled:opacity-50">{saving ? "Saving…" : "Add"}</button>
         </div>
       )}
@@ -134,7 +136,13 @@ export function HotelGroomRequestsPanel({
             className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border bg-white p-3"
           >
             <div className="min-w-0">
-              <div className="text-sm font-medium">{r.pet_name ?? "Pet"}</div>
+              <div className="text-sm font-medium">
+                {r.pet_name ?? "Pet"}
+                {(() => {
+                  const same = visible.filter((x: any) => (x.pet_id ?? x.pet_name) === ((r as any).pet_id ?? r.pet_name));
+                  return same.length > 1 ? <span className="ml-1.5 text-xs font-normal text-muted-foreground">· Groom {same.indexOf(r) + 1} of {same.length}</span> : null;
+                })()}
+              </div>
               {!(r as any).package_id && r.status !== "declined" && (
                 <p className="mt-0.5 text-xs font-semibold text-sk-orange">No package chosen — not on the quote yet. Use “Add groom” to pick one.</p>
               )}
