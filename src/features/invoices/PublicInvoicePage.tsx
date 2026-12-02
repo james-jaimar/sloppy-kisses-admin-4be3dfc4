@@ -58,7 +58,7 @@ export default function PublicInvoicePage() {
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, provider, return_url: `${window.location.origin}/i/${token}` }),
+        body: JSON.stringify({ token }),
       });
       if (!res.ok) throw new Error("PDF unavailable");
       const blob = await res.blob();
@@ -82,7 +82,7 @@ export default function PublicInvoicePage() {
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token }),
+        body: JSON.stringify({ token, provider, return_url: `${window.location.origin}/i/${token}` }),
       });
       const body = await res.json();
       if (!res.ok || !body?.redirect_url) throw new Error(body?.error ?? "Could not start payment");
