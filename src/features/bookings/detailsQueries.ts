@@ -47,6 +47,8 @@ export interface HotelDetails {
   belongings_notes: string | null;
   emergency_notes: string | null;
   discount_pct?: number;
+  discount_mode?: "percentage" | "amount";
+  discount_amount_zar?: number;
   discount_reason?: string | null;
   separate_rooms?: boolean;
 }

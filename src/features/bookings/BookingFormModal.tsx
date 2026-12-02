@@ -1948,8 +1948,10 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
             selection={hotelSurcharges}
             onSelectionChange={setHotelSurcharges}
             discountPct={Number(hotel.discount_pct ?? 0)}
+            discountMode={hotel.discount_mode ?? "percentage"}
+            discountAmount={Number(hotel.discount_amount_zar ?? 0)}
             discountReason={hotel.discount_reason ?? ""}
-            onDiscountChange={(pct, reason) => setHotel((p) => ({ ...p, discount_pct: pct, discount_reason: reason || null }))}
+            onDiscountChange={(discount, reason) => setHotel((p) => ({ ...p, discount_pct: discount.percentage, discount_mode: discount.mode, discount_amount_zar: discount.amount, discount_reason: reason || null }))}
             separateRooms={Boolean(hotel.separate_rooms)}
             onSeparateRoomsChange={(v) => setHotel((p) => ({ ...p, separate_rooms: v }))}
             stayPlay={isStayPlayWindow(accom.check_out_window || hotel.check_out_window)}

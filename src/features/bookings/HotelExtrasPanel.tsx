@@ -12,6 +12,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { accommodationForPet, rescaleHotelExtras } from "@/features/hotelCattery/stayPetRules";
 import { useHotelWorkflowSettings } from "@/features/hotelCattery/queries";
+import { stayDiscountTotals, type StayDiscount } from "@/features/hotelCattery/stayDiscount";
+import { StayDiscountFields } from "@/features/hotelCattery/StayDiscountFields";
 
 export interface SurchargeSelection {
   quantity_basis?: "catalog" | "total";
@@ -57,6 +59,8 @@ export function HotelExtrasPanel({
   petAccommodations,
   onPetAccommodationChange,
   discountPct = 0,
+  discountMode = "percentage",
+  discountAmount = 0,
   discountReason = "",
   onDiscountChange,
   separateRooms = false,
@@ -79,8 +83,10 @@ export function HotelExtrasPanel({
   petAccommodations?: Record<string, string>;
   onPetAccommodationChange?: (petId: string, accommodation: string) => void;
   discountPct?: number;
+  discountMode?: StayDiscount["mode"];
+  discountAmount?: number;
   discountReason?: string;
-  onDiscountChange?: (pct: number, reason: string) => void;
+  onDiscountChange?: (discount: StayDiscount, reason: string) => void;
   /** Pets of the same species each get their own room at the full nightly rate. */
   separateRooms?: boolean;
   onSeparateRoomsChange?: (v: boolean) => void;
@@ -208,12 +214,12 @@ export function HotelExtrasPanel({
     const surchargeTotal = surchargeRows.reduce((sum, r) => sum + r.total, 0);
     const lsMin = wfQ.data?.long_stay_min_nights ?? null;
     const lsPct = lsMin && nights >= lsMin ? Number(wfQ.data?.long_stay_discount_pct ?? 0) : 0;
-    const totalPct = Math.min(100, lsPct + (Number(discountPct) || 0));
-    const discountTotal = Math.round(stayTotal * totalPct) / 100;
+    const discounts = stayDiscountTotals(stayTotal, { mode: discountMode, percentage: discountPct, amount: discountAmount }, lsPct);
+    const discountTotal = discounts.total;
     const grand = stayTotal + surchargeTotal - discountTotal;
-    return { nights, stayRows, stayTotal, surchargeRows, surchargeTotal, grand, peak, lsPct, lsMin, totalPct, discountTotal };
+    return { nights, stayRows, stayTotal, surchargeRows, surchargeTotal, grand, peak, lsPct, lsMin, discounts, discountTotal };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeRate, nights, peak, petCount, pets, petAccommodations, accommodationType, selection, surchargesQ.data, wfQ.data, discountPct]);
+  }, [activeRate, nights, peak, petCount, pets, petAccommodations, accommodationType, selection, surchargesQ.data, wfQ.data, discountPct, discountMode, discountAmount, separateRooms]);
 
   const defaultQty = Math.max(1, pets.length || petCount || 1);
 
@@ -405,27 +411,9 @@ export function HotelExtrasPanel({
       </div>
 
       {onDiscountChange && (
-        <div className="mt-4 grid gap-3 sm:grid-cols-[8rem_minmax(0,1fr)]">
-          <div>
-            <div className="mb-1 text-xs font-medium">Discount on stay %</div>
-            <input
-              type="number" min={0} max={100} step={1}
-              value={discountPct || ""}
-              placeholder="0"
-              onChange={(e) => onDiscountChange(Math.min(100, Math.max(0, Number(e.target.value) || 0)), discountReason)}
-              className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm"
-            />
-          </div>
-          <div>
-            <div className="mb-1 text-xs font-medium">Reason (shown to staff)</div>
-            <input
-              type="text"
-              value={discountReason}
-              placeholder="e.g. loyal customer, second dog"
-              onChange={(e) => onDiscountChange(discountPct, e.target.value)}
-              className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm"
-            />
-          </div>
+        <div className="mt-4 space-y-2">
+          <StayDiscountFields value={{ mode: discountMode, percentage: discountPct, amount: discountAmount }}
+            reason={discountReason} base={preview?.stayTotal ?? 0} longStayPct={preview?.lsPct ?? 0} onChange={onDiscountChange} />
           {preview && preview.lsPct > 0 && (
             <div className="sm:col-span-2 text-[11px] font-medium text-sk-coral-dark">
               Long-stay discount applies automatically: {preview.lsPct}% off for {preview.lsMin}+ nights.
@@ -444,9 +432,8 @@ export function HotelExtrasPanel({
             {preview.surchargeRows.map((r, i) => (
               <Row key={i} label={`${r.name}${r.per_night ? ` · ${preview.nights} night` : ""}`} value={fmtZar(r.total)} />
             ))}
-            {preview.discountTotal > 0 && (
-              <Row label={`Discount on stay · ${preview.totalPct}%`} value={`−${fmtZar(preview.discountTotal)}`} />
-            )}
+            {preview.discounts.automatic > 0 && <Row label={`Long-stay discount · ${preview.lsPct}%`} value={`−${fmtZar(preview.discounts.automatic)}`} />}
+            {preview.discounts.manual > 0 && <Row label={`Stay discount${discountMode === "percentage" ? ` · ${Number(discountPct.toFixed(6))}%` : ""}${discountReason ? ` — ${discountReason}` : ""}`} value={`−${fmtZar(preview.discounts.manual)}`} />}
             <div className="mt-2 flex items-center justify-between border-t border-border pt-2 text-sm font-semibold">
               <span>Total (excl. VAT changes)</span>
               <span>{fmtZar(preview.grand)}</span>

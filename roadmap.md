@@ -253,3 +253,8 @@
 
 - [x] Stale PDF/chunk error after new deploy: auto-reload once (24 Nov)
 - [x] Xero stock baseline (24 Nov): 58 added, 134 counts aligned, 4 prices; push-back to Xero not built yet
+
+## Hotel stay discount amounts (2 Dec)
+- [ ] Add Rand/percentage switch with equivalent-value preservation and saved mode.
+- [ ] Keep exact discounts consistent across preview, quotes and draft invoices; preserve issued invoices.
+- [ ] Run discount regressions and save/readback verification.
