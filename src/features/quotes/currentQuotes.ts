@@ -20,7 +20,8 @@ const petsKey = (ids: string[] | null) => [...(ids ?? [])].sort().join(",");
 
 /** Hide only redundant confirmation copies' predecessors in lists; preserve all records and direct links. */
 export function currentQuotes<T extends QuoteIdentity>(rows: T[]): T[] {
-  const confirmationCopies = rows.filter(q => q.status === "accepted" && q.booking_id && q.converted_invoice_id
+  const confirmationCopies = rows.filter(q => (q.service_type === "hotel_dog" || q.service_type === "hotel_cat")
+    && q.status === "accepted" && q.booking_id && q.converted_invoice_id
     && sameTime(q.created_at, q.accepted_at));
   return rows.filter(q => q.status !== "accepted" || q.converted_invoice_id || !q.booking_id
     || !confirmationCopies.some(copy => copy.id !== q.id && copy.tenant_id === q.tenant_id

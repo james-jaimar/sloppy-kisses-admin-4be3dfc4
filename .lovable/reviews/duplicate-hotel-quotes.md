@@ -12,7 +12,7 @@ One hotel's quote continues through acceptance and staff confirmation: confirmat
 | Place | Code read | Rule assessment |
 |---|---|---|
 | Staff hotel/cattery confirmation, approval, notes and repeated preparation | HotelReviewPanel, reviewQueries, private hotel_review_action | Fixed centrally: preserve review pointer and reuse current draft/sent/accepted quote. Existing invoice and closed-stay guards retained. |
-| Staff mark accepted / standalone Quotes acceptance | HotelQuoteActions, quotes/queries, accept_estimate | Locks quote and reuses existing booking; does not insert another quote. Shared confirmation fix covers both. |
+| Staff mark accepted / standalone Quotes acceptance | HotelQuoteActions, quotes/queries, accept_estimate | Locks quote and reuses existing booking; does not insert another quote. Repaired retired booking notes column discovered by standalone rollback test. Shared confirmation fix covers both. |
 | Public email-link acceptance | public-quote-accept, accept_public_quote, accept_estimate | Calls same acceptance function; does not create a second quote. |
 | Customer portal acceptance and saved quote creation | portal-quote-action, portal-create-quote, portal-create-booking | Accept calls shared RPC; quote creation makes one estimate linked to its new unpaid stay. Confirmation uses shared fix. |
 | New staff and recurring hotel bookings | BookingFormModal | Prepares once after pet/accommodation/extras save; repeated preparation now reuses current estimate. |
@@ -24,4 +24,6 @@ One hotel's quote continues through acceptance and staff confirmation: confirmat
 | Hotel calendar quote overlay and pipeline | hotelCattery/queries, HotelPipelinePage | Only open draft/sent quotes, or current booking review; accepted duplicates do not create additional stays/occupancy. No changes. |
 
 ## Verification limitations
+Hotel approval regression passed for repeated preparation, draft/sent notes, public acceptance and confirmation. Dog/cat identity regression passed for linked and standalone staff quote acceptance and repeat confirmation, with original number/token/acceptance/total preserved. Combined hotel-groom regression passed. All 15 focused frontend tests passed; preview build OK. Namicka's two matching historical pairs meet the conservative list filter; no historical records were altered.
+
 Signed-in staff and portal walkthroughs are unavailable because the external user-managed Supabase cannot mint a Lovable test session. Database rollback tests exercise authorized production functions; list identity tests exercise the shared filter. Existing unrelated security advisories are unchanged.
