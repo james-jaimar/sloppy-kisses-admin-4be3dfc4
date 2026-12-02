@@ -1,6 +1,7 @@
 -- Staff/public acceptance and hotel/cattery use the same quote throughout.
 -- Every temporary row, notification and sync queue change is rolled back.
 DO $$
+#variable_conflict use_variable
 DECLARE t uuid; c uuid; p uuid; actor uuid; b uuid; rate text; service public.service_type;
   species text; eid uuid; inv uuid; standalone uuid; accepted_booking uuid; original_quote jsonb;
 BEGIN
