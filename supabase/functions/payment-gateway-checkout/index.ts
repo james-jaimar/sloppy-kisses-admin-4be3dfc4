@@ -3,6 +3,7 @@
 // Credentials are loaded from `payment_providers` for the invoice's tenant.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { YOCO_API, toCents } from "../_shared/yoco.ts";
 import { checkoutHost, payfastSignature, type PayFastMode, type PayFastSettings } from "../_shared/payfast.ts";
 
 const corsHeaders = {
@@ -21,7 +22,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
-  let body: { token?: string };
+  let body: { token?: string; provider?: string; return_url?: string };
   try { body = await req.json(); } catch { return json({ error: "bad_json" }, 400); }
   const token = body?.token;
   if (!token) return json({ error: "missing_token" }, 400);
@@ -36,6 +37,8 @@ Deno.serve(async (req) => {
   if (!inv) return json({ error: "invoice_not_found" }, 404);
   if (Number(inv.balance_due) <= 0) return json({ error: "nothing_to_pay" }, 400);
   if (inv.status === "draft" || inv.status === "cancelled") return json({ error: "invoice_not_payable" }, 400);
+
+  if (body.provider === "yoco") return yocoCheckout(inv, token, body.return_url);
 
   const { data: pf, error: pfErr } = await admin
     .from("payment_providers")
@@ -98,6 +101,40 @@ Deno.serve(async (req) => {
   const redirect_url = `${checkoutHost(mode)}/eng/process?${form.toString()}`;
   return json({ redirect_url });
 });
+
+async function yocoCheckout(inv: { id: string; tenant_id: string; customer_id: string; invoice_number: string; balance_due: number }, token: string, returnUrl?: string) {
+  const { data: prov } = await admin.from("payment_providers").select("mode, settings, enabled")
+    .eq("tenant_id", inv.tenant_id).eq("provider", "yoco").maybeSingle();
+  const settings = (prov?.settings ?? {}) as Record<string, string>;
+  if (!prov?.enabled || !settings.secret_key || !settings.webhook_secret) return json({ error: "Online card payments are not available right now." }, 403);
+  // Return only to this invoice's own public page.
+  let back: URL;
+  try { back = new URL(returnUrl ?? ""); } catch { return json({ error: "bad_return_url" }, 400); }
+  if (back.protocol !== "https:" && back.hostname !== "localhost") return json({ error: "bad_return_url" }, 400);
+  back.search = ""; back.hash = "";
+  if (back.pathname !== `/i/${token}`) return json({ error: "bad_return_url" }, 400);
+  const amount = toCents(Number(inv.balance_due));
+  if (amount < 200) return json({ error: "Amount is too small for card payment." }, 400);
+
+  const { data: attempt } = await admin.from("payment_attempts").insert({
+    tenant_id: inv.tenant_id, invoice_id: inv.id, customer_id: inv.customer_id, provider: "yoco",
+    provider_mode: prov.mode, amount: amount / 100, status: "redirected", origin: "public_invoice_link",
+  }).select("id").maybeSingle();
+  const at = (s: string) => `${back.toString()}?payment=${s}`;
+  const res = await fetch(`${YOCO_API}/checkouts`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${settings.secret_key}`, "Content-Type": "application/json", "Idempotency-Key": attempt?.id ?? crypto.randomUUID() },
+    body: JSON.stringify({ amount, currency: "ZAR", successUrl: at("success"), cancelUrl: at("cancelled"), failureUrl: at("failed"),
+      externalId: inv.invoice_number, metadata: { invoiceId: inv.id, invoiceNumber: inv.invoice_number, attemptId: attempt?.id ?? "" } }),
+  });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok || !out?.redirectUrl) {
+    console.error("[checkout] yoco failed", res.status, JSON.stringify(out).slice(0, 300));
+    if (attempt?.id) await admin.from("payment_attempts").update({ status: "failed" }).eq("id", attempt.id);
+    return json({ error: "Could not start the card payment. Please try again." }, 502);
+  }
+  return json({ redirect_url: out.redirectUrl });
+}
 
 function json(obj: unknown, status = 200) {
   return new Response(JSON.stringify(obj), {

@@ -11,9 +11,9 @@ export default function YocoSetupDialog({ tenantId, existing, onClose }: { tenan
   const [till, setTill] = useState(String(existing?.settings?.terminal_label ?? "Front desk"));
   async function submit() {
     try {
-      await save.mutateAsync({ provider: "yoco", enabled: false, mode: existing?.mode ?? "test",
+      await save.mutateAsync({ provider: "yoco", enabled: existing?.enabled ?? false, mode: existing?.mode ?? "test",
         settings: { ...existing?.settings, terminal_model: model.trim(), webpos_device_id: device.trim(), terminal_label: till.trim() } });
-      toast.success("Yoco setup saved; terminal payments remain disabled"); onClose();
+      toast.success("Terminal setup saved"); onClose();
     } catch (e) { toast.error(e instanceof Error ? e.message : "Could not save Yoco setup"); }
   }
   return <ModalShell title="Yoco terminal setup" onClose={onClose} className="rounded-lg" footer={<div className="flex justify-end gap-2"><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={save.isPending} onClick={submit}>Save setup</Button></div>}>

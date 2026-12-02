@@ -25,3 +25,6 @@ verify_jwt = true
 
 [functions.public-service-request]
 verify_jwt = false
+
+[functions.yoco-webhook]
+verify_jwt = false

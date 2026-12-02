@@ -14,6 +14,7 @@ type Data = {
   tenant: any;
   settings: any;
   payfast_enabled?: boolean;
+  yoco_enabled?: boolean;
 };
 
 export default function PublicInvoicePage() {
@@ -25,6 +26,10 @@ export default function PublicInvoicePage() {
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
+  const paymentResult = new URLSearchParams(window.location.search).get("payment");
+  const paymentNotice = paymentResult === "success" ? "Thank you — your payment was received. It can take a minute to show here."
+    : paymentResult === "cancelled" ? "Payment cancelled. You can try again any time."
+    : paymentResult === "failed" ? "The payment didn't go through. Please try again." : null;
 
   useEffect(() => {
     if (!token) return;
@@ -53,7 +58,7 @@ export default function PublicInvoicePage() {
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token }),
+        body: JSON.stringify({ token, provider, return_url: `${window.location.origin}/i/${token}` }),
       });
       if (!res.ok) throw new Error("PDF unavailable");
       const blob = await res.blob();
@@ -69,7 +74,7 @@ export default function PublicInvoicePage() {
     } finally { setDownloading(false); }
   }
 
-  async function payOnline() {
+  async function payOnline(provider: "payfast" | "yoco") {
     if (!token) return;
     setPaying(true);
     try {
@@ -176,17 +181,19 @@ export default function PublicInvoicePage() {
                 <div className="mt-2 rounded-lg px-3 py-2" style={{ background: `${brand}20` }}>
                   <Row label="Balance due" value={fmtZar(invoice.balance_due)} bold />
                 </div>
-                {data.payfast_enabled && Number(invoice.balance_due) > 0 && (
-                  <button
-                    onClick={payOnline}
+                {Number(invoice.balance_due) > 0 && (["yoco", "payfast"] as const)
+                  .filter(p => p === "yoco" ? data.yoco_enabled : data.payfast_enabled).map((p, i, list) => (
+                  <button key={p}
+                    onClick={() => payOnline(p)}
                     disabled={paying}
-                    className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-white disabled:opacity-60"
-                    style={{ background: brand }}
+                    className={`mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:opacity-60 ${i === 0 ? "text-white" : "border border-border bg-white"}`}
+                    style={i === 0 ? { background: brand } : undefined}
                   >
                     {paying ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
-                    Pay {fmtZar(invoice.balance_due)} online
+                    {list.length > 1 ? (p === "yoco" ? `Pay ${fmtZar(invoice.balance_due)} by card` : "Pay with PayFast") : `Pay ${fmtZar(invoice.balance_due)} online`}
                   </button>
-                )}
+                ))}
+                {paymentNotice && <p className="mt-2 text-xs text-muted-foreground">{paymentNotice}</p>}
               </div>
             </div>
 

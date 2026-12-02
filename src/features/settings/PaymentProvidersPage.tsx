@@ -7,6 +7,7 @@ import { useCurrentTenant, useCurrentUser } from "@/lib/tenant/TenantContext";
 import { usePaymentProviders, useUpsertPaymentProvider, type PaymentProviderRow } from "@/features/refunds/queries";
 import PayFastConnectDialog from "./PayFastConnectDialog";
 import YocoSetupDialog from "./YocoSetupDialog";
+import YocoConnectDialog from "./YocoConnectDialog";
 import { Button } from "@/components/ui/button";
 
 type ProviderMeta = {
@@ -34,8 +35,8 @@ const PROVIDERS: ProviderMeta[] = [
   {
     code: "yoco",
     label: "Yoco",
-    description: "Terminal payments await the confirmed model and Yoco Web POS authorisation.",
-    status: "coming-soon",
+    description: "Online card payments from invoice email links via Yoco Checkout. Front-desk terminal payments await Yoco Web POS authorisation.",
+    status: "manual",
   },
   {
     code: "stripe",
@@ -54,6 +55,7 @@ export default function PaymentProvidersPage() {
   const upsert = useUpsertPaymentProvider(tenantId ?? "");
   const [payfastDialog, setPayfastDialog] = useState(false);
   const [yocoDialog, setYocoDialog] = useState(false);
+  const [yocoConnect, setYocoConnect] = useState(false);
 
   const rowsByCode = new Map((rowsQ.data ?? []).map((r) => [r.provider, r]));
 
@@ -62,6 +64,10 @@ export default function PaymentProvidersPage() {
     // PayFast needs credentials before it can be enabled.
     if (code === "payfast" && !(current?.settings as any)?.merchant_id && !current?.enabled) {
       setPayfastDialog(true);
+      return;
+    }
+    if (code === "yoco" && !(current?.settings as any)?.webhook_secret && !current?.enabled) {
+      setYocoConnect(true);
       return;
     }
     try {
@@ -108,6 +114,8 @@ export default function PaymentProvidersPage() {
               const isGateway = p.status === "coming-soon";
               const isPayfast = p.code === "payfast";
               const payfastConnected = isPayfast && Boolean((row?.settings as any)?.merchant_id);
+              const isYoco = p.code === "yoco";
+              const yocoConnected = isYoco && Boolean((row?.settings as any)?.webhook_secret);
               return (
                 <div key={p.code} className="sk-card p-5">
                   <div className="flex items-start justify-between gap-4">
@@ -128,6 +136,11 @@ export default function PaymentProvidersPage() {
                               Coming soon
                             </span>
                           )}
+                          {isYoco && yocoConnected && (
+                            <span className="rounded-full bg-sk-green/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sk-green">
+                              Connected · {row?.mode === "live" ? "Live" : "Test"}
+                            </span>
+                          )}
                           {isPayfast && payfastConnected && (
                             <span className="rounded-full bg-sk-green/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sk-green">
                               Connected · {row?.mode === "live" ? "Live" : "Sandbox"}
@@ -141,7 +154,8 @@ export default function PaymentProvidersPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      {p.code === "yoco" && canManage && <Button variant="outline" size="sm" onClick={() => setYocoDialog(true)}><Settings2 className="mr-2 h-4 w-4" />Prepare setup</Button>}
+                      {isYoco && canManage && <Button variant="outline" size="sm" onClick={() => setYocoConnect(true)}><Settings2 className="mr-2 h-4 w-4" />{yocoConnected ? "Replace key" : "Connect"}</Button>}
+                      {isYoco && canManage && <Button variant="ghost" size="sm" onClick={() => setYocoDialog(true)}>Terminal</Button>}
                       {isPayfast && canManage && (
                         <button onClick={() => setPayfastDialog(true)}
                           className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-white px-3 text-xs font-semibold">
@@ -152,7 +166,8 @@ export default function PaymentProvidersPage() {
                       {row && (
                         <select
                           value={row.mode}
-                          disabled={!canManage || isGateway || (isPayfast && !payfastConnected)}
+                          disabled={!canManage || isGateway || isYoco || (isPayfast && !payfastConnected)}
+                          title={isYoco ? "Set by your Yoco key (sk_test_ or sk_live_)" : undefined}
                           onChange={(e) => setMode(p.code, row, e.target.value as any)}
                           className="h-9 rounded-lg border border-border bg-white px-2 text-xs">
                           <option value="test">Test</option>
@@ -160,7 +175,7 @@ export default function PaymentProvidersPage() {
                         </select>
                       )}
                       <button
-                        disabled={!canManage || isGateway || (isPayfast && !payfastConnected)}
+                        disabled={!canManage || isGateway || (isPayfast && !payfastConnected) || (isYoco && !yocoConnected)}
                         onClick={() => toggleEnabled(p.code, row)}
                         className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold ${
                           enabled ? "bg-sk-green text-white" : "border border-border bg-white text-muted-foreground"
@@ -189,6 +204,7 @@ export default function PaymentProvidersPage() {
           onClose={() => setPayfastDialog(false)}
         />
       )}
+      {yocoConnect && tenantId && <YocoConnectDialog tenantId={tenantId} connected={Boolean((rowsByCode.get("yoco")?.settings as any)?.webhook_secret)} onClose={() => setYocoConnect(false)} />}
       {yocoDialog && tenantId && <YocoSetupDialog tenantId={tenantId} existing={rowsByCode.get("yoco")} onClose={() => setYocoDialog(false)} />}
     </>
   );
