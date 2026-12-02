@@ -18,6 +18,11 @@ BEGIN
   INSERT INTO public.hotel_booking_details(tenant_id,booking_id,accommodation_type) VALUES(t,b,rate);
   IF EXISTS(SELECT 1 FROM public.invoices WHERE booking_id=b) OR (SELECT invoice_id FROM public.bookings WHERE id=b) IS NOT NULL THEN RAISE EXCEPTION 'Hotel detail creation must not create invoice'; END IF;
   eid:=public.hotel_review_action(b,'estimate','{}');
+  PERFORM public.hotel_review_action(b,'save','{}');
+  IF public.hotel_review_action(b,'estimate','{}') IS DISTINCT FROM eid THEN RAISE EXCEPTION 'Review notes and repeated preparation must retain the draft quote'; END IF;
+  UPDATE public.estimates SET status='sent',sent_at=now() WHERE id=eid;
+  PERFORM public.hotel_review_action(b,'save','{}');
+  IF (SELECT status FROM public.estimates WHERE id=eid)<>'sent' OR public.hotel_review_action(b,'estimate','{}') IS DISTINCT FROM eid THEN RAISE EXCEPTION 'Review notes must preserve the sent quote and its identity'; END IF;
   SELECT public_token INTO token FROM public.estimates WHERE id=eid;
   IF token IS NULL OR (SELECT e.total FROM public.estimates e WHERE e.id=eid)<=0 THEN RAISE EXCEPTION 'Basic dates/pet quote must have a public token and price without intake'; END IF;
   PERFORM set_config('request.jwt.claim.sub','',true);

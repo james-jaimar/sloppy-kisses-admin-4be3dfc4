@@ -1,8 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase/client";
+import { currentQuotes } from "@/features/quotes/currentQuotes";
 
 export interface PortalQuote {
   id: string;
+  tenant_id: string;
+  customer_id: string;
+  converted_invoice_id: string | null;
+  created_at: string;
+  accepted_at: string | null;
   estimate_number: string;
   status: string;
   service_type: string | null;
@@ -26,12 +32,12 @@ export function usePortalQuotes(customerId?: string) {
       const { data, error } = await supabase
         .from("estimates")
         .select(
-          "id, estimate_number, status, service_type, accommodation_type, start_at, end_at, total, hold_expires_at, expiry_date, booking_id, enrolment_id, created_via, pet_ids",
+          "id, tenant_id, customer_id, converted_invoice_id, created_at, accepted_at, estimate_number, status, service_type, accommodation_type, start_at, end_at, total, hold_expires_at, expiry_date, booking_id, enrolment_id, created_via, pet_ids",
         )
         .eq("customer_id", customerId!)
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return (data ?? []) as unknown as PortalQuote[];
+      return currentQuotes((data ?? []) as unknown as PortalQuote[]);
     },
   });
 }

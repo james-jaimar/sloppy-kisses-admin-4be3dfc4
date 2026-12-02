@@ -1,8 +1,8 @@
 # Roadmap — Charlotte's grooming snags (25 Oct 2026)
 
 ## Duplicate hotel quotes on acceptance (2 Dec 2026)
-- [ ] Trace QU-4923–QU-4926 and correct duplicate creation without changing invoices or payments.
-- [ ] Verify acceptance/retry keeps one quote and safely clean confirmed duplicate records.
+- [x] Reproduced duplicate creation during staff confirmation, not acceptance; shared review now reuses its current quote for prepare/approve/confirm and retains it through review-note saves.
+- [ ] Verify acceptance/retry keeps one quote; show one matching confirmed quote in staff/portal lists while preserving all historical records and links.
 
 ## Local payment status and Xero (2 Dec 2026)
 - [x] Stop already-synced invoice status-only changes from requeueing; preserve first exports and total changes, payment-sync disabled and independent bank reconciliation.

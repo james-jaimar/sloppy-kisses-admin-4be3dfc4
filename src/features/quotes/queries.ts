@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase/client";
+import { currentQuotes } from "./currentQuotes";
 
 export interface QuoteRow {
   id: string;
@@ -18,6 +19,8 @@ export interface QuoteRow {
   accommodation_type: string | null;
   pet_ids: string[] | null;
   booking_id: string | null;
+  converted_invoice_id?: string | null;
+  created_at?: string | null;
   enrolment_id: string | null;
   sent_at: string | null;
   accepted_at: string | null;
@@ -76,7 +79,7 @@ export function useQuotes(tenantId: string | null | undefined, status?: string) 
       if (status && status !== "all") q = q.eq("status", status);
       const { data, error } = await q;
       if (error) throw error;
-      return (data ?? []) as unknown as QuoteRow[];
+      return currentQuotes((data ?? []) as unknown as QuoteRow[]);
     },
   });
 }
