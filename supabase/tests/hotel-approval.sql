@@ -35,12 +35,15 @@ BEGIN
   IF (SELECT status FROM public.bookings WHERE id=b)<>'needs_info' THEN RAISE EXCEPTION 'Accepted stay must remain in information gathering after notes save'; END IF;
   IF (SELECT invoice_id FROM public.bookings WHERE id=b) IS NOT NULL THEN RAISE EXCEPTION 'Saving intake must not create invoice'; END IF;
   inv:=public.hotel_review_action(b,'confirm','{}');
+  IF (SELECT count(*) FROM public.estimates WHERE booking_id=b)<>1 THEN RAISE EXCEPTION 'Confirmation must reuse the accepted quote, not create a second quote'; END IF;
+  IF (SELECT estimate_id FROM public.hotel_booking_reviews WHERE booking_id=b) IS DISTINCT FROM eid OR (SELECT converted_invoice_id FROM public.estimates WHERE id=eid) IS DISTINCT FROM inv THEN RAISE EXCEPTION 'The original accepted quote must link to the confirmed invoice'; END IF;
   IF inv IS NULL OR NOT EXISTS(SELECT 1 FROM public.invoices i WHERE i.id=inv AND i.total>0 AND i.status='issued') THEN RAISE EXCEPTION 'Confirming must issue a priced invoice'; END IF;
   SELECT i.total INTO total FROM public.invoices i WHERE i.id=inv;
   IF (SELECT deposit_due FROM public.invoices WHERE id=inv)<>ROUND(total*0.5,2) THEN RAISE EXCEPTION 'Stay more than 30 days out must ask 50 percent'; END IF;
   IF EXISTS(SELECT 1 FROM public.payment_allocations WHERE invoice_id=inv) THEN RAISE EXCEPTION 'Confirming must not need a payment'; END IF;
   IF (SELECT status FROM public.bookings WHERE id=b)<>'confirmed' THEN RAISE EXCEPTION 'Confirmed stay must be confirmed'; END IF;
   IF public.hotel_review_action(b,'confirm','{}')<>inv THEN RAISE EXCEPTION 'Confirm twice must reuse invoice'; END IF;
+  IF (SELECT count(*) FROM public.estimates WHERE booking_id=b)<>1 THEN RAISE EXCEPTION 'Confirmation retry must retain one quote'; END IF;
   RAISE EXCEPTION USING ERRCODE='P0002',MESSAGE='HOTEL_TEST_PASSED_ROLLBACK';
  EXCEPTION WHEN no_data_found THEN IF SQLERRM<>'HOTEL_TEST_PASSED_ROLLBACK' THEN RAISE; END IF; END;
 END $$;
