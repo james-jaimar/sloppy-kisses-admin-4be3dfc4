@@ -1704,6 +1704,8 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
                     durationOverride={plan.durationOverride}
                     surchargeOverride={plan.mattedSurchargeOverride}
                     rate={Number(groomingWfQ.data?.matted_rate_per_15min_zar ?? 50)}
+                    packageName={packagesQ.data?.find((x) => x.id === plan.packageId)?.name ?? null}
+                    treatmentCount={plan.addons.reduce((sum, s) => sum + (s.qty || 1), 0)}
                     disabled={!ready || !groomingWfQ.data || (isEdit && detailsQ.isPending)}
                     onChange={patch => updatePlan(key, patch)}
                   />
