@@ -256,6 +256,6 @@
 
 ## Hotel stay discount amounts (2 Dec)
 - [x] Add Rand/percentage switch with equivalent-value preservation and saved mode.
-- [x] Keep exact discounts consistent across preview and quotes; preserve issued invoices. Rollback acceptance/confirmation test passed with R1846.16 credit and R3753.84 final invoice.
-- [x] Discount conversion regressions and database save/readback verification; no temporary records retained.
+- [x] Keep exact discounts consistent across preview, quotes and editable drafts; preserve issued invoices. Rollback acceptance/confirmation passed with R1846.16 credit and R3753.84 invoice; draft repricing passed at R4100.
+- [x] 26 focused frontend tests plus database save/readback, acceptance, confirmation and invoice-protection regressions; no temporary records retained. Preview build OK.
 - [ ] Signed-in booking form walkthrough: unavailable on external unmanaged Supabase; no session can be minted.
