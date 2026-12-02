@@ -1,0 +1,1 @@
+- Yoco online checkout: key entered in Settings → Payment providers; yoco-connect registers the webhook via the Yoco API and stores its secret in payment_providers.settings; yoco-webhook verifies Standard Webhooks signatures and records payments locally only (never Xero).

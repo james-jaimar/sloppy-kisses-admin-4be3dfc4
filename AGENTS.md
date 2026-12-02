@@ -45,4 +45,3 @@ Render grooming save progress in a body-level portal above the review dialog; ne
 - Invoice corrections go through rebill_invoice (full credit, held customer credit, auto-settled draft copy); never edit issued invoices in place.
 - Repeat series: later visits get held drafts (no auto-release); staff reminded on Invoices.
 
-- Yoco online checkout: key entered in Settings → Payment providers; yoco-connect registers the webhook via the Yoco API and stores its secret in payment_providers.settings; yoco-webhook verifies Standard Webhooks signatures and records payments locally only (never Xero).
