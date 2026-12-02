@@ -4352,6 +4352,8 @@ export type Database = {
           check_in_window: string | null
           check_out_window: string | null
           created_at: string
+          discount_amount_zar: number
+          discount_mode: string
           discount_pct: number
           discount_reason: string | null
           dropoff_required: boolean
@@ -4378,6 +4380,8 @@ export type Database = {
           check_in_window?: string | null
           check_out_window?: string | null
           created_at?: string
+          discount_amount_zar?: number
+          discount_mode?: string
           discount_pct?: number
           discount_reason?: string | null
           dropoff_required?: boolean
@@ -4403,6 +4407,8 @@ export type Database = {
           check_in_window?: string | null
           check_out_window?: string | null
           created_at?: string
+          discount_amount_zar?: number
+          discount_mode?: string
           discount_pct?: number
           discount_reason?: string | null
           dropoff_required?: boolean
