@@ -1,5 +1,10 @@
 # Roadmap — Charlotte's grooming snags (25 Oct 2026)
 
+## Local payment status and Xero (2 Dec 2026)
+- [x] Stop already-synced invoice status-only changes from requeueing; preserve first exports and total changes, payment-sync disabled and independent bank reconciliation.
+- [x] Retire only linked invoice retries with the observed Xero payment-allocation error; retain original errors and skipped history.
+- [ ] Run live rollback regressions and verify invoice 70221, settings and queue readback.
+
 ## Multiple hotel grooms + diary colour coding (2 Dec 2026)
 - [x] A dog can have several grooms per hotel stay ("Add groom" again); each has its own Schedule; form resyncs never cancel staff-added extras. Stay discount applies to every groom (James confirmed).
 - [x] Grooming diary: hotel (turquoise) and daycare (green) cards tinted in lanes and unassigned strip, with a key; hotel/daycare dogs lead the unassigned strip.
