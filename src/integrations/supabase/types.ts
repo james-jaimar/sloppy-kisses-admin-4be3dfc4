@@ -4733,6 +4733,8 @@ export type Database = {
           created_at: string
           customer_id: string | null
           customer_notes: string | null
+          daycare_free_groom_applied: boolean
+          daycare_free_groom_day: string | null
           decline_reason: string | null
           grooming_booking_id: string | null
           handled_by: string | null
@@ -4746,6 +4748,7 @@ export type Database = {
           status: string
           tenant_id: string
           updated_at: string
+          use_daycare_free_groom: boolean
           window_end: string | null
           window_start: string | null
         }
@@ -4756,6 +4759,8 @@ export type Database = {
           created_at?: string
           customer_id?: string | null
           customer_notes?: string | null
+          daycare_free_groom_applied?: boolean
+          daycare_free_groom_day?: string | null
           decline_reason?: string | null
           grooming_booking_id?: string | null
           handled_by?: string | null
@@ -4769,6 +4774,7 @@ export type Database = {
           status?: string
           tenant_id: string
           updated_at?: string
+          use_daycare_free_groom?: boolean
           window_end?: string | null
           window_start?: string | null
         }
@@ -4778,6 +4784,8 @@ export type Database = {
           created_at?: string
           customer_id?: string | null
           customer_notes?: string | null
+          daycare_free_groom_applied?: boolean
+          daycare_free_groom_day?: string | null
           decline_reason?: string | null
           grooming_booking_id?: string | null
           handled_by?: string | null
@@ -4791,6 +4799,7 @@ export type Database = {
           status?: string
           tenant_id?: string
           updated_at?: string
+          use_daycare_free_groom?: boolean
           window_end?: string | null
           window_start?: string | null
         }
@@ -10307,6 +10316,16 @@ export type Database = {
           used: number
         }[]
       }
+      hotel_daycare_free_groom_available: {
+        Args: {
+          p_day: string
+          p_exclude_booking?: string
+          p_exclude_request?: string
+          p_pet: string
+          p_tenant: string
+        }
+        Returns: boolean
+      }
       hotel_early_checkout: {
         Args: { p_booking_id: string; p_collected_at?: string; p_note?: string }
         Returns: Json
@@ -10531,6 +10550,10 @@ export type Database = {
           p_pet: string
           p_tenant: string
         }
+        Returns: boolean
+      }
+      preview_hotel_daycare_free_groom: {
+        Args: { p_day?: string; p_request_id: string }
         Returns: boolean
       }
       preview_monthly_daycare_breakdown: {
