@@ -14,6 +14,10 @@ export interface HotelGroomRequest {
   window_end: string | null;
   customer_notes: string | null;
   package_id?: string | null;
+  billed_invoice_id?: string | null;
+  use_daycare_free_groom?: boolean;
+  daycare_free_groom_applied?: boolean;
+  daycare_free_groom_day?: string | null;
   status: HotelGroomStatus;
   grooming_booking_id: string | null;
   scheduled_at: string | null;
@@ -120,6 +124,7 @@ export function useScheduleHotelGroom() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["hotel_groom_requests"] });
+      qc.invalidateQueries({ queryKey: ["hotel_daycare_perk"] });
       qc.invalidateQueries({ queryKey: ["grooming_board"] });
       qc.invalidateQueries({ queryKey: ["bookings"] });
       ["hotel_quote_actions", "estimate", "estimate_items", "estimates"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
@@ -139,7 +144,7 @@ export function useDeclineHotelGroom() {
     },
     onSuccess: () => {
       // The open hotel quote re-prices automatically when a groom is declined.
-      ["hotel_groom_requests", "hotel_quote_actions", "estimate", "estimate_items", "estimates"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
+      ["hotel_groom_requests", "hotel_daycare_perk", "grooming_discount_eligibility", "hotel_quote_actions", "estimate", "estimate_items", "estimates"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
     },
   });
 }

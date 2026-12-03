@@ -14,6 +14,7 @@ import {
 } from "./queries";
 import { hotelGroomPrice } from "./groomQuoteChanges";
 import { ScheduleHotelGroomDialog } from "./ScheduleHotelGroomDialog";
+import { HotelDaycareGroomPerk } from "./HotelDaycareGroomPerk";
 
 /** Staff panel on a hotel booking: grooms the customer asked for during the stay. */
 export function HotelGroomRequestsPanel({
@@ -71,6 +72,7 @@ export function HotelGroomRequestsPanel({
     toast.success("Groom added successfully");
     setAdding(false); setPetId(""); setPkgId(""); setNotes("");
     qc.invalidateQueries({ queryKey: ["hotel_groom_requests"] });
+    qc.invalidateQueries({ queryKey: ["hotel_daycare_perk"] });
     ["hotel_quote_actions", "estimate", "estimate_items", "estimates"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
   };
   const decline = useDeclineHotelGroom();
@@ -151,6 +153,7 @@ export function HotelGroomRequestsPanel({
                   {r.customer_notes}
                 </p>
               )}
+              <HotelDaycareGroomPerk request={r} />
               {r.status === "declined" && r.decline_reason && (
                 <p className="mt-0.5 text-xs text-sk-coral-dark">
                   Declined — {r.decline_reason}

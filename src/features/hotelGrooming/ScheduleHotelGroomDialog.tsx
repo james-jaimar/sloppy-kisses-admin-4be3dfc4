@@ -35,7 +35,8 @@ export function ScheduleHotelGroomDialog({
   const packagesQ = useGroomingPackages(tenantId, { activeOnly: true });
   const schedule = useScheduleHotelGroom();
   const [packageId, setPackageId] = useState<string>(request.package_id ?? "");
-  const [start, setStart] = useState<string | null>(stayWindow.end ? `${stayWindow.end}T09:00:00` : null);
+  const preferredDay = request.daycare_free_groom_day ?? stayWindow.end;
+  const [start, setStart] = useState<string | null>(preferredDay ? `${preferredDay}T09:00:00` : null);
   const [end, setEnd] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
 
@@ -116,7 +117,12 @@ export function ScheduleHotelGroomDialog({
       }
     >
       <div className="space-y-4">
-        {discountPct > 0 && (
+        {request.daycare_free_groom_applied ? (
+          <div className="flex items-center gap-2 rounded-md border border-sk-green/40 bg-sk-green-soft p-3 text-sm text-sk-green">
+            <BadgePercent className="h-4 w-4 shrink-0" />
+            <span>Monthly daycare free groom — package R0. Extras remain payable. Reserved for {request.daycare_free_groom_day}.</span>
+          </div>
+        ) : discountPct > 0 && (
           <div className="flex items-center gap-2 rounded-xl border border-sk-green/40 bg-sk-green-soft p-3 text-sm text-sk-green">
             <BadgePercent className="h-4 w-4 shrink-0" />
             <span>Hotel stay groom — {discountPct}% stay discount applies automatically.</span>
