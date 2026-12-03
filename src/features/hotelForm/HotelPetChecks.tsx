@@ -16,7 +16,7 @@ export function HotelPetChecks({ bookingId, tenantId, petId, petName, portal, sp
     <div id={`intake-vaccinations-${petId}`} className="scroll-mt-24 space-y-4">
     <PetAttachments tenantId={tenantId} petId={petId} petName={petName} uploadedVia={portal ? "portal" : "admin"}
       compactPhoto
-      photoAction={<div className="flex flex-wrap items-center justify-between gap-2 text-xs"><span>{photos.isLoading ? "Checking photo…" : photos.error ? "Could not check photo" : photo?.status === "waived" ? "Photo requirement waived" : photo?.status === "ok" ? "Photo on file" : "Photo outstanding"}</span>{!portal && hasPermission("pets.manage") && <PhotoWaiverQuickAction petId={petId} petName={petName} />}</div>}
+      photoAction={<div className="flex flex-wrap items-center justify-between gap-2 text-xs"><span>{photos.isLoading ? "Checking photo…" : photos.error ? "Could not check photo" : photo?.status === "waived" ? "Photo requirement waived" : photo?.status === "ok" ? "Photo on file" : "Photo outstanding"}</span>{!portal && hasPermission("pets.update") && <PhotoWaiverQuickAction petId={petId} petName={petName} />}</div>}
     />
     <PetVaccinationsPanel bookingId={bookingId} tenantId={tenantId} petId={petId} species={species} uploadedVia={portal ? "portal" : "admin"} canManage={portal ? true : hasPermission("pets.manage_vaccinations")} />
     </div>

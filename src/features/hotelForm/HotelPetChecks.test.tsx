@@ -2,7 +2,7 @@ import { cleanup, render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HotelPetChecks } from "./HotelPetChecks";
 const actions = vi.hoisted(() => ({ photo: vi.fn(), vaccination: vi.fn(), attachments: vi.fn(), records: vi.fn() }));
-vi.mock("@/lib/tenant/TenantContext", () => ({ useCurrentUser: () => ({ hasPermission: () => true }) }));
+vi.mock("@/lib/tenant/TenantContext", () => ({ useCurrentUser: () => ({ hasPermission: (code: string) => code === "pets.update" || code === "pets.manage_vaccinations" }) }));
 vi.mock("@/features/pets/photoGateQueries", () => ({ useBookingPhotoGate: () => ({ data: [{ pet_id: "dog-1", status: "waived" }] }) }));
 vi.mock("@/features/pets/vaccinationGate", () => ({ useBookingVaccinationGate: () => ({ data: [{ pet_id: "dog-1", vaccine_type: "rabies", status: "missing" }] }), VAX_STATUS_LABEL: { missing: "Missing" } }));
 vi.mock("@/features/pets/PhotoWaiverQuickAction", () => ({ PhotoWaiverQuickAction: (props: any) => { actions.photo(props); return null; } }));
