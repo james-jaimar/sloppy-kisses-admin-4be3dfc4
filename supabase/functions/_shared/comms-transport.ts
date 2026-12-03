@@ -79,7 +79,7 @@ export function renderBrandedHtml(
     ? styleBodyHtml(sanitizeEmailHtml(bodyText), "#1f2028", 15)
     : escapeHtml(bodyText).replace(/\n/g, "<br/>");
   const heading = opts?.heading
-    ? `<h1 style="margin:0 0 20px;font-size:22px;line-height:1.3;color:#1f2028;">${escapeHtml(opts.heading)}</h1>`
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:0 0 20px;"><h1 style="margin:0;font-size:22px;line-height:28px;mso-line-height-rule:exactly;color:#1f2028;">${escapeHtml(opts.heading)}</h1></td></tr></table>`
     : "";
   const preheader = opts?.preheader
     ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(opts.preheader)}</div>`
