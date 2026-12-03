@@ -1,5 +1,10 @@
 # Roadmap — Charlotte's grooming snags (25 Oct 2026)
 
+## Monthly daycare free grooms during hotel stays (3 Dec 2026)
+- [ ] Recognise the existing per-pet monthly plan allowance in hotel groom requests; reserve once across standalone and hotel grooms, and release cancelled requests.
+- [ ] Staff can use or save the allowance and select its groom date/month; package only is complimentary, extras remain chargeable, issued invoices unchanged.
+- [ ] Verify quote/invoice pricing, monthly duplicate prevention, cancellation, settings and staff save/readback.
+
 ## Duplicate hotel quotes on acceptance (2 Dec 2026)
 - [x] Reproduced duplicate creation during staff confirmation, not acceptance; shared review now reuses its current quote for prepare/approve/confirm and retains it through review-note saves.
 - [x] Hotel/public acceptance, dog/cat standalone/linked identity and combined-groom rollback regressions passed; 15 frontend tests passed and preview build OK. Staff/portal lists show one matching confirmed quote per historical pair; all records/direct links, invoices and payments preserved.
