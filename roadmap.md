@@ -1,9 +1,10 @@
 # Roadmap — Charlotte's grooming snags (25 Oct 2026)
 
 ## Monthly daycare free grooms during hotel stays (3 Dec 2026)
-- [ ] Recognise the existing per-pet monthly plan allowance in hotel groom requests; reserve once across standalone and hotel grooms, and release cancelled requests.
-- [ ] Staff can use or save the allowance and select its groom date/month; package only is complimentary, extras remain chargeable, issued invoices unchanged.
-- [ ] Verify quote/invoice pricing, monthly duplicate prevention, cancellation, settings and staff save/readback.
+- [x] Recognise the existing per-pet monthly plan allowance in hotel groom requests; reserve once across standalone and hotel grooms, and release cancelled requests.
+- [x] Staff can use or save the allowance and select its groom date/month; package only is complimentary, extras remain chargeable, issued invoices unchanged. Existing Daycare Plans settings retain the configurable monthly entitlement.
+- [x] Rollback-only database regression passed for R0 packages, paid extras, shared allowance, second claim prevention, separate months, cancellation, scheduling and combined invoicing/issued protection; four existing frontend tests and preview build passed. No test records retained; no new security warnings (195 pre-existing advisories remain).
+- [ ] Signed-in staff save/readback unavailable: external Supabase cannot mint a staff session; browser reaches login without runtime errors. Amplify must deploy the updated screens.
 
 ## Duplicate hotel quotes on acceptance (2 Dec 2026)
 - [x] Reproduced duplicate creation during staff confirmation, not acceptance; shared review now reuses its current quote for prepare/approve/confirm and retains it through review-note saves.
