@@ -10,6 +10,7 @@ import { useCurrentUser, useCurrentTenant } from "@/lib/tenant/TenantContext";
 import { OccupancyGrid } from "./OccupancyGrid";
 import { Button } from "@/components/ui/button";
 import { HotelReviewNotice } from "./HotelReviewNotice";
+import { InvoiceHandoffBanner } from "./InvoiceHandoffBanner";
 import { useHotelReviewCounts } from "./useHotelReviewCounts";
 import { TodayPanel } from "./TodayPanel";
 import { PaperworkAlertsBanner } from "./PaperworkAlerts";
@@ -119,6 +120,7 @@ export default function HotelBoardPage() {
         }
       />
       <div className="flex-1 space-y-6 p-6">
+        <InvoiceHandoffBanner tenantId={tenantId} />
         <HotelReviewNotice tenantId={tenantId} />
         <PaperworkAlertsBanner tenantId={tenantId} />
         <div className="grid grid-cols-1 gap-3 border-y border-border py-3 sm:grid-cols-3" aria-label="Hotel today overview">

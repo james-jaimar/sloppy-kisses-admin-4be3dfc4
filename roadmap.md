@@ -1,5 +1,10 @@
 # Roadmap — Charlotte's grooming snags (25 Oct 2026)
 
+## Accepted hotel quotes — invoice handoff (4 Dec 2026)
+- [ ] Shared accepted-without-issued-invoice alert on pipeline and occupancy; invoice badges and ready-to-invoice filter.
+- [ ] Configurable staff acceptance email through existing Comms, without customer copies or duplicate acceptance alerts.
+- [ ] Verify rules, database rollback scenarios and app checks; authenticated walkthrough if a session is available.
+
 ## Monthly daycare free grooms during hotel stays (3 Dec 2026)
 - [x] Recognise the existing per-pet monthly plan allowance in hotel groom requests; reserve once across standalone and hotel grooms, and release cancelled requests.
 - [x] Staff can use or save the allowance and select its groom date/month; package only is complimentary, extras remain chargeable, issued invoices unchanged. Existing Daycare Plans settings retain the configurable monthly entitlement.
