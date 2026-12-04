@@ -10439,6 +10439,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_hotel_groom_notification: {
+        Args: { _booking_id: string; _event_type: string; _tenant_id: string }
+        Returns: boolean
+      }
       is_platform_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
       issue_booking_invoice: { Args: { p_booking_id: string }; Returns: string }
       log_invoice_event: {
