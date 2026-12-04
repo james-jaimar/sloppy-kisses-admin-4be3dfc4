@@ -189,7 +189,8 @@ Deno.serve(async (req) => {
         skipped++;
         continue;
       }
-      let tpl = tplRes.data ?? (ev.event_type === "manual_message" && ev.booking_id && ev.payload?.message ? { subject: "{{payload.subject}}", body: "{{payload.message}}", body_format: "text" } : null);
+      const staffQuoteAlert = ev.payload?.hotel_quote_accept_staff === true;
+      let tpl = staffQuoteAlert ? null : tplRes.data ?? (ev.event_type === "manual_message" && ev.booking_id && ev.payload?.message ? { subject: "{{payload.subject}}", body: "{{payload.message}}", body_format: "text" } : null);
       const serviceType = bookingRes.data?.service_type;
       const isHotel = serviceType === "hotel_dog" || serviceType === "hotel_cat";
       let staffConfirmed = false;
@@ -206,7 +207,7 @@ Deno.serve(async (req) => {
         skipped++;
         continue;
       }
-      const templateCode = isHotel && ev.event_type === "booking_created" && ev.payload?.quote_accepted === true
+      const templateCode = staffQuoteAlert ? "hotel_quote_accepted_staff" : isHotel && ev.event_type === "booking_created" && ev.payload?.quote_accepted === true
         ? "hotel_quote_accepted"
         : hotelNotificationTemplate(ev.event_type, serviceType, ev.payload?.to, staffConfirmed);
       if (!templateCode) {
@@ -220,7 +221,13 @@ Deno.serve(async (req) => {
         if (templateError) throw templateError;
         tpl = hotelTemplate;
       }
-      const customer = custRes.data;
+      if (staffQuoteAlert) {
+        const { data: staffTemplate, error: staffTemplateError } = await sb.from("message_templates").select("*")
+          .eq("tenant_id", ev.tenant_id).eq("event_code", "hotel_quote_accepted_staff").eq("channel", "email").eq("is_active", true).maybeSingle();
+        if (staffTemplateError) throw staffTemplateError;
+        tpl = staffTemplate;
+      }
+      const customer = staffQuoteAlert ? null : custRes.data;
       const brand = await loadTenantBrand(sb, ev.tenant_id);
 
       if (settings && isQuietHours(new Date(), settings.quiet_start ?? "20:00", settings.quiet_end ?? "07:00")) {
@@ -293,6 +300,7 @@ Deno.serve(async (req) => {
         booking: bookingRes.data ? {
           ...bookingRes.data,
           ...(window ? { start_at: fmtSaDateTime(window.start), end_at: fmtSaDateTime(window.end) } : {}),
+          staff_url: `${(brand?.app_url || Deno.env.get("APP_BASE_URL") || "").replace(/\/+$/, "")}/admin/bookings/${ev.booking_id}`,
           portal_url: `${(brand?.app_url || Deno.env.get("APP_BASE_URL") || "").replace(/\/+$/, "")}/customer/bookings/${ev.booking_id}`,
         } : null,
         invoice: buildInvoiceCtx(invoiceRes.data, brand),
@@ -364,7 +372,7 @@ Deno.serve(async (req) => {
           }).eq("id", ev.id);
           await logEmail(sb, ev.tenant_id, recipient, subject, "sent", null, `notify.${ev.event_type}`);
           // Copy the same message to any second contacts who should receive emails.
-          if (ev.customer_id) {
+          if (ev.customer_id && !staffQuoteAlert) {
             const { data: extras } = await sb
               .from("customer_contacts")
               .select("email")

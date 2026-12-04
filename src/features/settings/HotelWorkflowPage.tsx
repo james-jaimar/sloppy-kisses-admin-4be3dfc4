@@ -56,6 +56,8 @@ export default function HotelWorkflowPage() {
     payment_cutoff_days: 30,
     advance_deposit_pct: 50,
     approval_checklist: [] as { code: string; label: string }[],
+    staff_quote_accept_email_enabled: false,
+    staff_quote_accept_email: "",
   });
 
   useEffect(() => {
@@ -90,11 +92,14 @@ export default function HotelWorkflowPage() {
         payment_cutoff_days: settingsQ.data.payment_cutoff_days ?? 30,
         advance_deposit_pct: Number(settingsQ.data.advance_deposit_pct ?? 50),
         approval_checklist: settingsQ.data.approval_checklist ?? [],
+        staff_quote_accept_email_enabled: (settingsQ.data as any).staff_quote_accept_email_enabled ?? false,
+        staff_quote_accept_email: (settingsQ.data as any).staff_quote_accept_email ?? "",
       });
     }
   }, [settingsQ.data]);
 
   async function save() {
+    if (form.staff_quote_accept_email_enabled && !/^\S+@\S+\.\S+$/.test(form.staff_quote_accept_email.trim())) { toast.error("Enter a valid staff alert email"); return; }
     try {
       await update.mutateAsync({
         vax_gate_mode: form.vax_gate_mode,
@@ -125,6 +130,8 @@ export default function HotelWorkflowPage() {
         payment_cutoff_days: form.payment_cutoff_days,
         advance_deposit_pct: form.advance_deposit_pct,
         approval_checklist: form.approval_checklist,
+        staff_quote_accept_email_enabled: form.staff_quote_accept_email_enabled,
+        staff_quote_accept_email: form.staff_quote_accept_email.trim() || null,
         guidelines_md: form.guidelines_md.trim() || null,
         ...(form.guidelines_md.trim() !== (((settingsQ.data as any)?.guidelines_md ?? "").trim())
           ? { guidelines_version: Number((settingsQ.data as any)?.guidelines_version ?? 0) + 1 }
@@ -320,6 +327,20 @@ export default function HotelWorkflowPage() {
                 />
               </Field>
             </div>
+          </div>
+
+          <div className="space-y-3 rounded-xl border border-border p-4">
+            <label className="flex items-start gap-3">
+              <input type="checkbox" disabled={!canManage} checked={form.staff_quote_accept_email_enabled}
+                onChange={(e) => setForm((f) => ({ ...f, staff_quote_accept_email_enabled: e.target.checked }))} className="mt-1 h-4 w-4 rounded border-border" />
+              <span className="text-sm font-semibold">Email staff when a customer accepts a hotel quote
+                <span className="block text-[11px] font-normal text-muted-foreground">Sends one alert per accepted quote with a link to review and issue the invoice. Edit the wording under Message templates.</span></span>
+            </label>
+            <Field label="Staff alert email">
+              <input type="email" disabled={!canManage} value={form.staff_quote_accept_email}
+                onChange={(e) => setForm((f) => ({ ...f, staff_quote_accept_email: e.target.value }))}
+                className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm" />
+            </Field>
           </div>
 
           <PaymentHoldFields

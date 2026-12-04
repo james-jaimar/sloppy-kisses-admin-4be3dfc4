@@ -5068,6 +5068,8 @@ export type Database = {
           require_labelling_checklist: boolean
           require_payment_to_confirm: boolean
           require_prepayment_short_notice: boolean
+          staff_quote_accept_email: string | null
+          staff_quote_accept_email_enabled: boolean
           tenant_id: string
           updated_at: string
           vax_gate_mode: string
@@ -5107,6 +5109,8 @@ export type Database = {
           require_labelling_checklist?: boolean
           require_payment_to_confirm?: boolean
           require_prepayment_short_notice?: boolean
+          staff_quote_accept_email?: string | null
+          staff_quote_accept_email_enabled?: boolean
           tenant_id: string
           updated_at?: string
           vax_gate_mode?: string
@@ -5145,6 +5149,8 @@ export type Database = {
           require_labelling_checklist?: boolean
           require_payment_to_confirm?: boolean
           require_prepayment_short_notice?: boolean
+          staff_quote_accept_email?: string | null
+          staff_quote_accept_email_enabled?: boolean
           tenant_id?: string
           updated_at?: string
           vax_gate_mode?: string
