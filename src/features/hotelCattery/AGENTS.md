@@ -1,3 +1,4 @@
 - Hotel confirm & invoice is allowed with paperwork outstanding; safety is the check-in vaccination trigger (bypassed only by a booking vax override) plus the staff-only hotel_paperwork_alerts countdown.
 - Stay discounts persist mode and full conversion precision; private priced-stay lines use quantity-one deductions so preview, quotes and invoices agree to the cent without per-night rounding drift.
 - Hotel invoice handoff shares one tenant-scoped pipeline query and the desk direct/item invoice resolver; drafts/cancelled bills never count as issued, and action links retain the existing confirmation workflow.
+- Hotel invoice handoff is a header shortcut into the URL-selected pipeline stage, not a duplicate list; this keeps occupancy visible and navigation restorable.

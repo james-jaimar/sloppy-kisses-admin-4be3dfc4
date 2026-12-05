@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -12,9 +12,8 @@ import { useCurrentTenant } from "@/lib/tenant/TenantContext";
 import { supabase } from "@/integrations/supabase/client";
 import { BookingStatusChip } from "@/features/bookings/statusMeta";
 import { useHotelInvoiceHandoff } from "./useHotelInvoiceHandoff";
-import { InvoiceHandoffBanner } from "./InvoiceHandoffBanner";
 import { readyToInvoice, issuedStayInvoices } from "./invoiceHandoff";
-import { HOTEL_PIPELINE_STAGES as stages, matchesPipelineStage as matches } from "./pipelineStages";
+import { HOTEL_PIPELINE_STAGES as stages, matchesPipelineStage as matches, pipelineStageFromParam } from "./pipelineStages";
 import { quoteSendState } from "./quoteFlow";
 
 export default function HotelPipelinePage() {
@@ -28,7 +27,13 @@ export default function HotelPipelinePage() {
   }});
   async function openEnquiry(id: string) { setConverting(id); try { const { data, error } = await supabase.rpc("hotel_convert_enquiry", { p_request_id: id }); if (error) throw error; navigate(`/admin/bookings/${data}`, { state: { from: "/admin/hotel-cattery/pipeline" } }); } catch (e) { toast.error(e instanceof Error ? e.message : "Could not open enquiry"); } finally { setConverting(null); } }
   const [search, setSearch] = useState("");
-  const [stage, setStage] = useState("action");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const stage = pipelineStageFromParam(searchParams.get("stage"));
+  const setStage = (value: string) => setSearchParams(previous => {
+    const next = new URLSearchParams(previous);
+    next.set("stage", value);
+    return next;
+  });
   const quotes = useQuery({ queryKey: ["hotel_pipeline_quotes", tenant?.id], enabled: Boolean(tenant), refetchInterval: 30000, queryFn: async () => {
     if (!tenant) return [];
     const rows = [];
@@ -60,7 +65,6 @@ export default function HotelPipelinePage() {
   const counts = Object.fromEntries(stages.map(s => [s.key, searched.filter(b => matches(b.status, s.key, b.billingVisible && readyToInvoice(b))).length]));
   const rows = searched.filter(b => matches(b.status, stage, b.billingVisible && readyToInvoice(b)));
   return <><AppHeader title="Hotel pipeline & approvals" actions={<Button variant="outline" asChild><Link to="/admin/hotel-cattery"><ArrowLeft className="mr-2 h-4 w-4" />Occupancy</Link></Button>} /><div className="flex-1 space-y-5 p-6">
-    <InvoiceHandoffBanner tenantId={tenant?.id} />
     {enquiries.error && <p className="text-sm text-destructive">Could not load website enquiries.</p>}
     {quotes.error && <p className="text-sm text-destructive">Could not load open hotel quotes.</p>}
     {Boolean(quotes.data?.length) && <section className="space-y-3 border-b border-border pb-5"><h2 className="font-semibold">Open quotes ({quotes.data?.length})</h2>{quotes.data?.map(quote => <div key={quote.id} role="link" tabIndex={0} onClick={() => navigate(`/admin/quotes/${quote.id}`)} onKeyDown={e => { if (e.key === "Enter") navigate(`/admin/quotes/${quote.id}`); }} className="-mx-2 flex cursor-pointer flex-wrap items-center justify-between gap-3 rounded-md border-t border-border px-2 py-3 transition-colors hover:bg-muted/60"><div><p className="font-medium">{quote.customer?.full_name ?? "Customer"}</p><p className="text-sm text-muted-foreground">{quote.estimate_number} · {quote.status === "draft" ? "Draft — not sent" : "Awaiting customer acceptance"}</p></div><Button variant="outline" asChild><Link to={`/admin/quotes/${quote.id}`}>Review quote<ArrowRight className="ml-2 h-4 w-4" /></Link></Button></div>)}</section>}

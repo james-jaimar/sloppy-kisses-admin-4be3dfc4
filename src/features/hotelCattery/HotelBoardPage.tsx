@@ -10,7 +10,7 @@ import { useCurrentUser, useCurrentTenant } from "@/lib/tenant/TenantContext";
 import { OccupancyGrid } from "./OccupancyGrid";
 import { Button } from "@/components/ui/button";
 import { HotelReviewNotice } from "./HotelReviewNotice";
-import { InvoiceHandoffBanner } from "./InvoiceHandoffBanner";
+import { InvoiceHandoffButton } from "./InvoiceHandoffButton";
 import { useHotelReviewCounts } from "./useHotelReviewCounts";
 import { TodayPanel } from "./TodayPanel";
 import { PaperworkAlertsBanner } from "./PaperworkAlerts";
@@ -81,6 +81,7 @@ export default function HotelBoardPage() {
             {hasPermission("bookings.create") && <Button onClick={() => setStayOpen(true)}>+ New hotel stay</Button>}
             {hasPermission("bookings.create") && <Button variant="outline" onClick={() => setTrialOpen(true)}>Book trial day</Button>}
             <Button variant="outline" asChild><Link to="/admin/hotel-cattery/pipeline">Pipeline & approvals{reviewCounts.data?.total ? ` (${reviewCounts.data.total})` : ""}</Link></Button>
+            <InvoiceHandoffButton tenantId={tenantId} />
             <Link
               to="/admin/hotel-cattery/grooms"
               className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-white px-3 text-sm font-medium hover:bg-sk-surface-muted"
@@ -120,7 +121,6 @@ export default function HotelBoardPage() {
         }
       />
       <div className="flex-1 space-y-6 p-6">
-        <InvoiceHandoffBanner tenantId={tenantId} />
         <HotelReviewNotice tenantId={tenantId} />
         <PaperworkAlertsBanner tenantId={tenantId} />
         <div className="grid grid-cols-1 gap-3 border-y border-border py-3 sm:grid-cols-3" aria-label="Hotel today overview">

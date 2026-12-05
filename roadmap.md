@@ -275,3 +275,8 @@
 - [x] Keep exact discounts consistent across preview, quotes and editable drafts; preserve issued invoices. Rollback acceptance/confirmation passed with R1846.16 credit and R3753.84 invoice; draft repricing passed at R4100.
 - [x] 26 focused frontend tests plus database save/readback, acceptance, confirmation and invoice-protection regressions; no temporary records retained. Preview build OK.
 - [ ] Signed-in booking form walkthrough: unavailable on external unmanaged Supabase; no session can be minted.
+
+## Compact hotel invoice handoff (5 Dec)
+- [x] Replace expanded handoff lists with a counted hotel header shortcut; put Ready to invoice first and preserve stage selection in the URL.
+- [x] Nine focused invoice-handoff/filter tests passed; preview build OK.
+- [ ] Signed-in hotel/ pipeline walkthrough unavailable: external managed Supabase cannot supply a staff session.
