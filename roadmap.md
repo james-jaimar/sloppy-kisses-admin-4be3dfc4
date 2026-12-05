@@ -1,9 +1,9 @@
 # Roadmap — Charlotte's grooming snags (25 Oct 2026)
 
 ## Ready-to-invoice cleanup (5 Dec 2026)
-- [ ] Cancel Bernice Liguori's BK00005 without new billing or customer messages.
-- [ ] Link Jan Beukes's BK00081 to paid Xero INV-68298 without pushing payment to Xero.
-- [ ] Read back both stays and confirm they leave the ready-to-invoice list.
+- [x] Cancelled Bernice Liguori's BK00005 with no fee, credit note or customer email; Xero INV-62930 remains voided and unchanged.
+- [x] Linked Jan Beukes's BK00081 to paid Xero INV-68298 with its four original lines and R2,635 historical receipt; original Xero IDs retained and no payment/invoice queued back.
+- [x] Readback confirms R2,635 paid/R0 balance and both stays excluded from ready-to-invoice; Bernice's cancellation event is explicitly skipped.
 
 ## Accepted hotel quotes — invoice handoff (4 Dec 2026)
 - [x] Shared accepted-without-issued-invoice alert on pipeline and occupancy; invoice badges and ready-to-invoice filter.
