@@ -136,7 +136,7 @@ Deno.serve(async (req) => {
     groupSchedule = groomingVisits((rows ?? []) as VisitBooking[]).map((visit) => {
       for (const b of visit) for (const bp of b.booking_pets ?? []) if (bp.pet) petSet.add(bp.pet.name);
       return visit[0]?.service_type.startsWith("grooming")
-        ? `• ${visitSummary(visit)}`
+        ? `• ${visitSummary(visit, { includeEstimatedFinish: false })}`
         : `• ${fmtSaDateTime(visit[0]?.start_at)} — ${(visit[0]?.booking_pets ?? []).map(bp => bp.pet?.name).filter(Boolean).join(" & ")} (${visit[0]?.booking_number})`;
     }).join("\n");
     groupPets = Array.from(petSet).join(" & ");
@@ -290,7 +290,7 @@ Deno.serve(async (req) => {
         }
       }
       const window = visitWindow(visitRows);
-      const appointmentSummary = visitSummary(visitRows);
+      const appointmentSummary = visitSummary(visitRows, { includeEstimatedFinish: false });
       const isGroup = Boolean(groupSchedule) && ev.event_type === "booking_created";
       if (isGroup && groupPets) pet = { ...(pet ?? {}), name: groupPets };
       else if (window?.pets.length) pet = { ...(pet ?? {}), name: window.pets.join(" & ") };
