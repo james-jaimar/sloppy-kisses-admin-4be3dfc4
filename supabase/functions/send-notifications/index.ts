@@ -331,7 +331,7 @@ Deno.serve(async (req) => {
       if (!isGroup && appointmentSummary && !/\{\{\s*(schedule|appointment\.summary)\s*\}\}/.test(tpl.body)) {
         rendered += isHtml ? `<p>${appointmentSummary.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p>` : `\n\n${appointmentSummary}`;
       }
-      if (booking?.service_type === "grooming_mobile" && ["booking_created", "booking_rescheduled", "booking_reminder_24h"].includes(ev.event_type)) {
+      if (booking?.service_type === "grooming_mobile" && ["booking_created", "booking_rescheduled", "booking_reminder_24h", "invoice_issued"].includes(ev.event_type)) {
         rendered += isHtml ? `<p><strong>${MOBILE_PAYMENT_NOTICE}</strong></p>` : `\n\n${MOBILE_PAYMENT_NOTICE}`;
       }
       // WhatsApp/SMS always get the plain-text form.
