@@ -1,3 +1,4 @@
+import { LineEditor } from "./LineEditor";
 import { GroomingVisitSummary } from "@/features/invoices/GroomingVisitSummary";
 import { CapturedBy } from "@/features/shared/audit/CapturedBy";
 import { useState } from "react";
@@ -107,6 +108,7 @@ export default function InvoiceDetailPage() {
   }
 
   async function saveLine(invoice_id: string) {
+    if (upsert.isPending) return;
     if (!draft.description.trim()) { toast.error("Description required"); return; }
     try {
       await upsert.mutateAsync({
@@ -710,65 +712,4 @@ function eventDetail(ev: InvoiceEvent): string {
     return parts.join(" · ");
   }
   return "";
-}
-
-function LineEditor({ draft, setDraft, onCancel, onSave, pending }: {
-  draft: { description: string; quantity: number; unit_price: number; vat_rate: number; discount_pct: number; vat_inclusive: boolean };
-  setDraft: (d: any) => void; onCancel: () => void; onSave: () => void; pending: boolean;
-}) {
-  const gross = Number(draft.quantity) * Number(draft.unit_price);
-  const disc = gross * (Number(draft.discount_pct) || 0) / 100;
-  const net = draft.vat_inclusive
-    ? (gross - disc) / (1 + (Number(draft.vat_rate) || 0) / 100)
-    : (gross - disc);
-  return (
-    <>
-      <tr className="bg-sk-surface-muted/60">
-        <td className="px-5 py-2">
-          <input autoFocus value={draft.description}
-            onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-            className="h-9 w-full rounded border border-border bg-white px-2 text-sm" />
-        </td>
-        <td className="px-5 py-2">
-          <input type="number" min={0} step="0.01" value={draft.quantity}
-            onChange={(e) => setDraft({ ...draft, quantity: Number(e.target.value) })}
-            className="h-9 w-full rounded border border-border bg-white px-2 text-sm text-right tabular-nums" />
-        </td>
-        <td className="px-5 py-2">
-          <input type="number" min={0} step="0.01" value={draft.unit_price}
-            onChange={(e) => setDraft({ ...draft, unit_price: Number(e.target.value) })}
-            className="h-9 w-full rounded border border-border bg-white px-2 text-sm text-right tabular-nums" />
-        </td>
-        <td className="px-5 py-2">
-          <input type="number" min={0} max={100} step="0.01" value={draft.discount_pct}
-            onChange={(e) => setDraft({ ...draft, discount_pct: Number(e.target.value) })}
-            className="h-9 w-full rounded border border-border bg-white px-2 text-sm text-right tabular-nums" />
-        </td>
-        <td className="px-5 py-2">
-          <input type="number" min={0} max={100} step="0.01" value={draft.vat_rate}
-            onChange={(e) => setDraft({ ...draft, vat_rate: Number(e.target.value) })}
-            className="h-9 w-full rounded border border-border bg-white px-2 text-sm text-right tabular-nums" />
-        </td>
-        <td className="px-5 py-2 text-right tabular-nums text-sm text-muted-foreground">
-          {fmtZar(net)}
-        </td>
-        <td className="px-5 py-2 text-right">
-          <div className="inline-flex gap-1">
-            <button onClick={onSave} disabled={pending}
-              className="rounded bg-sk-coral px-2 py-1 text-xs font-semibold text-white disabled:opacity-50">Save</button>
-            <button onClick={onCancel} className="rounded border border-border px-2 py-1 text-xs">Cancel</button>
-          </div>
-        </td>
-      </tr>
-      <tr className="bg-sk-surface-muted/60">
-        <td colSpan={7} className="px-5 pb-2 pt-0 text-xs text-muted-foreground">
-          <label className="inline-flex items-center gap-1.5">
-            <input type="checkbox" checked={draft.vat_inclusive}
-              onChange={(e) => setDraft({ ...draft, vat_inclusive: e.target.checked })} />
-            Unit price includes VAT
-          </label>
-        </td>
-      </tr>
-    </>
-  );
 }

@@ -1,5 +1,10 @@
 # Roadmap — Charlotte's grooming snags (25 Oct 2026)
 
+## Manual invoice line controls (9 Dec 2026)
+- [x] Full-width readable fields, working increment/decrement controls, and Enter submission through the existing save.
+- [x] Seven invoice interaction tests passed; real editor browser checks passed for plus/minus, ArrowUp, decimal typing and Enter submission at desktop/phone sizes; preview build OK.
+- [ ] Signed-in invoice persistence check: external Supabase cannot mint a staff session; no real invoice was changed.
+
 ## Daily grooming families (9 Dec 2026)
 - [x] Share family-first ordering and consecutive dog numbers across the diary, coloured intake list and master daily sheet/PDF; group by customer ID, retain each scheduled time/station and show family indicators.
 - [x] Four focused grouping/numbering tests passed; preview build OK and diff checks clean. Appointment times and stations are unchanged.

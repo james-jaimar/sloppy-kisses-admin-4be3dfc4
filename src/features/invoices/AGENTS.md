@@ -1,0 +1,1 @@
+- Manual invoice lines use the full-width LineEditor form with string-preserving numeric fields; this keeps decimal entry readable and routes Enter and Save through the same existing mutation.
