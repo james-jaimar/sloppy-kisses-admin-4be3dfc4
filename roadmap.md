@@ -288,4 +288,5 @@
 
 ## Fixed grooming waiting-area numbers (9 Dec)
 - [x] Persist one number per family per local day, shared across diary, intake and printed sheets; append new families without reusing old numbers.
-- [ ] Verify multiple dogs, appointment moves, additions and cancellation with focused tests and database rollback checks.
+- [x] Eight focused tests and database rollback checks passed for shared family numbers, moves, new families, cancellation, separate dates and unauthenticated access; no test records retained.
+- [ ] Signed-in diary/list/PDF walkthrough unavailable: external unmanaged Supabase cannot supply a staff session; Amplify deployment still needed for updated screens.
