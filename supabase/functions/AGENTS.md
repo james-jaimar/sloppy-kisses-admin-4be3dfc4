@@ -5,3 +5,4 @@
 - Mobile grooming invoices issue immediately, due the day before the visit; parlour keeps scheduled release. Why: mobile requires prepayment.
 - Xero payment accounts are BANK-type only, stored by Code or AccountID when uncoded. Why: payments must post to bank accounts.
 - Yoco availability uses invoice_yoco_enabled for public invoices, email links and checkout; the lead booking owns combined invoices. Why: department choices must agree and cannot be bypassed through old links.
+- Invoice reminders include issued invoices, record only confirmed delivery, and deduplicate same-day sends; permission-checked catch-up is hotel-only. Why: restore missed balance requests without chasing unrelated old debt or duplicate emails.

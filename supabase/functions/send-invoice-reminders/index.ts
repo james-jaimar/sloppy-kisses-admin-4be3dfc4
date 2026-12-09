@@ -8,6 +8,7 @@
 //
 // Trigger: pg_cron daily at 08:00 SAST (06:00 UTC).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { delivered } from "../_shared/hotel-payment-request.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -29,7 +30,21 @@ function daysBetween(dueDate: string, today: Date): number {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const admin = createClient(SUPABASE_URL, SERVICE_KEY);
-  const today = new Date();
+  const input = await req.json().catch(() => ({}));
+  const catchUp = input.catch_up === true;
+  const tenantId = typeof input.tenant_id === "string" ? input.tenant_id : null;
+  if (catchUp) {
+    if (!tenantId) return j(400, { error: "tenant_id required for catch-up" });
+    const auth = req.headers.get("Authorization") ?? "";
+    if (auth !== `Bearer ${SERVICE_KEY}`) {
+      const caller = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_ANON_KEY") ?? "", { global: { headers: { Authorization: auth } } });
+      const { data: user } = await caller.auth.getUser();
+      if (!user.user) return j(401, { error: "Not authenticated" });
+      const { data: allowed } = await caller.rpc("user_has_permission", { target_tenant_id: tenantId, permission_code: "invoices.send" });
+      if (!allowed) return j(403, { error: "Missing invoices.send permission" });
+    }
+  }
+  const today = new Date(new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Johannesburg" }) + "T00:00:00Z");
 
   // Load reminder policy per tenant
   const { data: settings, error: sErr } = await admin
@@ -42,13 +57,12 @@ Deno.serve(async (req) => {
     const arr = Array.isArray(s.reminder_days) ? s.reminder_days.map((n: any) => Number(n)).filter((n) => Number.isFinite(n)) : [];
     if (arr.length) tenantOffsets.set(s.tenant_id, arr);
   }
-  if (!tenantOffsets.size) return j(200, { processed: 0, sent: 0, skipped: 0, reason: "no reminder policies configured" });
 
   // Unpaid, issued invoices, past due, not paused
   const { data: invoices, error: iErr } = await admin
     .from("invoices")
-    .select("id, tenant_id, customer_id, due_date, status, balance_due, reminders_paused, last_reminder_offset")
-    .in("status", ["sent", "part_paid", "overdue"])
+    .select("id, tenant_id, customer_id, due_date, status, balance_due, reminders_paused, last_reminder_offset, last_prearrival_offset, last_sent_at")
+    .in("status", ["issued", "sent", "part_paid", "overdue"])
     .eq("reminders_paused", false)
     .gt("balance_due", 0);
   if (iErr) return j(500, { error: iErr.message });
@@ -62,8 +76,10 @@ Deno.serve(async (req) => {
 
   let processed = 0, sent = 0, failed = 0, skipped = 0;
   const details: any[] = [];
+  const sentThisRun = new Set<string>();
 
   for (const inv of invoices ?? []) {
+    if (catchUp) continue; // The approved catch-up is hotel balances only, not historic overdue debt.
     processed++;
     if (held.has((inv as any).customer_id)) { skipped++; continue; }
     const offsets = tenantOffsets.get(inv.tenant_id);
@@ -81,10 +97,10 @@ Deno.serve(async (req) => {
       },
       body: JSON.stringify({ invoice_id: inv.id, kind: "reminder" }),
     });
-    const ok = res.ok;
     const body = await res.json().catch(() => ({}));
-    if (ok) {
+    if (delivered(res.ok, body)) {
       sent++;
+      sentThisRun.add(inv.id);
       await admin
         .from("invoices")
         .update({ last_reminder_at: new Date().toISOString(), last_reminder_offset: overdueDays })
@@ -147,10 +163,11 @@ Deno.serve(async (req) => {
     const invoiceById = new Map((invoices ?? []).map((i: any) => [i.id, i]));
 
     for (const st of stays ?? []) {
+      if (catchUp && st.tenant_id !== tenantId) continue;
       const offsets = prearrivalOffsets.get((st as any).tenant_id);
       if (!offsets) { prearrivalSkipped++; continue; }
       const daysToArrival = -daysBetween((st as any).start_date, today);
-      if (!offsets.includes(daysToArrival)) { prearrivalSkipped++; continue; }
+      if (catchUp ? daysToArrival > Math.max(...offsets) : !offsets.includes(daysToArrival)) { prearrivalSkipped++; continue; }
 
       let inv: any = invoiceById.get((st as any).invoice_id);
       if (!inv) {
@@ -162,6 +179,9 @@ Deno.serve(async (req) => {
         inv = data;
       }
       if (!inv || Number(inv.balance_due ?? 0) <= 0) { prearrivalSkipped++; continue; }
+      if (sentThisRun.has(inv.id)) { prearrivalSkipped++; continue; }
+      if (catchUp && inv.last_prearrival_offset != null) { prearrivalSkipped++; continue; }
+      if (inv.last_sent_at && new Date(inv.last_sent_at).toLocaleDateString("en-CA", { timeZone: "Africa/Johannesburg" }) === today.toISOString().slice(0, 10)) { prearrivalSkipped++; continue; }
       if (inv.reminders_paused || held.has(inv.customer_id)) { prearrivalSkipped++; continue; }
       if (["draft", "cancelled", "paid"].includes(inv.status)) { prearrivalSkipped++; continue; }
       if (Number(inv.last_prearrival_offset ?? -1) === daysToArrival) { prearrivalSkipped++; continue; }
@@ -175,8 +195,10 @@ Deno.serve(async (req) => {
         },
         body: JSON.stringify({ invoice_id: inv.id, kind: "reminder" }),
       });
-      if (res.ok) {
+      const responseBody = await res.json().catch(() => ({}));
+      if (delivered(res.ok, responseBody)) {
         prearrivalSent++;
+        sentThisRun.add(inv.id);
         await admin
           .from("invoices")
           .update({ last_reminder_at: new Date().toISOString(), last_prearrival_offset: daysToArrival })
@@ -193,8 +215,7 @@ Deno.serve(async (req) => {
         });
       } else {
         prearrivalFailed++;
-        const body = await res.json().catch(() => ({}));
-        details.push({ invoice_id: inv.id, prearrival: true, error: (body as any)?.error ?? `HTTP ${res.status}` });
+        details.push({ invoice_id: inv.id, prearrival: true, error: responseBody?.error ?? `HTTP ${res.status}` });
       }
     }
   }

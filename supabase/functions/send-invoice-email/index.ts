@@ -4,6 +4,7 @@ import { invoiceGroomingVisits } from "../_shared/grooming-visits-read.ts";
 // reminder cron (kind="reminder"). Logs to email_log + invoice_events.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { MOBILE_PAYMENT_NOTICE } from "../_shared/mobile-payment-notice.ts";
+import { hotelPaymentRequest } from "../_shared/hotel-payment-request.ts";
 import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
 import { guardSend } from "../_shared/send-guard.ts";
 import { loadTenantBrand, renderBrandedHtml } from "../_shared/comms-transport.ts";
@@ -121,8 +122,30 @@ Deno.serve(async (req) => {
   const bodyTpl = kind === "reminder" ? DEFAULT_BODY_REMINDER : DEFAULT_BODY_SEND;
   const subject = render(subjTpl, ctx);
   const visits = await invoiceGroomingVisits(admin, inv);
+  const { data: stay } = await admin.from("bookings")
+    .select("start_date, service_type")
+    .eq("tenant_id", inv.tenant_id)
+    .eq("invoice_id", inv.id)
+    .in("service_type", ["hotel_dog", "hotel_cat"])
+    .not("status", "in", "(cancelled,no_show)")
+    .order("start_date").limit(1).maybeSingle();
+  let hotelNotice = "";
+  if (stay?.start_date) {
+    const { data: policy } = await admin.from("hotel_workflow_settings")
+      .select("payment_cutoff_days, advance_deposit_pct").eq("tenant_id", inv.tenant_id).maybeSingle();
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Johannesburg" });
+    const days = Math.round((Date.parse(stay.start_date + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86400000);
+    const cutoff = Number(policy?.payment_cutoff_days ?? 14);
+    const pct = Number(policy?.advance_deposit_pct ?? 50);
+    const request = hotelPaymentRequest(Number(inv.total), Number(inv.amount_paid), Number(inv.balance_due), days, cutoff, pct);
+    hotelNotice = request.fullBalance
+      ? `\n\nYour stay starts on ${stay.start_date}. Full outstanding balance of R${request.required.toFixed(2)} is now required before your stay.`
+      : request.required > 0
+      ? `\n\nA ${pct}% deposit is required now: R${request.required.toFixed(2)}. The remaining balance is due ${cutoff} days before your stay starts on ${stay.start_date}.`
+      : `\n\nYour deposit has been received. The remaining balance of R${Number(inv.balance_due).toFixed(2)} is due ${cutoff} days before your stay starts on ${stay.start_date}.`;
+  }
   const text = render(bodyTpl, ctx) + (visits.length ? "\n\nGrooming visit details:\n" + visits.map(v => v.summary).join("\n") : "")
-    + (visits.some((v) => v.mobile) ? "\n\n" + MOBILE_PAYMENT_NOTICE : "");
+    + (visits.some((v) => v.mobile) ? "\n\n" + MOBILE_PAYMENT_NOTICE : "") + hotelNotice;
   const brand = await loadTenantBrand(admin, inv.tenant_id);
   const html = renderBrandedHtml(brand, tenant?.name ?? "Sloppy Kisses", text, {
     heading: kind === "reminder"
