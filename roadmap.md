@@ -1,9 +1,11 @@
 # Roadmap — Charlotte's grooming snags (25 Oct 2026)
 
 ## Forward invoice and comms catch-up — 9 Dec 2026
-- [ ] Correct forward mobile invoice deadlines, release the existing draft and send only unsent invoices.
-- [ ] Send eligible unsent hotel invoices and catch up outstanding pre-arrival balance requests.
-- [ ] Restore the daily reminder job; verify successful delivery, duplicate prevention and missing-email exceptions.
+- [x] Correct forward mobile invoice deadlines, issue Zane's draft and queue nine unsent invoice emails.
+- [x] Queue eight unsent hotel invoices and four pre-arrival balance requests; 5 payment-rule tests passed.
+- [x] Restore the daily reminder job; issued invoices are included and blocked sends are no longer counted as delivered.
+- [ ] Delivery confirmation: queued emails wait for quiet hours to end at 07:00 SAST.
+- [ ] Missing emails: Jade Rudd, Mushroom Productions, Travis Hooker and Zane Pelzer; Karishma Ramsoomar Jogi's reminders are paused.
 
 ## Team updates — 9 Dec 2026 (sequential slices)
 - [x] 1. Hotel online acceptance auto-invoices with deposit and emails; balance email before stay
