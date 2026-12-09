@@ -8,6 +8,7 @@ import { useNavigate } from "react-router-dom";
 import { Plus, Trash2, Sparkles, AlertTriangle, Scissors, CalendarClock } from "lucide-react";
 import { toast } from "sonner";
 import { addDays, format } from "date-fns";
+import { useProducts } from "@/features/shop/queries";
 import { ModalShell } from "@/components/modals/ModalShell";
 import { useCustomerPets } from "@/features/customers/queries";
 import { CustomerCombobox } from "@/components/customers/CustomerCombobox";
@@ -28,7 +29,7 @@ import {
 const input = "h-10 w-full rounded-lg border border-border bg-white px-3 text-sm";
 const label = "mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground";
 
-interface Line { description: string; quantity: number; unit_price: number }
+interface Line { description: string; quantity: number; unit_price: number; product_id?: string | null }
 
 function bandIndex(b: PetSizeBand | null | undefined) {
   return b ? SIZE_BAND_ORDER.indexOf(b) : -1;
@@ -69,6 +70,9 @@ export function HotelQuoteDrawer({
   const [notes, setNotes] = useState("");
   const [separateRooms, setSeparateRooms] = useState(false);
   const [extraLines, setExtraLines] = useState<Line[]>([]);
+  const [productSearch, setProductSearch] = useState("");
+  const productTerm = productSearch.trim();
+  const productsQ = useProducts(productTerm.length >= 2 ? tenantId : null, { activeOnly: true, search: productTerm });
   const [expiry, setExpiry] = useState("");
   const [checkOutWindow, setCheckOutWindow] = useState("");
   const [surcharges, setSurcharges] = useState<Record<string, number>>({});
@@ -582,6 +586,39 @@ export function HotelQuoteDrawer({
                 Pick pets, accommodation and dates and the price appears here.
               </div>
             )}
+
+            <div className="relative">
+              <input
+                value={productSearch}
+                onChange={(e) => setProductSearch(e.target.value)}
+                placeholder="Add a shop item — search by name, SKU or barcode"
+                aria-label="Search shop items"
+                className={input}
+              />
+              {productTerm.length >= 2 && (
+                <div className="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-lg border border-border bg-white shadow-lg">
+                  {productsQ.isLoading && <div className="px-3 py-2 text-sm text-muted-foreground">Searching…</div>}
+                  {!productsQ.isLoading && (productsQ.data ?? []).length === 0 && (
+                    <div className="px-3 py-2 text-sm text-muted-foreground">No shop items found</div>
+                  )}
+                  {(productsQ.data ?? []).slice(0, 20).map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => {
+                        const name = [p.name, p.variant_label, p.size_pack].filter(Boolean).join(" ");
+                        setExtraLines([...extraLines, { description: name, quantity: 1, unit_price: Number(p.sell_price ?? 0), product_id: p.id }]);
+                        setProductSearch("");
+                      }}
+                      className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-muted"
+                    >
+                      <span>{p.name}{p.variant_label ? ` · ${p.variant_label}` : ""}{p.sku ? <span className="ml-2 text-xs text-muted-foreground">{p.sku}</span> : null}</span>
+                      <span className="font-semibold">R{Number(p.sell_price ?? 0).toFixed(2)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
             {extraLines.map((l, i) => (
               <div key={`e${i}`} className="grid grid-cols-12 gap-2">

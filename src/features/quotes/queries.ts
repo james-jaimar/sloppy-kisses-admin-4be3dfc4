@@ -124,7 +124,7 @@ export interface NewQuoteInput {
   accommodation_type: string | null;
   pet_ids: string[];
   notes: string | null;
-  items: { description: string; quantity: number; unit_price: number }[];
+  items: { description: string; quantity: number; unit_price: number; product_id?: string | null }[];
   expiry_date?: string | null;
   extras?: QuoteExtras | null;
 }
@@ -333,6 +333,7 @@ export function useCreateQuote(tenantId: string) {
           unit_price: i.unit_price,
           line_total: Number((i.quantity * i.unit_price).toFixed(2)),
           sort_order: idx,
+          product_id: i.product_id ?? null,
         }));
         const { error: itemErr } = await supabase.from("estimate_items" as any).insert(rows as any);
         if (itemErr) throw itemErr;

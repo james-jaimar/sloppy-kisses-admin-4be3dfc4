@@ -147,7 +147,7 @@ export function useXeroPushItemCodes(tenantId: string | null) {
   });
 }
 
-export type XeroBankAccount = { code: string; name: string; type: string };
+export type XeroBankAccount = { code: string; displayCode?: string; name: string; type: string };
 
 export function useXeroBankAccounts(tenantId: string | null, enabled: boolean) {
   return useQuery({

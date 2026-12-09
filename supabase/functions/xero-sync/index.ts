@@ -337,6 +337,8 @@ async function ensureContact(s: Settings, customerId: string, actor: string | nu
 const contactCache = new Map<string, string>();
 
 // ---------- Payments ----------
+const XERO_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 async function pushPayment(s: Settings, paymentId: string, actor: string | null) {
   // Re-read before any provider call: disabling the setting also stops a
   // worker invocation that loaded its settings before the change.
@@ -374,7 +376,7 @@ async function pushPayment(s: Settings, paymentId: string, actor: string | null)
     body: {
       Payments: [{
         Invoice: { InvoiceID: xeroInvoiceId },
-        Account: { Code: accountCode },
+        Account: XERO_ID.test(accountCode) ? { AccountID: accountCode } : { Code: accountCode },
         Date: xeroDate(p.paid_at ?? new Date().toISOString()),
         Amount: Number(p.amount ?? 0),
         Reference: p.payment_reference ?? undefined,
@@ -969,9 +971,17 @@ Deno.serve(async (req) => {
       const s = await getSettings(tenantId);
       const res = await xero({ tenantId: s.xero_tenant_id! }, "Accounts");
       const accounts = (res?.Accounts ?? [])
-        .filter((a: any) => a.Status === "ACTIVE" && (a.Type === "BANK" || a.EnablePaymentsToAccount === true))
-        .map((a: any) => ({ code: String(a.Code ?? ""), name: String(a.Name ?? ""), type: String(a.Type ?? "") }))
-        .filter((a: any) => a.code);
+        // Payments must land in real bank accounts. Many Xero bank accounts have no
+        // code, so those are identified by their AccountID instead.
+        .filter((a: any) => a.Status === "ACTIVE" && a.Type === "BANK")
+        .map((a: any) => ({
+          code: String(a.Code ?? "") || String(a.AccountID ?? ""),
+          displayCode: String(a.Code ?? ""),
+          name: String(a.Name ?? ""),
+          type: String(a.Type ?? ""),
+        }))
+        .filter((a: any) => a.code)
+        .sort((x: any, y: any) => x.name.localeCompare(y.name));
       return j(200, { accounts });
     }
 

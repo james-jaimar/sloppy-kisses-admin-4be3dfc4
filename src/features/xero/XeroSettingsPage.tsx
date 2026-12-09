@@ -54,7 +54,7 @@ export default function XeroSettingsPage() {
     <select className={input} disabled={!canManage} value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="">{emptyLabel}</option>
       {revenueAccounts.map((a) => (
-        <option key={a.code} value={a.code}>{a.code} — {a.name}</option>
+        <option key={a.code} value={a.code}>{a.displayCode ? `${a.displayCode} — ${a.name}` : a.name}</option>
       ))}
       {value && !revenueAccounts.some((a) => a.code === value) && <option value={value}>{value}</option>}
     </select>
@@ -375,10 +375,10 @@ export default function XeroSettingsPage() {
                         onChange={(e) => set({ payment_accounts: { ...(form.payment_accounts ?? {}), [m]: e.target.value } })}>
                         <option value="">Not mapped</option>
                         {(bankAccounts.data ?? []).map((a) => (
-                          <option key={a.code} value={a.code}>{a.code} — {a.name}</option>
+                          <option key={a.code} value={a.code}>{a.displayCode ? `${a.displayCode} — ${a.name}` : a.name}</option>
                         ))}
                         {form.payment_accounts?.[m] && !(bankAccounts.data ?? []).some((a) => a.code === form.payment_accounts[m]) && (
-                          <option value={form.payment_accounts[m]}>{form.payment_accounts[m]}</option>
+                          <option value={form.payment_accounts[m]}>{form.payment_accounts[m]} (not a Xero bank account — please re-select)</option>
                         )}
                       </select>
                     ) : (
