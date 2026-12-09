@@ -1,5 +1,13 @@
 # Roadmap — Charlotte's grooming snags (25 Oct 2026)
 
+## Team updates — 9 Dec 2026 (sequential slices)
+- [ ] 1. Hotel online acceptance auto-invoices with deposit and emails; balance email before stay
+- [ ] 2. Xero payment mapping lists BANK accounts (by AccountID when no code)
+- [ ] 3. Shop/stock items on hotel quotes
+- [ ] 4. Mobile grooming invoice issued immediately, due day before; full prepayment wording
+- [ ] 5. Quotes list search
+- [ ] 6. Pickup/drop-off on hotel quotes (fix QU-4964)
+
 ## Xero auto-push repair (9 Dec 2026)
 - [x] Correct draft/accepted quote transitions; seven edge tests passed and xero-sync deployed.
 - [x] QU-4889/QU-4950 match accepted Xero quotes; repaired scheduled worker completed both retries with fresh success logs.
