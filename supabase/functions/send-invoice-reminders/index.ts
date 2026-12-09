@@ -120,6 +120,15 @@ Deno.serve(async (req) => {
     if (arr.length) prearrivalOffsets.set((p as any).tenant_id, arr);
   }
 
+  // The hotel payment cutoff (Hotel Workflow settings) also sends a balance request.
+  const { data: hotelWs } = await admin.from("hotel_workflow_settings").select("tenant_id, payment_cutoff_days");
+  for (const w of hotelWs ?? []) {
+    const n = Number((w as any).payment_cutoff_days);
+    if (!Number.isFinite(n) || n <= 0) continue;
+    const cur = prearrivalOffsets.get((w as any).tenant_id) ?? [];
+    if (!cur.includes(n)) prearrivalOffsets.set((w as any).tenant_id, [...cur, n]);
+  }
+
   if (prearrivalOffsets.size) {
     const maxOffset = Math.max(...[...prearrivalOffsets.values()].flat());
     const todayUtc = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));

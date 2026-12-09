@@ -53,12 +53,32 @@ Deno.serve(async (req) => {
     }
   }
 
+  // Hotel stays accepted online are invoiced immediately; email that invoice once.
+  let invoiceEmailed = false;
+  if (res.invoice_id && res.booking_id) {
+    try {
+      const { count } = await admin.from("email_log").select("id", { count: "exact", head: true })
+        .eq("invoice_id", res.invoice_id);
+      if (!count) {
+        const r = await fetch(`${SUPABASE_URL}/functions/v1/send-invoice-email`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${SERVICE_KEY}`, apikey: SERVICE_KEY },
+          body: JSON.stringify({ invoice_id: res.invoice_id, kind: "send" }),
+        });
+        invoiceEmailed = r.ok;
+      }
+    } catch (e) {
+      console.error("accept invoice email failed", (e as Error).message);
+    }
+  }
+
   return j(200, {
     ok: true,
     booking_id: res.booking_id,
     invoice_number: res.invoice_number ?? null,
     invoice_token: res.invoice_token ?? null,
     customer_email: res.customer_email ?? null,
+    invoice_emailed: invoiceEmailed,
     portal,
   });
 });
