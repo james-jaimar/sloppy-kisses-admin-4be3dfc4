@@ -6,6 +6,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { MOBILE_PAYMENT_NOTICE } from "../_shared/mobile-payment-notice.ts";
+import { hotelPaymentRequest } from "../_shared/hotel-payment-request.ts";
 import { loadTransport, loadTenantBrand, renderBrandedHtml, sendMail, type MailAttachment } from "../_shared/comms-transport.ts";
 import { htmlToText, looksLikeHtml } from "../_shared/html-email.ts";
 import { groomingVisits, visitKey, visitSummary, visitWindow, type VisitBooking } from "../_shared/grooming-visits.ts";
@@ -343,6 +344,22 @@ Deno.serve(async (req) => {
       }
       if (booking?.service_type === "grooming_mobile" && ["booking_created", "booking_rescheduled", "booking_reminder_24h", "invoice_issued"].includes(ev.event_type)) {
         rendered += isHtml ? `<p><strong>${MOBILE_PAYMENT_NOTICE}</strong></p>` : `\n\n${MOBILE_PAYMENT_NOTICE}`;
+      }
+      if (isHotel && booking?.start_date && invoiceRes.data && ["invoice_issued", "invoice_reminder"].includes(ev.event_type)) {
+        const { data: policy, error: policyError } = await sb.from("hotel_workflow_settings")
+          .select("payment_cutoff_days, advance_deposit_pct").eq("tenant_id", ev.tenant_id).maybeSingle();
+        if (policyError) throw policyError;
+        const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Johannesburg" });
+        const days = Math.round((Date.parse(booking.start_date + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86400000);
+        const cutoff = Number(policy?.payment_cutoff_days ?? 14);
+        const pct = Number(policy?.advance_deposit_pct ?? 50);
+        const request = hotelPaymentRequest(Number(invoiceRes.data.total), Number(invoiceRes.data.amount_paid), Number(invoiceRes.data.balance_due), days, cutoff, pct);
+        const notice = request.fullBalance
+          ? `Your stay starts on ${booking.start_date}. Full outstanding balance of R${request.required.toFixed(2)} is now required before your stay.`
+          : request.required > 0
+          ? `A ${pct}% deposit is required now: R${request.required.toFixed(2)}. The remaining balance is due ${cutoff} days before your stay starts on ${booking.start_date}.`
+          : `Your deposit has been received. The remaining balance of R${Number(invoiceRes.data.balance_due).toFixed(2)} is due ${cutoff} days before your stay starts on ${booking.start_date}.`;
+        rendered += isHtml ? `<p><strong>${notice}</strong></p>` : `\n\n${notice}`;
       }
       // WhatsApp/SMS always get the plain-text form.
       const body = isHtml ? htmlToText(rendered) : rendered;
