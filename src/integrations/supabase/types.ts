@@ -3874,6 +3874,39 @@ export type Database = {
           },
         ]
       }
+      grooming_day_numbers: {
+        Row: {
+          created_at: string
+          family_key: string
+          service_day: string
+          tenant_id: string
+          waiting_number: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          family_key: string
+          service_day: string
+          tenant_id: string
+          waiting_number: number
+        }
+        Update: {
+          created_at?: string
+          family_key?: string
+          service_day?: string
+          tenant_id?: string
+          waiting_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "grooming_day_numbers_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       grooming_instruction_groups: {
         Row: {
           active: boolean
@@ -9902,6 +9935,10 @@ export type Database = {
         }
         Returns: string
       }
+      allocate_grooming_day_numbers: {
+        Args: { p_day: string; p_tenant: string }
+        Returns: undefined
+      }
       allocate_payment: {
         Args: { p_allocations: Json; p_payment_id: string }
         Returns: Json
@@ -10266,6 +10303,13 @@ export type Database = {
         Returns: {
           display_name: string
           id: string
+        }[]
+      }
+      grooming_numbers_for_day: {
+        Args: { p_day: string; p_tenant: string }
+        Returns: {
+          booking_id: string
+          waiting_number: number
         }[]
       }
       grooming_pick_resource: {
