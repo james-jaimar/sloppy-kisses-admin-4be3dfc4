@@ -65,9 +65,10 @@ export interface QuoteItemRow {
   sort_order: number;
 }
 
-export function useQuotes(tenantId: string | null | undefined, status?: string) {
+export function useQuotes(tenantId: string | null | undefined, status?: string, search?: string) {
+  const term = (search ?? "").trim().replace(/[%,()*{}"]/g, " ").trim();
   return useQuery({
-    queryKey: ["estimates", tenantId, status ?? "all"],
+    queryKey: ["estimates", tenantId, status ?? "all", term],
     enabled: Boolean(tenantId),
     queryFn: async (): Promise<QuoteRow[]> => {
       let q = supabase
@@ -77,6 +78,23 @@ export function useQuotes(tenantId: string | null | undefined, status?: string) 
         .order("created_at", { ascending: false })
         .limit(500);
       if (status && status !== "all") q = q.eq("status", status);
+      if (term.length >= 2) {
+        // Search by quote number, customer name/number/email or pet name.
+        const like = `%${term}%`;
+        const [custRes, petRes] = await Promise.all([
+          supabase.from("customers").select("id").eq("tenant_id", tenantId as string)
+            .or(`full_name.ilike.${like},email.ilike.${like},customer_number.ilike.${like}`).limit(200),
+          supabase.from("pets").select("id").eq("tenant_id", tenantId as string).ilike("name", like).limit(200),
+        ]);
+        if (custRes.error) throw custRes.error;
+        if (petRes.error) throw petRes.error;
+        const ors = [`estimate_number.ilike.${like}`];
+        const custIds = (custRes.data ?? []).map((c: any) => c.id);
+        const petIds = (petRes.data ?? []).map((p: any) => p.id);
+        if (custIds.length) ors.push(`customer_id.in.(${custIds.join(",")})`);
+        if (petIds.length) ors.push(`pet_ids.ov.{${petIds.join(",")}}`);
+        q = q.or(ors.join(","));
+      }
       const { data, error } = await q;
       if (error) throw error;
       return currentQuotes((data ?? []) as unknown as QuoteRow[]);
