@@ -31,7 +31,7 @@ export function GroomingIntakeList({ day }: { day: Date }) {
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
   const pkgNames = useMemo(() => new Map((packagesQ.data ?? []).map((p: any) => [p.id, p.name])), [packagesQ.data]);
   const rows = useMemo(() => {
-    const nums = groomDayNumbers(cards.map((c) => ({ id: c.id, start_at: c.start_at, station: c.resource?.name ?? "Unassigned", pets: c.pets })));
+    const nums = groomDayNumbers(cards.map((c) => ({ id: c.id, customer_id: c.customer?.id ?? null, start_at: c.start_at, station: c.resource?.name ?? "Unassigned", pets: c.pets })));
     return buildIntakeRows(cards.flatMap((c) => c.pets.map((p) => ({ bookingId: c.id, customerId: c.customer?.id ?? null, petId: p.id, number: nums.get(`${c.id}:${p.id}`) }))));
   }, [cards]);
 

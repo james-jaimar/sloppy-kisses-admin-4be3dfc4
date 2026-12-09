@@ -105,7 +105,7 @@ export function GroomingDiary({ day }: { day: Date }) {
     .filter((c) => !c.resource_id)
     .sort((a, b) => (linkKind(a) ? 0 : 1) - (linkKind(b) ? 0 : 1));
   const dayNums = useMemo(
-    () => groomDayNumbers(cards.map((c) => ({ id: c.id, start_at: c.start_at, station: c.resource?.name ?? "Unassigned", pets: c.pets }))),
+    () => groomDayNumbers(cards.map((c) => ({ id: c.id, customer_id: c.customer?.id ?? null, start_at: c.start_at, station: c.resource?.name ?? "Unassigned", pets: c.pets }))),
     [cards],
   );
   const prefs = useGroomingPrefsStates(

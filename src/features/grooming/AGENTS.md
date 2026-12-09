@@ -1,0 +1,1 @@
+- Use groupGroomDayJobs for daily family ordering and groomDayNumbers for dog tags across diary, intake and printable sheets; customer-ID grouping keeps household dogs consecutive without changing appointments or joining unrelated owners.

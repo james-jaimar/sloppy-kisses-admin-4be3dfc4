@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { fmtTime, useGroomingBriefs, useGroomingSheet, usePetAlerts } from "./queries";
-import { groomDayNumbers } from "@/features/grooming/dayNumbers";
+import { groomDayNumbers, groupGroomDayJobs } from "@/features/grooming/dayNumbers";
+import { Link2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { downloadSheetPdf, PdfButton, pdfDay } from "./sheetPdf";
 import { AlertChips, EmptyState, Sheet, TABLE, TD, TH, Tick } from "./sheetUi";
 
@@ -8,7 +10,7 @@ type Layout = "master" | "station";
 
 /**
  * Grooming parlour sheets. Default is the Master Parlour Sheet: every station's
- * dogs on one chronological list, with handwritten boxes for whoever picks the dog
+ * dogs on one family-grouped list, with handwritten boxes for whoever picks the dog
  * up (stations are capacity, not named groomers). Per-station pages stay available.
  */
 export function GroomingRunSheet({
@@ -29,30 +31,35 @@ export function GroomingRunSheet({
   const alerts = usePetAlerts(tenantId, petIds).data ?? {};
   const briefs = useGroomingBriefs(tenantId, jobs.map((j) => j.id)).data ?? {};
 
-  const chronological = useMemo(
-    () =>
-      [...jobs].sort(
-        (a, b) =>
-          (a.start_at ?? "").localeCompare(b.start_at ?? "") || a.groomer.localeCompare(b.groomer),
-      ),
+  const families = useMemo(
+    () => groupGroomDayJobs(jobs.map((j) => ({ ...j, station: j.groomer }))),
     [jobs],
   );
+  const familyOrder = useMemo(() => families.flat(), [families]);
+  const familySizes = useMemo(() => {
+    const sizes = new Map<string, number>();
+    for (const family of families) {
+      const count = family.reduce((sum, j) => sum + j.pets.length, 0);
+      for (const j of family) sizes.set(j.id, count);
+    }
+    return sizes;
+  }, [families]);
 
   const nums = useMemo(
-    () => groomDayNumbers(jobs.map((j) => ({ id: j.id, start_at: j.start_at, station: j.groomer, pets: j.pets }))),
+    () => groomDayNumbers(jobs.map((j) => ({ id: j.id, customer_id: j.customer_id, start_at: j.start_at, station: j.groomer, pets: j.pets }))),
     [jobs],
   );
   const petTotal = jobs.reduce((s, j) => s + j.pets.length, 0);
 
   const byStation = useMemo(() => {
     const m = new Map<string, typeof jobs>();
-    for (const j of chronological) {
+    for (const j of familyOrder) {
       const list = m.get(j.groomer) ?? [];
       list.push(j);
       m.set(j.groomer, list);
     }
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
-  }, [chronological]);
+  }, [familyOrder]);
 
   if (!jobs.length) {
     return (
@@ -63,7 +70,7 @@ export function GroomingRunSheet({
   }
 
   const petLine = (j: (typeof jobs)[number]) => j.pets.map((p) => [`#${nums.get(`${j.id}:${p.id}`) ?? "?"}`, p.name ?? "Pet", p.breed ? `(${p.breed})` : "", (alerts[p.id]?.alerts ?? []).join(", ")].filter(Boolean).join(" ")).join("\n");
-  const owner = (j: (typeof jobs)[number]) => `${j.customer_name}${showPhone && j.customer_mobile ? `\n${j.customer_mobile}` : ""}`;
+  const owner = (j: (typeof jobs)[number]) => `${j.customer_name}${(familySizes.get(j.id) ?? 0) > 1 ? `\nFamily · ${familySizes.get(j.id)} dogs` : ""}${showPhone && j.customer_mobile ? `\n${j.customer_mobile}` : ""}`;
   const brief = (j: (typeof jobs)[number]) => [j.package_name ?? "—", ...(briefs[j.id] ?? []), j.notes, ...j.pets.map((p) => alerts[p.id]?.medical ? `Medical: ${alerts[p.id]?.medical}` : "")].filter(Boolean).join("\n");
   const time = (j: (typeof jobs)[number]) => `${fmtTime(j.start_at)}${j.duration_minutes ? `\n${j.duration_minutes} min` : ""}`;
   const pdf = () => layout === "master"
@@ -71,7 +78,7 @@ export function GroomingRunSheet({
         title: "Master parlour sheet", subtitle: dayLabel, landscape: true, fileName: `parlour-sheet-${pdfDay(day)}.pdf`,
         total: { value: petTotal, label: "dogs", sub: `${jobs.length} appts` },
         sections: [{ columns: [{ label: "Time", width: 18 }, { label: "Station", width: 22 }, { label: "Dog & breed", width: 50 }, { label: "Owner", width: 36 }, { label: "Service / brief" }, { label: "Condition of dog", width: 34 }, { label: "Groomer", width: 26 }, { label: "Start", width: 16 }, { label: "Finish", width: 16 }],
-          rows: chronological.map((j) => [time(j), j.groomer, petLine(j), owner(j), brief(j), "", "", "", ""]),
+          rows: familyOrder.map((j) => [time(j), j.groomer, petLine(j), owner(j), brief(j), "", "", "", ""]),
           footer: "Write your name or initials when you take a dog. Front desk checked: ______________________" }],
       })
     : downloadSheetPdf({
@@ -86,7 +93,7 @@ export function GroomingRunSheet({
     <div className="mb-3 flex flex-wrap items-start gap-2 print:hidden">
       <PdfButton onClick={pdf} />
       {(["master", "station"] as Layout[]).map((l) => (
-        <button
+        <Button
           key={l}
           type="button"
           onClick={() => setLayout(l)}
@@ -97,7 +104,7 @@ export function GroomingRunSheet({
           }`}
         >
           {l === "master" ? "Master parlour sheet" : "One page per station"}
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -118,6 +125,11 @@ export function GroomingRunSheet({
         {j.customer_name}
         {showPhone && j.customer_mobile ? ` · ${j.customer_mobile}` : ""}
       </div>
+      {(familySizes.get(j.id) ?? 0) > 1 && (
+        <div className="mt-1 flex items-center gap-1 text-xs font-semibold text-muted-foreground print:text-[8pt]">
+          <Link2 className="h-3 w-3" aria-hidden="true" /> Family · {familySizes.get(j.id)} dogs
+        </div>
+      )}
     </td>
   );
 
@@ -167,7 +179,7 @@ export function GroomingRunSheet({
               </tr>
             </thead>
             <tbody>
-              {chronological.map((j) => (
+              {familyOrder.map((j) => (
                 <tr key={j.id} className="break-inside-avoid">
                   <td className={TD}>
                     <div className="font-bold">{fmtTime(j.start_at)}</div>

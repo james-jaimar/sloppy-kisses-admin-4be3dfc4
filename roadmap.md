@@ -1,5 +1,10 @@
 # Roadmap — Charlotte's grooming snags (25 Oct 2026)
 
+## Daily grooming families (9 Dec 2026)
+- [x] Share family-first ordering and consecutive dog numbers across the diary, coloured intake list and master daily sheet/PDF; group by customer ID, retain each scheduled time/station and show family indicators.
+- [x] Four focused grouping/numbering tests passed; preview build OK and diff checks clean. Appointment times and stations are unchanged.
+- [ ] Signed-in daily-sheet/PDF walkthrough: external user-managed Supabase cannot mint a staff session.
+
 ## Ready-to-invoice cleanup (5 Dec 2026)
 - [x] Cancelled Bernice Liguori's BK00005 with no fee, credit note or customer email; Xero INV-62930 remains voided and unchanged.
 - [x] Linked Jan Beukes's BK00081 to paid Xero INV-68298 with its four original lines and R2,635 historical receipt; original Xero IDs retained and no payment/invoice queued back.

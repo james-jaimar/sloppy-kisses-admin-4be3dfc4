@@ -102,6 +102,7 @@ export function useDayNotes(tenantId: string | null | undefined, day: Date) {
 
 export interface GroomJobRow {
   id: string;
+  customer_id: string | null;
   booking_number: string;
   start_at: string | null;
   end_at: string | null;
@@ -123,7 +124,7 @@ export function useGroomingSheet(tenantId: string | null | undefined, day: Date)
       const { data, error } = await supabase
         .from("bookings")
         .select(`
-          id, booking_number, start_at, end_at, status,
+          id, customer_id, booking_number, start_at, end_at, status,
           resource:resources(name),
           customer:customers(full_name, mobile),
           booking_pets(pet:pets(id, name, breed)),
@@ -136,11 +137,12 @@ export function useGroomingSheet(tenantId: string | null | undefined, day: Date)
         .order("start_at", { ascending: true });
       if (error) throw error;
       return (data ?? [])
-        .filter((b: any) => b.status !== "cancelled")
+        .filter((b: any) => b.status !== "cancelled" && b.status !== "no_show")
         .map((b: any) => {
           const d = Array.isArray(b.details) ? b.details[0] : b.details;
           return {
             id: b.id,
+            customer_id: b.customer_id ?? null,
             booking_number: b.booking_number,
             start_at: b.start_at,
             end_at: b.end_at,
