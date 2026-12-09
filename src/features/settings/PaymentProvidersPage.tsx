@@ -9,6 +9,7 @@ import PayFastConnectDialog from "./PayFastConnectDialog";
 import YocoSetupDialog from "./YocoSetupDialog";
 import YocoConnectDialog from "./YocoConnectDialog";
 import { Button } from "@/components/ui/button";
+import { YocoDepartmentSettings } from "./YocoDepartmentSettings";
 
 type ProviderMeta = {
   code: string;
@@ -86,6 +87,15 @@ export default function PaymentProvidersPage() {
       await upsert.mutateAsync({ provider: code, enabled: current?.enabled ?? false, mode });
       toast.success("Saved");
     } catch (e: any) { toast.error(e?.message ?? "Failed"); }
+  }
+
+  async function setYocoDepartments(current: PaymentProviderRow | undefined, departments: string[]) {
+    if (!canManage) return;
+    try {
+      await upsert.mutateAsync({ provider: "yoco", enabled: current?.enabled ?? false,
+        mode: current?.mode ?? "test", settings: { ...current?.settings, payment_link_departments: departments } });
+      toast.success("Saved");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Could not save departments"); }
   }
 
   return (
@@ -184,6 +194,9 @@ export default function PaymentProvidersPage() {
                       </button>
                     </div>
                   </div>
+                  {isYoco && <YocoDepartmentSettings settings={row?.settings}
+                    disabled={!canManage || upsert.isPending}
+                    onChange={departments => setYocoDepartments(row, departments)} />}
                   {isGateway && p.code !== "yoco" && (
                     <div className="mt-3 rounded-lg border border-dashed border-border bg-sk-surface-muted p-3 text-xs text-muted-foreground">
                       Gateway wiring is stubbed and ready. When you connect this provider, the refund UI will call the gateway edge function
