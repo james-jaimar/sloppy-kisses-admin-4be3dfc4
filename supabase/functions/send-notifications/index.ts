@@ -5,6 +5,7 @@
 // Trigger with `supabase.functions.invoke("send-notifications")` or via cron.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { MOBILE_PAYMENT_NOTICE } from "../_shared/mobile-payment-notice.ts";
 import { loadTransport, loadTenantBrand, renderBrandedHtml, sendMail, type MailAttachment } from "../_shared/comms-transport.ts";
 import { htmlToText, looksLikeHtml } from "../_shared/html-email.ts";
 import { groomingVisits, visitKey, visitSummary, visitWindow, type VisitBooking } from "../_shared/grooming-visits.ts";
@@ -329,6 +330,9 @@ Deno.serve(async (req) => {
       }
       if (!isGroup && appointmentSummary && !/\{\{\s*(schedule|appointment\.summary)\s*\}\}/.test(tpl.body)) {
         rendered += isHtml ? `<p>${appointmentSummary.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p>` : `\n\n${appointmentSummary}`;
+      }
+      if (booking?.service_type === "grooming_mobile" && ["booking_created", "booking_rescheduled", "booking_reminder_24h"].includes(ev.event_type)) {
+        rendered += isHtml ? `<p><strong>${MOBILE_PAYMENT_NOTICE}</strong></p>` : `\n\n${MOBILE_PAYMENT_NOTICE}`;
       }
       // WhatsApp/SMS always get the plain-text form.
       const body = isHtml ? htmlToText(rendered) : rendered;

@@ -12,5 +12,5 @@ export async function invoiceGroomingVisits(client: any, invoice: { id: string; 
   const { data, error } = await query.order("start_at");
   if (error) throw error;
   return groomingVisits((data ?? []).filter((b: VisitBooking) => b.service_type.startsWith("grooming") && !["cancelled", "no_show"].includes(b.status ?? "")))
-    .map((rows: VisitBooking[]) => ({ summary: visitSummary(rows) }));
+    .map((rows: VisitBooking[]) => ({ summary: visitSummary(rows), mobile: rows.some((r) => r.service_type === "grooming_mobile") }));
 }

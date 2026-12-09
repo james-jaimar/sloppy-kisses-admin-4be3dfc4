@@ -3,6 +3,7 @@ import { invoiceGroomingVisits } from "../_shared/grooming-visits-read.ts";
 // Called by admins from the invoice detail page ("Send" / "Resend") and by the
 // reminder cron (kind="reminder"). Logs to email_log + invoice_events.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { MOBILE_PAYMENT_NOTICE } from "../_shared/mobile-payment-notice.ts";
 import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
 import { guardSend } from "../_shared/send-guard.ts";
 import { loadTenantBrand, renderBrandedHtml } from "../_shared/comms-transport.ts";
@@ -116,7 +117,8 @@ Deno.serve(async (req) => {
   const bodyTpl = kind === "reminder" ? DEFAULT_BODY_REMINDER : DEFAULT_BODY_SEND;
   const subject = render(subjTpl, ctx);
   const visits = await invoiceGroomingVisits(admin, inv);
-  const text = render(bodyTpl, ctx) + (visits.length ? "\n\nGrooming visit details:\n" + visits.map(v => v.summary).join("\n") : "");
+  const text = render(bodyTpl, ctx) + (visits.length ? "\n\nGrooming visit details:\n" + visits.map(v => v.summary).join("\n") : "")
+    + (visits.some((v) => v.mobile) ? "\n\n" + MOBILE_PAYMENT_NOTICE : "");
   const brand = await loadTenantBrand(admin, inv.tenant_id);
   const html = renderBrandedHtml(brand, tenant?.name ?? "Sloppy Kisses", text, {
     heading: kind === "reminder"
