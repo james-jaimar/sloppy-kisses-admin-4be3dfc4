@@ -1,5 +1,9 @@
 # Roadmap — Charlotte's grooming snags (25 Oct 2026)
 
+## Xero auto-push repair (9 Dec 2026)
+- [ ] Correct draft/accepted quote transitions and run focused regressions.
+- [ ] Verify INV-70226 in Xero, retire only its redundant retry, and retry QU-4889/QU-4950 with provider readback.
+
 ## Manual invoice line controls (9 Dec 2026)
 - [x] Full-width readable fields, working increment/decrement controls, and Enter submission through the existing save.
 - [x] Seven invoice interaction tests passed; real editor browser checks passed for plus/minus, ArrowUp, decimal typing and Enter submission at desktop/phone sizes; preview build OK.

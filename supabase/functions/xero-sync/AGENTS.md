@@ -1,1 +1,2 @@
 - Line accounts: lines with no booking or product inherit the invoice's single service account code, so unlinked extras don't fall back to default Sales.
+- Quote pushes use quotePushSteps: omit draft Status and never regress terminal quotes, because Xero rejects those transitions.

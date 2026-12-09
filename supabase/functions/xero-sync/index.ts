@@ -7,6 +7,7 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { PAYMENT_SYNC_DISABLED, withPaymentSync } from "./paymentSyncPolicy.ts";
 import { isImportedXeroHotelInvoice } from "../_shared/legacyHotelImport.ts";
 import { creditAmountType } from "./creditAmountType.ts";
+import { quotePushSteps } from "./quotePushSteps.ts";
 
 const cors = {
   ...corsHeaders,
@@ -511,14 +512,13 @@ async function pushQuote(s: Settings, estimateId: string, actor: string | null) 
     Reference: `${q.estimate_number} (Sloppy Kisses app)`, ExpiryDate: q.expiry_date ? xeroDate(q.expiry_date) : undefined,
     LineAmountTypes: s.line_amount_type, ...(editable ? { LineItems: lines } : {}),
   };
-  const order = ["DRAFT", "SENT"];
-  const steps = [...order, target].filter((st, i, all) => all.indexOf(st) === i)
-    .slice(0, [...order, target].filter((st, i, all) => all.indexOf(st) === i).indexOf(target) + 1)
-    .filter((st) => !current || (order.indexOf(st) > order.indexOf(current) || (!order.includes(st) && st !== current)));
+  const steps = quotePushSteps(current, target);
   let id: string | null = q.xero_quote_id;
   let saved: any = { QuoteID: id };
-  if (!steps.length && editable) saved = await post({ ...full, QuoteID: id }); // same status, refresh content
-  for (const st of steps) { saved = await post({ ...full, ...(id ? { QuoteID: id } : {}), Status: st }); id = saved.QuoteID; }
+  for (const st of steps) {
+    saved = await post({ ...full, ...(id ? { QuoteID: id } : {}), ...(st ? { Status: st } : {}) });
+    id = saved.QuoteID;
+  }
 
   await admin.from("estimates").update({ xero_quote_id: saved.QuoteID }).eq("id", q.id);
   await log({ action: q.xero_quote_id ? "update" : "create", status: "success", xero_id: saved.QuoteID });
