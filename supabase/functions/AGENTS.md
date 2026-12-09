@@ -4,3 +4,4 @@
 - Hotel-linked transport legs bill on the hotel quote/invoice (hotel_transport lines), never their own invoice. Why: avoid double billing.
 - Mobile grooming invoices issue immediately, due the day before the visit; parlour keeps scheduled release. Why: mobile requires prepayment.
 - Xero payment accounts are BANK-type only, stored by Code or AccountID when uncoded. Why: payments must post to bank accounts.
+- Yoco availability uses invoice_yoco_enabled for public invoices, email links and checkout; the lead booking owns combined invoices. Why: department choices must agree and cannot be bypassed through old links.

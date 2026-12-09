@@ -36,14 +36,14 @@ const DEFAULT_BODY_SEND =
   "Hi {{customer.full_name}},\n\n" +
   "Please find your invoice {{invoice.invoice_number}} attached, due {{invoice.due_date}}.\n" +
   "Total: R{{invoice.total}}   Balance due: R{{invoice.balance_due}}\n\n" +
-  "View online: {{invoice.public_url}}\n\n" +
+  "{{invoice.public_link_label}}: {{invoice.public_url}}\n\n" +
   "Thank you,\n{{tenant.name}}";
 const DEFAULT_SUBJECT_REMINDER = "Reminder: invoice {{invoice.invoice_number}} outstanding";
 const DEFAULT_BODY_REMINDER =
   "Hi {{customer.full_name}},\n\n" +
   "This is a friendly reminder that invoice {{invoice.invoice_number}} " +
   "(balance R{{invoice.balance_due}}) is due on {{invoice.due_date}}.\n\n" +
-  "View online: {{invoice.public_url}}\n\n" +
+  "{{invoice.public_link_label}}: {{invoice.public_url}}\n\n" +
   "Thank you,\n{{tenant.name}}";
 
 Deno.serve(async (req) => {
@@ -103,6 +103,8 @@ Deno.serve(async (req) => {
 
   const baseUrl = (APP_BASE_URL || (tenant as any)?.app_url || "").replace(/\/+$/, "");
   const publicUrl = baseUrl ? `${baseUrl}/i/${inv.public_view_token}` : `/i/${inv.public_view_token}`;
+  const { data: yocoEnabled, error: yocoError } = await admin.rpc("invoice_yoco_enabled", { p_invoice_id: inv.id });
+  if (yocoError) return j(500, { error: "Could not check online payment availability." });
 
   const ctx = {
     tenant, customer,
@@ -111,6 +113,8 @@ Deno.serve(async (req) => {
       total: Number(inv.total).toFixed(2),
       balance_due: Number(inv.balance_due).toFixed(2),
       public_url: publicUrl,
+      payment_url: yocoEnabled === true && Number(inv.balance_due) > 0 ? publicUrl : "",
+      public_link_label: yocoEnabled === true && Number(inv.balance_due) > 0 ? "View invoice & pay with Yoco" : "View invoice online",
     },
   };
   const subjTpl = kind === "reminder" ? DEFAULT_SUBJECT_REMINDER : DEFAULT_SUBJECT_SEND;

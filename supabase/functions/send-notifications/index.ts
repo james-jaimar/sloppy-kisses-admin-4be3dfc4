@@ -293,6 +293,12 @@ Deno.serve(async (req) => {
       const window = visitWindow(visitRows);
       const appointmentSummary = visitSummary(visitRows, { includeEstimatedFinish: false });
       const isGroup = Boolean(groupSchedule) && ev.event_type === "booking_created";
+      const invoiceContext = buildInvoiceCtx(invoiceRes.data, brand);
+      if (invoiceContext) {
+        const { data: yocoEnabled, error: yocoError } = await sb.rpc("invoice_yoco_enabled", { p_invoice_id: invoiceRes.data.id });
+        if (yocoError) throw yocoError;
+        invoiceContext.payment_url = yocoEnabled === true && Number(invoiceRes.data.balance_due) > 0 ? invoiceContext.public_url : "";
+      }
       if (isGroup && groupPets) pet = { ...(pet ?? {}), name: groupPets };
       else if (window?.pets.length) pet = { ...(pet ?? {}), name: window.pets.join(" & ") };
       const ctx = {
@@ -304,7 +310,7 @@ Deno.serve(async (req) => {
           staff_url: `${(brand?.app_url || Deno.env.get("APP_BASE_URL") || "").replace(/\/+$/, "")}/admin/bookings/${ev.booking_id}`,
           portal_url: `${(brand?.app_url || Deno.env.get("APP_BASE_URL") || "").replace(/\/+$/, "")}/customer/bookings/${ev.booking_id}`,
         } : null,
-        invoice: buildInvoiceCtx(invoiceRes.data, brand),
+        invoice: invoiceContext,
         pet,
         vaccine: ev.payload?.vaccine ?? {},
         change: buildChangeCtx(ev.payload),
@@ -322,6 +328,10 @@ Deno.serve(async (req) => {
       }
       let rendered = render(tpl.body, ctx);
       const isHtml = (tpl as any).body_format === "html" || looksLikeHtml(rendered);
+      if (ev.channel === "email" && ["invoice_issued", "invoice_reminder"].includes(ev.event_type) && invoiceContext?.payment_url && !rendered.includes(invoiceContext.payment_url)) {
+        const safeUrl = String(invoiceContext.payment_url).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        rendered += isHtml ? `<p><a href="${safeUrl}">View invoice &amp; pay with Yoco</a></p>` : `\n\nView invoice & pay with Yoco: ${invoiceContext.payment_url}`;
+      }
       if (isGroup && !/\{\{\s*schedule\s*\}\}/.test(tpl.body)) {
         const heading = "Your visit details:";
         rendered += isHtml

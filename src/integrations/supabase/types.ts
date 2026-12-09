@@ -10480,6 +10480,7 @@ export type Database = {
         }
         Returns: number
       }
+      invoice_yoco_enabled: { Args: { p_invoice_id: string }; Returns: boolean }
       is_closed: {
         Args: {
           p_billable_only?: boolean
@@ -10779,6 +10780,10 @@ export type Database = {
       xero_reset_billing_data: {
         Args: { target_tenant_id: string }
         Returns: Json
+      }
+      yoco_department_selection_allows: {
+        Args: { p_departments: string[]; p_settings: Json }
+        Returns: boolean
       }
     }
     Enums: {

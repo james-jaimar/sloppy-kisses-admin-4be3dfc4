@@ -107,6 +107,9 @@ async function yocoCheckout(inv: { id: string; tenant_id: string; customer_id: s
     .eq("tenant_id", inv.tenant_id).eq("provider", "yoco").maybeSingle();
   const settings = (prov?.settings ?? {}) as Record<string, string>;
   if (!prov?.enabled || !settings.secret_key || !settings.webhook_secret) return json({ error: "Online card payments are not available right now." }, 403);
+  const { data: eligible, error: eligibilityError } = await admin.rpc("invoice_yoco_enabled", { p_invoice_id: inv.id });
+  if (eligibilityError) return json({ error: "Could not check online payment availability." }, 500);
+  if (eligible !== true) return json({ error: "Yoco online payments are not enabled for this invoice's department." }, 403);
   // Return only to this invoice's own public page.
   let back: URL;
   try { back = new URL(returnUrl ?? ""); } catch { return json({ error: "bad_return_url" }, 400); }
