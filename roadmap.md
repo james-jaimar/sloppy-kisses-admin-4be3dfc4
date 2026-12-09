@@ -1,8 +1,10 @@
 # Roadmap — Charlotte's grooming snags (25 Oct 2026)
 
 ## Xero auto-push repair (9 Dec 2026)
-- [ ] Correct draft/accepted quote transitions and run focused regressions.
-- [ ] Verify INV-70226 in Xero, retire only its redundant retry, and retry QU-4889/QU-4950 with provider readback.
+- [x] Correct draft/accepted quote transitions; seven edge tests passed and xero-sync deployed.
+- [x] QU-4889/QU-4950 match accepted Xero quotes; repaired scheduled worker completed both retries with fresh success logs.
+- [x] Investigated INV-70226: app total R1,541.25 with 25% discount; Xero total R2,055 with R1,541.25 already paid/R513.75 owing. Current export includes the discount, but historical logs cannot establish when/who changed it. Invoice and failed retry retained, not misclassified as redundant.
+- [ ] INV-70226 reconciliation awaits agreement on the accounting correction; no invoice, credit or payment changed.
 
 ## Manual invoice line controls (9 Dec 2026)
 - [x] Full-width readable fields, working increment/decrement controls, and Enter submission through the existing save.
