@@ -1,40 +1,44 @@
 import { describe, it, expect } from "vitest";
-import { groomDayNumbers, groupGroomDayJobs } from "./dayNumbers";
-describe("groomDayNumbers", () => {
-  it("numbers 8am dogs by station, then later dogs, one per dog", () => {
-    const m = groomDayNumbers([
-      { id: "c", start_at: "2026-11-25T09:00:00Z", station: "Station 1", pets: [{ id: "x" }, { id: "y" }] },
-      { id: "b", start_at: "2026-11-25T08:00:00Z", station: "Station 2", pets: [{ id: "p" }] },
-      { id: "a", start_at: "2026-11-25T08:00:00Z", station: "Station 1", pets: [{ id: "l" }] },
-    ]);
-    expect(m.get("a:l")).toBe(1);
-    expect(m.get("b:p")).toBe(2);
-    expect(m.get("c:x")).toBe(3);
-    expect(m.get("c:y")).toBe(4);
+import { groomDayNumbers, groupGroomDayJobs, type GroomDayJob } from "./dayNumbers";
+
+const jobs: GroomDayJob[] = [
+  { id: "whiskey", customer_id: "bronwyn", waiting_number: 2, start_at: "08:00", station: "Station 3", pets: [{ id: "whiskey-pet" }, { id: "third-pet" }] },
+  { id: "gizmo", customer_id: "marc", waiting_number: 3, start_at: "08:30", station: "Station 2", pets: [{ id: "gizmo-pet" }] },
+  { id: "tequila", customer_id: "bronwyn", waiting_number: 2, start_at: "08:30", station: "Station 1", pets: [{ id: "tequila-pet" }] },
+];
+
+describe("grooming waiting-area numbers", () => {
+  it("gives all of a customer's dogs ONE number, including separate appointments", () => {
+    const numbers = groomDayNumbers(jobs);
+    expect(numbers.get("whiskey:whiskey-pet")).toBe(2);
+    expect(numbers.get("whiskey:third-pet")).toBe(2);
+    expect(numbers.get("tequila:tequila-pet")).toBe(2);
+    expect(numbers.get("gizmo:gizmo-pet")).toBe(3);
   });
-  it("keeps Whiskey and Tequila consecutive ahead of Gizmo despite staggered slots", () => {
-    const jobs = [
-      { id: "gizmo", customer_id: "marc", start_at: "2026-12-09T08:30:00Z", station: "Station 2", pets: [{ id: "gizmo-pet" }] },
-      { id: "tequila", customer_id: "bronwyn", start_at: "2026-12-09T08:30:00Z", station: "Station 3", pets: [{ id: "tequila-pet" }] },
-      { id: "nelly", customer_id: "renaldo", start_at: "2026-12-09T08:00:00Z", station: "Station 1", pets: [{ id: "nelly-pet" }] },
-      { id: "whiskey", customer_id: "bronwyn", start_at: "2026-12-09T08:00:00Z", station: "Station 3", pets: [{ id: "whiskey-pet" }] },
-    ];
-    expect(groupGroomDayJobs(jobs).flat().map((j) => j.id)).toEqual(["nelly", "whiskey", "tequila", "gizmo"]);
-    expect([...groomDayNumbers(jobs)]).toEqual([
-      ["nelly:nelly-pet", 1], ["whiskey:whiskey-pet", 2], ["tequila:tequila-pet", 3], ["gizmo:gizmo-pet", 4],
-    ]);
-    expect(groupGroomDayJobs(jobs.slice().reverse())).toEqual(groupGroomDayJobs(jobs));
+
+  it("does not change allocated numbers when appointments move or a new family is added", () => {
+    const changed = jobs.map((j) => ({ ...j, start_at: j.id === "whiskey" ? "16:00" : j.start_at, station: "Station 10" }));
+    changed.unshift({ id: "new", customer_id: "new-family", waiting_number: 4, start_at: "07:00", station: "Station 1", pets: [{ id: "new-pet" }] });
+    const numbers = groomDayNumbers(changed.reverse());
+    for (const [key, number] of groomDayNumbers(jobs)) expect(numbers.get(key)).toBe(number);
+    expect(numbers.get("new:new-pet")).toBe(4);
   });
-  it("groups by account identity across stations without joining unknown owners", () => {
-    const jobs = [
-      { id: "a", customer_id: "family", start_at: "08:00", station: "Station 2", pets: [{ id: "p1" }, { id: "p2" }] },
-      { id: "b", customer_id: null, start_at: "08:30", station: "Station 1", pets: [{ id: "p3" }] },
-      { id: "c", customer_id: "family", start_at: "09:00", station: "Station 10", pets: [{ id: "p4" }] },
-      { id: "d", customer_id: null, start_at: "09:30", station: "Station 2", pets: [{ id: "p5" }] },
-      { id: "e", customer_id: "other", start_at: "10:00", station: "Station 2", pets: [{ id: "p6" }] },
+
+  it("does not reuse or close a gap after another family's appointment is removed", () => {
+    const numbers = groomDayNumbers(jobs.filter((j) => j.customer_id !== "bronwyn"));
+    expect(numbers.get("gizmo:gizmo-pet")).toBe(3);
+  });
+
+  it("never invents an unstable number when the saved number is unavailable", () => {
+    expect(groomDayNumbers([{ ...jobs[0], waiting_number: null }]).size).toBe(0);
+  });
+
+  it("keeps family rows together without joining unrelated unknown owners", () => {
+    const unknowns = [
+      { id: "unknown-a", start_at: "09:00", station: "Station 1", pets: [{ id: "p1" }] },
+      { id: "unknown-b", start_at: "09:00", station: "Station 2", pets: [{ id: "p2" }] },
     ];
-    expect(groupGroomDayJobs(jobs).map((g) => g.map((j) => j.id))).toEqual([["a", "c"], ["b"], ["d"], ["e"]]);
-    expect([...groomDayNumbers(jobs).values()]).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(groomDayNumbers(jobs).get("c:p4")).toBe(3);
+    expect(groupGroomDayJobs([...jobs, ...unknowns]).map((g) => g.map((j) => j.id)))
+      .toEqual([["whiskey", "tequila"], ["gizmo"], ["unknown-a"], ["unknown-b"]]);
   });
 });

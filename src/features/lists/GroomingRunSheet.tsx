@@ -46,7 +46,7 @@ export function GroomingRunSheet({
   }, [families]);
 
   const nums = useMemo(
-    () => groomDayNumbers(jobs.map((j) => ({ id: j.id, customer_id: j.customer_id, start_at: j.start_at, station: j.groomer, pets: j.pets }))),
+    () => groomDayNumbers(jobs.map((j) => ({ id: j.id, customer_id: j.customer_id, waiting_number: j.waiting_number, start_at: j.start_at, station: j.groomer, pets: j.pets }))),
     [jobs],
   );
   const petTotal = jobs.reduce((s, j) => s + j.pets.length, 0);

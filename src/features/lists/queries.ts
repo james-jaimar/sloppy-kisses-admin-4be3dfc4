@@ -4,6 +4,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase/client";
 import { bookingAddress } from "@/lib/address/format";
+import { fetchGroomingWaitingNumbers } from "@/features/grooming/waitingNumbers";
 
 export function isoDay(d: Date): string {
   const c = new Date(d);
@@ -102,6 +103,7 @@ export function useDayNotes(tenantId: string | null | undefined, day: Date) {
 
 export interface GroomJobRow {
   id: string;
+  waiting_number: number | null;
   customer_id: string | null;
   booking_number: string;
   start_at: string | null;
@@ -136,12 +138,14 @@ export function useGroomingSheet(tenantId: string | null | undefined, day: Date)
         .lt("start_at", endIso)
         .order("start_at", { ascending: true });
       if (error) throw error;
+      const numbers = await fetchGroomingWaitingNumbers(tenantId as string, day);
       return (data ?? [])
         .filter((b: any) => b.status !== "cancelled" && b.status !== "no_show")
         .map((b: any) => {
           const d = Array.isArray(b.details) ? b.details[0] : b.details;
           return {
             id: b.id,
+            waiting_number: numbers.get(b.id) ?? null,
             customer_id: b.customer_id ?? null,
             booking_number: b.booking_number,
             start_at: b.start_at,

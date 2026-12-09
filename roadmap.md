@@ -285,3 +285,7 @@
 - [x] Replace expanded handoff lists with a counted hotel header shortcut; put Ready to invoice first and preserve stage selection in the URL.
 - [x] Nine focused invoice-handoff/filter tests passed; preview build OK.
 - [ ] Signed-in hotel/ pipeline walkthrough unavailable: external managed Supabase cannot supply a staff session.
+
+## Fixed grooming waiting-area numbers (9 Dec)
+- [x] Persist one number per family per local day, shared across diary, intake and printed sheets; append new families without reusing old numbers.
+- [ ] Verify multiple dogs, appointment moves, additions and cancellation with focused tests and database rollback checks.

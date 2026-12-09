@@ -1,6 +1,7 @@
 export interface GroomDayJob {
   id: string;
   customer_id?: string | null;
+  waiting_number?: number | null;
   start_at: string | null;
   station: string;
   pets: { id: string }[];
@@ -24,12 +25,12 @@ export function groupGroomDayJobs<T extends GroomDayJob>(jobs: T[]): T[][] {
   return [...groups.values()];
 }
 
-/** One consecutive crate/tag number per dog appointment, using the shared family order. */
+/** All dogs display their family's persisted daily waiting-area number. */
 export function groomDayNumbers(jobs: GroomDayJob[]): Map<string, number> {
   const out = new Map<string, number>();
-  let n = 1;
-  for (const group of groupGroomDayJobs(jobs)) {
-    for (const j of group) for (const p of j.pets) out.set(`${j.id}:${p.id}`, n++);
+  for (const j of jobs) {
+    if (j.waiting_number == null) continue;
+    for (const p of j.pets) out.set(`${j.id}:${p.id}`, j.waiting_number);
   }
   return out;
 }

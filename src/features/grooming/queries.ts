@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase/client";
 import type { BookingStatus, ServiceType } from "@/features/bookings/queries";
 import { notifyBookingRescheduled, readBookingInvoiceSnapshot } from "@/features/bookings/rescheduleNotify";
+import { fetchGroomingWaitingNumbers } from "./waitingNumbers";
 
 
 /**
@@ -25,6 +26,7 @@ export function columnForStatus(status: BookingStatus): GroomingColumn | null {
 
 export interface GroomingBoardCard {
   id: string;
+  waiting_number?: number | null;
   booking_number: string;
   status: BookingStatus;
   service_type: ServiceType;
@@ -85,8 +87,10 @@ export function useGroomingBoardBookings(params: { tenantId: string | null | und
         .lt("start_at", dayEndIso)
         .order("start_at", { ascending: true });
       if (error) throw error;
+      const numbers = await fetchGroomingWaitingNumbers(tenantId as string, day);
       return (data ?? []).map((b: any) => ({
         id: b.id,
+        waiting_number: numbers.get(b.id) ?? null,
         booking_number: b.booking_number,
         status: b.status,
         service_type: b.service_type,
