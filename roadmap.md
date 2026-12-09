@@ -1,12 +1,15 @@
 # Roadmap — Charlotte's grooming snags (25 Oct 2026)
 
 ## Team updates — 9 Dec 2026 (sequential slices)
-- [ ] 1. Hotel online acceptance auto-invoices with deposit and emails; balance email before stay
-- [ ] 2. Xero payment mapping lists BANK accounts (by AccountID when no code)
-- [ ] 3. Shop/stock items on hotel quotes
-- [ ] 4. Mobile grooming invoice issued immediately, due day before; full prepayment wording
-- [ ] 5. Quotes list search
-- [ ] 6. Pickup/drop-off on hotel quotes (fix QU-4964)
+- [x] 1. Hotel online acceptance auto-invoices with deposit and emails; balance email before stay
+- [x] 2. Xero payment mapping lists BANK accounts (by AccountID when no code)
+- [x] 3. Shop/stock items on hotel quotes
+- [x] 4. Mobile grooming invoice issued immediately, due day before; full prepayment wording
+- [x] 5. Quotes list search
+- [x] 6. Pickup/drop-off on hotel quotes (fix QU-4964)
+- [ ] QU-4964 itself is expired (stay 11 Dec); its separate R0 trip invoices INV-70518/70519 left as-is
+- [ ] Existing scheduled mobile drafts (e.g. BK00475) still release on the day; not re-issued
+- [ ] Re-select Xero payment accounts from the new bank-only list
 
 ## Xero auto-push repair (9 Dec 2026)
 - [x] Correct draft/accepted quote transitions; seven edge tests passed and xero-sync deployed.

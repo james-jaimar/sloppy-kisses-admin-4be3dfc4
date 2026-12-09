@@ -54,7 +54,7 @@ export default function XeroSettingsPage() {
     <select className={input} disabled={!canManage} value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="">{emptyLabel}</option>
       {revenueAccounts.map((a) => (
-        <option key={a.code} value={a.code}>{a.displayCode ? `${a.displayCode} — ${a.name}` : a.name}</option>
+        <option key={a.code} value={a.code}>{a.code} — {a.name}</option>
       ))}
       {value && !revenueAccounts.some((a) => a.code === value) && <option value={value}>{value}</option>}
     </select>
