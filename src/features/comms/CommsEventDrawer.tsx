@@ -1,7 +1,8 @@
 import { format } from "date-fns";
 import { CheckCircle2, Send, XCircle } from "lucide-react";
 import { toast } from "sonner";
-import { useCancelNotification, useClearNotificationWarning, useResendNotification, type NotificationEvent } from "./queries";
+import { useCancelNotification, useClearNotificationWarning, useResendNotification, useEmailDelivery, type NotificationEvent } from "./queries";
+import { EmailViewer, EmailRelatedRecords } from "./EmailViewer";
 import { useCurrentUser } from "@/lib/tenant/TenantContext";
 import { Button } from "@/components/ui/button";
 import { ModalShell } from "@/components/modals/ModalShell";
@@ -19,9 +20,10 @@ export function CommsEventDrawer({ tenantId, event, onClose }: Props) {
   const cancel = useCancelNotification(tenantId);
   const clear = useClearNotificationWarning(tenantId);
   const busy = resend.isPending || cancel.isPending || clear.isPending;
+  const delivery = useEmailDelivery(tenantId, { eventId: event.id, recipient: event.recipient_email ?? event.customer?.email });
 
   return (
-    <ModalShell title={event.subject ?? "(no subject)"} subtitle={`${event.channel} · ${event.event_type}`} onClose={busy ? undefined : onClose} closeOnBackdrop>
+    <ModalShell title={event.subject ?? "(no subject)"} subtitle={`${event.channel} · ${event.event_type}`} onClose={busy ? undefined : onClose} closeOnBackdrop wide>
         <div className="space-y-4 p-5 text-sm">
           <Row label="Status">{event.status}{event.error ? ` — ${event.error}` : ""}</Row>
           <Row label="Recipient">{event.recipient_email ?? event.recipient_phone ?? event.customer?.email ?? "—"}</Row>
@@ -29,20 +31,16 @@ export function CommsEventDrawer({ tenantId, event, onClose }: Props) {
           {event.sent_at && <Row label="Sent">{format(new Date(event.sent_at), "d MMM yyyy HH:mm")}</Row>}
           {event.template_key && <Row label="Template">{event.template_key}</Row>}
           {event.provider_message_id && <Row label="Provider msg id">{event.provider_message_id}</Row>}
-          <div>
-            <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Body</div>
-            <pre className="max-h-96 overflow-y-auto whitespace-pre-wrap rounded-lg border border-border bg-muted/30 p-3 text-xs">
-{event.body_rendered ?? JSON.stringify(event.payload, null, 2)}
-            </pre>
-          </div>
+          <EmailRelatedRecords tenantId={tenantId} invoiceId={event.invoice_id} bookingId={event.booking_id} />
+          {delivery.isLoading ? <p className="text-muted-foreground">Loading email…</p> : delivery.isError ? <p className="text-destructive">Could not load email.</p> : event.channel === "email" ? <EmailViewer delivery={delivery.data} fallback={event.body_rendered} /> : <pre className="whitespace-pre-wrap break-words">{event.body_rendered ?? "No message body available."}</pre>}
 
           {canSend && (
             <div className="flex flex-wrap gap-2 border-t border-border pt-4">
               <Button
                 disabled={busy || event.status === "pending"}
-                onClick={async () => { try { await resend.mutateAsync(event.id); toast.success("Queued for resend"); onClose(); } catch (e: any) { toast.error(e?.message); } }}
+                onClick={async () => { try { const status = await resend.mutateAsync(event.id); toast.success(status === "sent" ? "Email resent" : "Queued for resend"); onClose(); } catch (e: any) { toast.error(e?.message); } }}
                 >
-                <Send className="h-4 w-4" /> Resend
+                <Send className="h-4 w-4" /> {resend.isPending ? "Sending…" : "Resend"}
               </Button>
               {event.status === "failed" && (
                 <Button variant="outline" disabled={busy}

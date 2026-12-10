@@ -2916,6 +2916,9 @@ export type Database = {
       }
       email_log: {
         Row: {
+          attachments: Json | null
+          body_html: string | null
+          body_text: string | null
           booking_id: string | null
           booking_request_id: string | null
           cc_email: string | null
@@ -2924,8 +2927,10 @@ export type Database = {
           customer_id: string | null
           error_message: string | null
           estimate_id: string | null
+          from_email: string | null
           id: string
           invoice_id: string | null
+          notification_event_id: string | null
           provider_message_id: string | null
           sent_at: string | null
           status: Database["public"]["Enums"]["email_status"]
@@ -2936,6 +2941,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          attachments?: Json | null
+          body_html?: string | null
+          body_text?: string | null
           booking_id?: string | null
           booking_request_id?: string | null
           cc_email?: string | null
@@ -2944,8 +2952,10 @@ export type Database = {
           customer_id?: string | null
           error_message?: string | null
           estimate_id?: string | null
+          from_email?: string | null
           id?: string
           invoice_id?: string | null
+          notification_event_id?: string | null
           provider_message_id?: string | null
           sent_at?: string | null
           status?: Database["public"]["Enums"]["email_status"]
@@ -2955,6 +2965,9 @@ export type Database = {
           to_email: string
         }
         Update: {
+          attachments?: Json | null
+          body_html?: string | null
+          body_text?: string | null
           booking_id?: string | null
           booking_request_id?: string | null
           cc_email?: string | null
@@ -2963,8 +2976,10 @@ export type Database = {
           customer_id?: string | null
           error_message?: string | null
           estimate_id?: string | null
+          from_email?: string | null
           id?: string
           invoice_id?: string | null
+          notification_event_id?: string | null
           provider_message_id?: string | null
           sent_at?: string | null
           status?: Database["public"]["Enums"]["email_status"]

@@ -334,7 +334,8 @@
 - [ ] Signed-in diary/list/PDF walkthrough unavailable: external unmanaged Supabase cannot supply a staff session; Amplify deployment still needed for updated screens.
 
 ## Comms email viewer (10 Dec)
-- [ ] Save actual HTML/sender/attachment metadata for new emails; retain historical text fallback.
-- [ ] Add safe email preview and linked invoice/booking/PDF shortcuts, including Email log.
-- [ ] Target immediate resends with server-side permission checks and accurate delivery feedback.
-- [ ] Fix invoice template aliases; run focused tests and verify available delivery evidence.
+- [x] Save actual HTML/sender/attachment metadata for new notification and invoice emails; retain historical text fallback.
+- [x] Add sandboxed email preview and linked invoice/booking/current-PDF shortcuts, including Email log.
+- [x] Target immediate resends with server-side permission checks, atomic claims and accurate delivery feedback; retain quiet hours and opt-outs.
+- [x] Fix invoice template aliases; eight focused tests passed, preview build OK, functions deployed; unauthenticated resend rejected live with 401. No customer emails resent during checks.
+- [ ] Signed-in Comms preview/download/resend walkthrough: external unmanaged Supabase cannot provide a staff session; older email HTML and attachment bytes were never stored and cannot be recovered.

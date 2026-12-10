@@ -54,16 +54,19 @@ export function useResendNotification(tenantId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (eventId: string) => {
-      const { error } = await supabase
-        .from("notification_events")
-        .update({ status: "pending", error: null, attempts: 0, scheduled_for: null })
-        .eq("id", eventId)
-        .eq("tenant_id", tenantId);
-      if (error) throw error;
+      const { error: dispatchError } = await supabase.functions.invoke("send-notifications", { body: { event_id: eventId } });
+      if (dispatchError) throw new Error("Immediate delivery could not be confirmed. Check Outbox before retrying.");
+      const { data: result, error: readError } = await supabase.from("notification_events").select("status,error,scheduled_for").eq("tenant_id", tenantId).eq("id", eventId).single();
+      if (readError) throw readError;
+      if (result.status === "sent") return "sent" as const;
+      if (result.status === "pending") return "pending" as const;
+      throw new Error(result.error || "Email was not sent. Check the message status.");
     },
-    onSuccess: async () => {
+    onSettled: async () => {
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["notification_events"] }),
+        qc.invalidateQueries({ queryKey: ["email_log"] }),
+        qc.invalidateQueries({ queryKey: ["email_delivery"] }),
         qc.invalidateQueries({ queryKey: ["nav-badges", "comms_failed", tenantId] }),
       ]);
     },
@@ -117,6 +120,21 @@ export function useClearNotificationWarning(tenantId: string) {
 // -------- Auth email log (Supabase auth emails routed via auth-email-hook) --------
 export type EmailLogRow = Database["public"]["Tables"]["email_log"]["Row"];
 
+export function useEmailDelivery(tenantId: string, target: { eventId?: string; logId?: string; recipient?: string | null }) {
+  return useQuery({
+    queryKey: ["email_delivery", tenantId, target],
+    enabled: Boolean(target.eventId || target.logId),
+    queryFn: async () => {
+      let query = supabase.from("email_log").select("*").eq("tenant_id", tenantId);
+      if (target.logId) query = query.eq("id", target.logId);
+      else if (target.eventId) query = query.eq("notification_event_id", target.eventId).eq("status", "sent");
+      if (target.eventId && target.recipient) query = query.eq("to_email", target.recipient);
+      const { data, error } = await query.order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (error) throw error; return data;
+    },
+  });
+}
+
 export function useAuthEmailLog(tenantId: string | null | undefined, opts?: { limit?: number; kind?: "all" | "auth" | "notify" }) {
   const kind = opts?.kind ?? "all";
   return useQuery({
@@ -125,7 +143,7 @@ export function useAuthEmailLog(tenantId: string | null | undefined, opts?: { li
     queryFn: async (): Promise<EmailLogRow[]> => {
       let q = supabase
         .from("email_log")
-        .select("*")
+        .select("id,tenant_id,customer_id,booking_id,booking_request_id,estimate_id,invoice_id,template_code,to_email,cc_email,subject,status,provider_message_id,error_message,sent_at,created_by,created_at")
         .eq("tenant_id", tenantId as string)
         .order("created_at", { ascending: false })
         .limit(opts?.limit ?? 100);

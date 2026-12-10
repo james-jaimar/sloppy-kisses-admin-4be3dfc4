@@ -12,6 +12,7 @@ import { htmlToText, looksLikeHtml } from "../_shared/html-email.ts";
 import { groomingVisits, visitKey, visitSummary, visitWindow, type VisitBooking } from "../_shared/grooming-visits.ts";
 import { VISIT_SELECT } from "../_shared/grooming-visits-read.ts";
 import { hotelNotificationTemplate } from "../_shared/hotel-notifications.ts";
+import { invoiceTemplateAliases } from "../_shared/invoice-template-context.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -72,7 +73,7 @@ function buildInvoiceCtx(invoice: any, brand: any): any {
     ? `${base}/i/${invoice.public_view_token}`
     : "";
   return {
-    ...invoice,
+    ...invoiceTemplateAliases(invoice),
     total: invoice.total != null ? Number(invoice.total).toFixed(2) : "",
     balance_due: invoice.balance_due != null ? Number(invoice.balance_due).toFixed(2) : "",
     public_url,
@@ -84,9 +85,10 @@ async function logEmail(
   tenantId: string,
   to: string,
   subject: string,
-  status: "sent" | "failed",
+  status: "sent" | "failed" | "blocked",
   error: string | null,
   templateCode: string,
+  snapshot?: Record<string, unknown>,
 ) {
   try {
     await sb.from("email_log").insert({
@@ -97,6 +99,7 @@ async function logEmail(
       error_message: error,
       template_code: templateCode,
       sent_at: status === "sent" ? new Date().toISOString() : null,
+      ...snapshot,
     });
   } catch (e) {
     console.error("email_log insert failed:", (e as Error).message);
@@ -109,16 +112,43 @@ Deno.serve(async (req) => {
 
   // Callers may target one booking (e.g. right after a reschedule) for instant delivery.
   let onlyBookingId: string | null = null;
+  let onlyEventId: string | null = null;
+  let callerTenantId: string | null = null;
   let groupIds: string[] = [];
   if (req.method === "POST") {
     try {
       const body = await req.json();
       const id = body?.booking_id;
+      if (typeof body?.event_id === "string" && body.event_id.length > 0) onlyEventId = body.event_id;
       if (typeof id === "string" && id.length > 0) onlyBookingId = id;
       if (Array.isArray(body?.group_booking_ids)) {
         groupIds = body.group_booking_ids.filter((x: unknown) => typeof x === "string");
       }
     } catch { /* no body — drain everything */ }
+  }
+
+  // Browser callers may never drain other tenants' messages with the service client.
+  const authorization = req.headers.get("Authorization") ?? "";
+  const serviceCall = authorization === `Bearer ${SERVICE_KEY}` || req.headers.get("apikey") === SERVICE_KEY;
+  if (onlyEventId && !serviceCall) {
+    const caller = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_ANON_KEY") ?? "", { global: { headers: { Authorization: authorization } } });
+    const { data: auth } = await caller.auth.getUser();
+    const reply = (status: number, error: string) => new Response(JSON.stringify({ error }), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    if (!auth.user) return reply(401, "Not authenticated");
+    if (!onlyEventId && !onlyBookingId) return reply(400, "Choose a message or booking to send");
+    const target = onlyEventId
+      ? await caller.from("notification_events").select("tenant_id").eq("id", onlyEventId).maybeSingle()
+      : await caller.from("bookings").select("tenant_id").eq("id", onlyBookingId).maybeSingle();
+    if (!target.data) return reply(404, "Message or booking not found or access denied");
+    callerTenantId = target.data.tenant_id;
+    const permissions = onlyEventId ? ["comms.send"] : ["comms.send", "bookings.create", "bookings.update"];
+    const checks = await Promise.all(permissions.map(permission_code => caller.rpc("user_has_permission", { target_tenant_id: callerTenantId, permission_code })));
+    if (!checks.some(check => !check.error && check.data === true)) return reply(403, "You do not have permission to send this message");
+    const { data: queued, error: queueError } = await sb.from("notification_events")
+      .update({ status: "pending", error: null, attempts: 0, scheduled_for: null })
+      .eq("tenant_id", callerTenantId).eq("id", onlyEventId).neq("status", "pending").select("id").maybeSingle();
+    if (queueError) return reply(500, queueError.message);
+    if (!queued) return reply(409, "This message is already queued or has changed. Refresh and check its status.");
   }
 
   // Batch booking: fold every "booking created" email into the first one.
@@ -146,6 +176,8 @@ Deno.serve(async (req) => {
 
   let q = sb.from("notification_events").select("*").eq("status", "pending").or(`scheduled_for.is.null,scheduled_for.lte.${new Date().toISOString()}`).limit(20);
   if (onlyBookingId) q = q.eq("booking_id", onlyBookingId);
+  if (onlyEventId) q = q.eq("id", onlyEventId);
+  if (callerTenantId) q = q.eq("tenant_id", callerTenantId);
   const { data: events, error } = await q;
 
   if (error) {
@@ -165,7 +197,7 @@ Deno.serve(async (req) => {
     }
     // A repeat/multi-dog series is still being saved: the booking form sends one
     // combined confirmation when done. Give it 3 minutes before the cron falls back.
-    if (!onlyBookingId && ev.event_type === "booking_created" && ev.booking_id &&
+    if (!onlyEventId && !onlyBookingId && ev.event_type === "booking_created" && ev.booking_id &&
         Date.now() - new Date(ev.created_at).getTime() < 3 * 60_000) {
       const { data: b } = await sb.from("bookings").select("recurring_rule_id, booking_group_id").eq("id", ev.booking_id).maybeSingle();
       if (b && ((b as any).recurring_rule_id || (b as any).booking_group_id)) { skipped++; continue; }
@@ -366,6 +398,13 @@ Deno.serve(async (req) => {
       const html = renderBrandedHtml(brand, tenantName, isHtml ? rendered : body, { isHtml });
 
       if (ev.channel === "email") {
+        if (ev.payload?.grooming_scheduled_release !== true && ev.payload?.pos_paid_receipt !== true) {
+          const { data: claimed, error: claimError } = await sb.from("notification_events")
+            .update({ status: "failed", error: "Email delivery claimed; awaiting result" })
+            .eq("id", ev.id).eq("status", "pending").select("id").maybeSingle();
+          if (claimError) throw claimError;
+          if (!claimed) { skipped++; continue; }
+        }
         const transport = await loadTransport(sb, ev.tenant_id);
         if (!transport) {
           failed++;
@@ -386,6 +425,11 @@ Deno.serve(async (req) => {
           if (!pdf.ok) throw new Error(`Receipt PDF failed (${pdf.status}): ${await pdf.text()}`);
           attachments = [{ filename: `${invoiceRes.data.invoice_number}.pdf`, content: new Uint8Array(await pdf.arrayBuffer()), contentType: "application/pdf", encoding: "binary" }];
         }
+        const snapshot = {
+          body_html: html, body_text: body, from_email: transport.from_name ? `${transport.from_name} <${transport.from_email}>` : transport.from_email,
+          attachments: (attachments ?? []).map(a => ({ filename: a.filename, content_type: a.contentType })),
+          notification_event_id: ev.id, customer_id: ev.customer_id, booking_id: ev.booking_id, invoice_id: ev.invoice_id,
+        };
         const result = await sendMail(transport, recipient, subject, body, html, {
           admin: sb,
           tenantId: ev.tenant_id,
@@ -401,7 +445,7 @@ Deno.serve(async (req) => {
             recipient_email: recipient, template_key: `${tpl.event_code}:${tpl.channel}`,
             provider_message_id: null, attempts: (ev.attempts ?? 0) + 1,
           }).eq("id", ev.id);
-          await logEmail(sb, ev.tenant_id, recipient, subject, "sent", null, `notify.${ev.event_type}`);
+          await logEmail(sb, ev.tenant_id, recipient, subject, "sent", null, `notify.${ev.event_type}`, snapshot);
           // Copy the same message to any second contacts who should receive emails.
           if (ev.customer_id && !staffQuoteAlert) {
             const { data: extras } = await sb
@@ -426,6 +470,7 @@ Deno.serve(async (req) => {
                 copy.ok ? "sent" : (copy as { blocked?: boolean }).blocked ? "blocked" : "failed",
                 copy.ok ? null : (copy as any).error ?? null,
                 `notify.${ev.event_type}`,
+                snapshot,
               );
             }
           }
@@ -443,7 +488,7 @@ Deno.serve(async (req) => {
             status: "failed", error: result.error, subject, body_rendered: body,
             recipient_email: recipient, attempts: (ev.attempts ?? 0) + 1,
           }).eq("id", ev.id);
-          await logEmail(sb, ev.tenant_id, recipient, subject, "failed", result.error, `notify.${ev.event_type}`);
+          await logEmail(sb, ev.tenant_id, recipient, subject, "failed", result.error, `notify.${ev.event_type}`, snapshot);
         }
       } else {
         // whatsapp/sms — provider not wired yet

@@ -8,6 +8,7 @@ import { hotelPaymentRequest } from "../_shared/hotel-payment-request.ts";
 import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
 import { guardSend } from "../_shared/send-guard.ts";
 import { loadTenantBrand, renderBrandedHtml } from "../_shared/comms-transport.ts";
+import { invoiceTemplateAliases } from "../_shared/invoice-template-context.ts";
 
 
 const cors = {
@@ -110,7 +111,7 @@ Deno.serve(async (req) => {
   const ctx = {
     tenant, customer,
     invoice: {
-      ...inv,
+      ...invoiceTemplateAliases(inv),
       total: Number(inv.total).toFixed(2),
       balance_due: Number(inv.balance_due).toFixed(2),
       public_url: publicUrl,
@@ -237,6 +238,9 @@ Deno.serve(async (req) => {
     provider_message_id: providerId,
     error_message: error,
     sent_at: ok ? new Date().toISOString() : null,
+    body_html: html, body_text: text,
+    from_email: smtp.from_name ? `${smtp.from_name} <${smtp.from_email}>` : smtp.from_email,
+    attachments: [{ filename: `${inv.invoice_number}.pdf`, content_type: "application/pdf" }],
   } as any);
 
   if (!ok) return j(502, { ok: false, error });
@@ -304,6 +308,9 @@ Deno.serve(async (req) => {
         status: ccOk ? "sent" : "failed",
         error_message: ccErr,
         sent_at: ccOk ? new Date().toISOString() : null,
+        body_html: html, body_text: text,
+        from_email: smtp.from_name ? `${smtp.from_name} <${smtp.from_email}>` : smtp.from_email,
+        attachments: [{ filename: `${inv.invoice_number}.pdf`, content_type: "application/pdf" }],
       } as any);
     }
   }

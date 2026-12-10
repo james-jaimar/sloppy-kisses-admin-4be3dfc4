@@ -3,7 +3,8 @@ import { format } from "date-fns";
 import { Mail, MessageSquare, Send, AlertCircle, Inbox, CheckCircle2, ShieldCheck } from "lucide-react";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { useCurrentTenant, useCurrentUser } from "@/lib/tenant/TenantContext";
-import { useNotificationEvents, useAuthEmailLog, type NotificationEvent } from "./queries";
+import { useNotificationEvents, useAuthEmailLog, type NotificationEvent, type EmailLogRow } from "./queries";
+import { EmailLogDrawer } from "./EmailLogDrawer";
 import { CommsEventDrawer } from "./CommsEventDrawer";
 import { Button } from "@/components/ui/button";
 
@@ -29,6 +30,7 @@ export default function CommsInboxPage() {
   const [channel, setChannel] = useState<string>("");
   const [logKind, setLogKind] = useState<"all" | "auth" | "notify">("all");
   const [selected, setSelected] = useState<NotificationEvent | null>(null);
+  const [selectedEmail, setSelectedEmail] = useState<EmailLogRow | null>(null);
 
   const eventsQ = useNotificationEvents(tenantId, {
     status: tab === "auth" ? "all" : tab,
@@ -163,7 +165,7 @@ export default function CommsInboxPage() {
                   </thead>
                   <tbody>
                     {authQ.data.map((r) => (
-                      <tr key={r.id} className="border-t border-border">
+                      <tr key={r.id} onClick={() => setSelectedEmail(r)} className="cursor-pointer border-t border-border hover:bg-muted/40">
                         <td className="whitespace-nowrap px-4 py-2 text-xs text-muted-foreground">
                           {format(new Date(r.created_at), "d MMM HH:mm")}
                         </td>
@@ -185,6 +187,7 @@ export default function CommsInboxPage() {
       {selected && tenantId && (
         <CommsEventDrawer tenantId={tenantId} event={selected} onClose={() => setSelected(null)} />
       )}
+      {selectedEmail && tenantId && <EmailLogDrawer tenantId={tenantId} email={selectedEmail} onClose={() => setSelectedEmail(null)} />}
     </>
   );
 }
