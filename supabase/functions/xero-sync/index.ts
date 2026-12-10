@@ -8,6 +8,7 @@ import { PAYMENT_SYNC_DISABLED, withPaymentSync } from "./paymentSyncPolicy.ts";
 import { isImportedXeroHotelInvoice } from "../_shared/legacyHotelImport.ts";
 import { creditAmountType } from "./creditAmountType.ts";
 import { quotePushSteps } from "./quotePushSteps.ts";
+import { xeroInvoiceReference } from "./xeroInvoiceReference.ts";
 
 const cors = {
   ...corsHeaders,
@@ -279,15 +280,7 @@ async function pushInvoice(s: Settings, invoiceId: string, actor: string | null)
       inv.invoice_number = num as string;
     }
   }
-  const { data: cust } = await admin.from("customers").select("customer_number").eq("id", inv.customer_id).maybeSingle();
-  const services = Object.values(serviceByBooking);
-  const label = services.includes("grooming_mobile") ? "Mobile"
-    : services.includes("grooming_inhouse") ? "Groom"
-    : services.some((x) => x.startsWith("hotel")) ? "Hotel"
-    : services.some((x) => x.startsWith("daycare")) ? "Daycare"
-    : services.includes("pickup_dropoff") ? "Transport" : "Sales";
-  const reference = [String(inv.invoice_number).replace(/\D/g, "") || inv.invoice_number, label, cust?.customer_number]
-    .filter(Boolean).join("-");
+  const reference = xeroInvoiceReference(inv.invoice_number);
 
   const payload: Record<string, unknown> = {
     Type: "ACCREC",
