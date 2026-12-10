@@ -1,8 +1,9 @@
 ## New Booking hotel quote additions (10 Dec 2026)
-- [ ] Show configured collection/drop-off prices in the stay preview.
-- [ ] Add catalog shop items with quantities to new-booking quotes.
-- [ ] Edit shop items on unaccepted hotel quotes from booking review.
-- [ ] Verify pricing, persistence, access safeguards and preview.
+- [x] Show configured collection/drop-off prices in the stay preview.
+- [x] Add catalog shop items with quantities to new-booking quotes.
+- [x] Edit shop items on unaccepted hotel quotes from booking review.
+- [x] Seven pricing tests and rollback-only saving/access/protection checks passed; build OK.
+- [ ] Signed-in staff screen walkthrough: unavailable for this external sign-in setup.
 
 # Roadmap — Charlotte's grooming snags (25 Oct 2026)
 
