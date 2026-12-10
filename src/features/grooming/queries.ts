@@ -39,7 +39,7 @@ export interface GroomingBoardCard {
   /** Set when this groom belongs to a hotel stay. */
   parent_booking_id: string | null;
   shift_note: string | null;
-  customer: { id: string; full_name: string | null; mobile: string | null } | null;
+  customer: { id: string; customer_number: string | null; full_name: string | null; mobile: string | null } | null;
   pets: { id: string; name: string | null; species: string | null; breed: string | null }[];
   details: {
     package_id: string | null;
@@ -75,7 +75,7 @@ export function useGroomingBoardBookings(params: { tenantId: string | null | und
         .select(`
           id, booking_number, status, service_type, start_at, end_at, resource_id, booking_group_id, parent_booking_id, shift_note,
           resource:resources(id, name, colour),
-          customer:customers(id, full_name, mobile),
+          customer:customers(id, customer_number, full_name, mobile),
           booking_pets(pet:pets(id, name, species, breed)),
           details:grooming_booking_details(package_id, duration_minutes, actual_start_at, actual_end_at)
         `)

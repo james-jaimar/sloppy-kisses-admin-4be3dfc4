@@ -52,6 +52,7 @@ export function GroomingIntakeList({ day }: { day: Date }) {
           return {
             number: r.number, timeIn: src, timeSub: src !== t ? t : null,
             owner: c.customer?.full_name ?? null,
+            ownerNumber: c.customer?.customer_number ?? null,
             ownerSub: [c.customer?.mobile, r.ownerSize > 1 ? `${r.ownerSize} pets` : null].filter(Boolean).join(" · ") || null,
             pet: pet?.name ?? "Pet", breed: pet?.breed || pet?.species || "—",
             pkg: pkg ?? "Individual treatments", station: c.resource?.name ?? "Unassigned",
@@ -104,7 +105,11 @@ export function GroomingIntakeList({ day }: { day: Date }) {
                     <td className="px-3 py-2 font-bold">{c.parent_booking_id ? <HotelGuestChip parentBookingId={c.parent_booking_id} status={c.status} /> : source}{source !== fmtTime(c.start_at) && <span className="ml-1 text-xs font-normal text-muted-foreground">{fmtTime(c.start_at)}</span>}</td>
                     <td className="px-3 py-2">
                       {r.firstOfOwner ? (
-                        <><div className="font-bold">{c.customer?.full_name ?? "—"}</div><div className="text-xs text-muted-foreground">{c.customer?.mobile ?? ""}{r.ownerSize > 1 ? ` · ${r.ownerSize} pets` : ""}</div></>
+                        <>
+                          <div className="font-bold">{c.customer?.full_name ?? "—"}</div>
+                          {c.customer?.customer_number && <div className="font-mono text-xs font-semibold text-foreground/80">{c.customer.customer_number}</div>}
+                          <div className="text-xs text-muted-foreground">{[c.customer?.mobile, r.ownerSize > 1 ? `${r.ownerSize} pets` : null].filter(Boolean).join(" · ")}</div>
+                        </>
                       ) : <span className="text-xs text-muted-foreground">〃</span>}
                     </td>
                     <td className="px-3 py-2">

@@ -2,8 +2,13 @@ import type { PaymentFlag } from "@/features/shared/payments/paymentFlags";
 
 export interface IntakePdfRow {
   number: number | undefined; timeIn: string; timeSub: string | null;
-  owner: string | null; ownerSub: string | null; pet: string; breed: string;
+  owner: string | null; ownerNumber?: string | null; ownerSub: string | null; pet: string; breed: string;
   pkg: string; station: string; band: number; firstOfOwner: boolean; payment: PaymentFlag | undefined;
+}
+
+export function formatIntakeOwnerCell(row: Pick<IntakePdfRow, "firstOfOwner" | "owner" | "ownerNumber" | "ownerSub">): string {
+  if (!row.firstOfOwner) return '  "';
+  return [row.owner ?? "—", row.ownerNumber?.trim() || null, row.ownerSub].filter(Boolean).join("\n");
 }
 
 // Soft owner bands echoing the parlour highlighters (yellow, green, pink, blue).
@@ -38,7 +43,7 @@ export async function downloadIntakePdf(opts: { day: Date; rows: IntakePdfRow[];
   const body = opts.rows.map((r) => [
     r.number == null ? "—" : String(r.number),
     r.timeSub ? `${r.timeIn}\n${r.timeSub}` : r.timeIn,
-    r.firstOfOwner ? (r.ownerSub ? `${r.owner ?? "—"}\n${r.ownerSub}` : r.owner ?? "—") : '  "',
+    formatIntakeOwnerCell(r),
     `${r.pet}\n${r.breed}`, r.pkg, r.station, payText(r.payment),
   ]);
   autoTable(doc, {
