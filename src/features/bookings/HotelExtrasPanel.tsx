@@ -14,6 +14,8 @@ import { accommodationForPet, rescaleHotelExtras } from "@/features/hotelCattery
 import { useHotelWorkflowSettings } from "@/features/hotelCattery/queries";
 import { stayDiscountTotals, type StayDiscount } from "@/features/hotelCattery/stayDiscount";
 import { StayDiscountFields } from "@/features/hotelCattery/StayDiscountFields";
+import { HotelShopItems } from "@/features/hotelCattery/HotelShopItems";
+import { hotelShopTotal, type HotelShopItem } from "@/features/hotelCattery/quoteAdditions";
 
 export interface SurchargeSelection {
   quantity_basis?: "catalog" | "total";
@@ -66,6 +68,9 @@ export function HotelExtrasPanel({
   separateRooms = false,
   onSeparateRoomsChange,
   stayPlay,
+  transportRows = [],
+  shopItems = [],
+  onShopItemsChange,
 }: {
   tenantId: string;
   bookingId: string | null;
@@ -92,6 +97,9 @@ export function HotelExtrasPanel({
   onSeparateRoomsChange?: (v: boolean) => void;
   /** When set, the Stay & Play check-out button controls the late checkout charge. */
   stayPlay?: boolean;
+  transportRows?: { label: string; total: number }[];
+  shopItems?: HotelShopItem[];
+  onShopItemsChange?: (items: HotelShopItem[]) => void;
 }) {
   const ratesQ = useHotelRateCards(tenantId, { activeOnly: true });
   const surchargesQ = useHotelSurcharges(tenantId, { activeOnly: true });
@@ -216,10 +224,10 @@ export function HotelExtrasPanel({
     const lsPct = lsMin && nights >= lsMin ? Number(wfQ.data?.long_stay_discount_pct ?? 0) : 0;
     const discounts = stayDiscountTotals(stayTotal, { mode: discountMode, percentage: discountPct, amount: discountAmount }, lsPct);
     const discountTotal = discounts.total;
-    const grand = stayTotal + surchargeTotal - discountTotal;
+    const grand = stayTotal + surchargeTotal - discountTotal + transportRows.reduce((sum, row) => sum + row.total, 0) + hotelShopTotal(shopItems);
     return { nights, stayRows, stayTotal, surchargeRows, surchargeTotal, grand, peak, lsPct, lsMin, discounts, discountTotal };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeRate, nights, peak, petCount, pets, petAccommodations, accommodationType, selection, surchargesQ.data, wfQ.data, discountPct, discountMode, discountAmount, separateRooms]);
+  }, [activeRate, nights, peak, petCount, pets, petAccommodations, accommodationType, selection, surchargesQ.data, wfQ.data, discountPct, discountMode, discountAmount, separateRooms, transportRows, shopItems]);
 
   const defaultQty = Math.max(1, pets.length || petCount || 1);
 
@@ -422,6 +430,8 @@ export function HotelExtrasPanel({
         </div>
       )}
 
+      {onShopItemsChange && <div className="mt-4"><HotelShopItems tenantId={tenantId} items={shopItems} onChange={onShopItemsChange} /></div>}
+
       {preview && (
         <div className="mt-4 rounded-lg border border-border bg-sk-surface-muted p-3 text-sm">
           <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Price preview</div>
@@ -432,6 +442,8 @@ export function HotelExtrasPanel({
             {preview.surchargeRows.map((r, i) => (
               <Row key={i} label={`${r.name}${r.per_night ? ` · ${preview.nights} night` : ""}`} value={fmtZar(r.total)} />
             ))}
+            {transportRows.map(row => <Row key={row.label} label={row.label} value={fmtZar(row.total)} />)}
+            {shopItems.map(item => <Row key={item.product_id} label={`${item.description} · ${item.quantity}`} value={fmtZar(Math.round(item.quantity * item.unit_price * 100) / 100)} />)}
             {preview.discounts.automatic > 0 && <Row label={`Long-stay discount · ${preview.lsPct}%`} value={`−${fmtZar(preview.discounts.automatic)}`} />}
             {preview.discounts.manual > 0 && <Row label={`Stay discount${discountMode === "percentage" ? ` · ${Number(discountPct.toFixed(6))}%` : ""}${discountReason ? ` — ${discountReason}` : ""}`} value={`−${fmtZar(preview.discounts.manual)}`} />}
             <div className="mt-2 flex items-center justify-between border-t border-border pt-2 text-sm font-semibold">

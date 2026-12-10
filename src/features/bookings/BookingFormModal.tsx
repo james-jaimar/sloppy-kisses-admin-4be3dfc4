@@ -48,6 +48,7 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 import { accommodationForPet, accommodationForStay } from "@/features/hotelCattery/stayPetRules";
 import { useHotelRateCards } from "@/features/settings/hotelRateCardQueries";
 import { HotelExtrasPanel, type SurchargeSelection } from "./HotelExtrasPanel";
+import { hotelShopPayload, hotelTransportPreview, type HotelShopItem } from "@/features/hotelCattery/quoteAdditions";
 import { usePublicHolidays, movementBlockReason, MOVEMENT_RULES_NOTE } from "@/features/hotelForm/dayRules";
 import { type CapacityIssue } from "@/features/hotelCattery/HotelCapacityNotice";
 import { HotelPetRooms } from "@/features/hotelCattery/HotelPetRooms";
@@ -309,6 +310,7 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
   );
   const [recurrence, setRecurrence] = useState<RecurrenceValue>(DEFAULT_RECURRENCE);
   const [hotelSurcharges, setHotelSurcharges] = useState<SurchargeSelection[]>([]);
+  const [hotelShopItems, setHotelShopItems] = useState<HotelShopItem[]>([]);
   const holidaysQ = usePublicHolidays(tenantId);
   const [capacityIssue, setCapacityIssue] = useState<CapacityIssue | null>(null);
   const [serviceAddressId, setServiceAddressId] = useState<string | null>(
@@ -403,6 +405,7 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
   const hotelAddress = (hotelAddressesQ.data ?? []).find((a) => a.id === serviceAddressId) ?? null;
   const hotelAddressVerified = Boolean(hotelAddress?.google_place_id);
   const hotelVanSettingsQ = useTransportWorkflowSettings(hotelNeedsVan ? tenantId : null);
+  const hotelTransportRows = hotelTransportPreview(Boolean(accom.pickup_required), Boolean(accom.dropoff_required), Number(hotelVanSettingsQ.data?.default_fee_zar ?? 0), (hotelVanSettingsQ.data?.suburb_fees ?? {}) as Record<string, number>, hotelAddressesQ.data?.find(address => address.is_primary)?.suburb);
   const hotelPickupLoadQ = useTransportDayLoad({
     tenantId,
     date: kind === "hotel" && accom.pickup_required && startAt ? startAt.slice(0, 10) : null,
@@ -1042,7 +1045,7 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
             if (kind === "hotel") await persistSurcharges(b.id);
             if (kind === "hotel") await persistAccommodation(b.id);
             if (kind === "hotel") {
-              const { error } = await supabase.rpc("hotel_review_action", { p_booking_id: b.id, p_action: "estimate", p_data: {} });
+              const { error } = await supabase.rpc("hotel_review_action", { p_booking_id: b.id, p_action: "estimate", p_data: { shop_items: hotelShopPayload(hotelShopItems) } });
               if (error) toast.warning(`Enquiry saved; quote needs preparing on the booking: ${error.message}`);
             }
           }
@@ -1086,7 +1089,7 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
           }
         }
         if (kind === "hotel") {
-          const { error } = await supabase.rpc("hotel_review_action", { p_booking_id: res.id, p_action: "estimate", p_data: {} });
+          const { error } = await supabase.rpc("hotel_review_action", { p_booking_id: res.id, p_action: "estimate", p_data: { shop_items: hotelShopPayload(hotelShopItems) } });
           if (error) toast.warning(`Enquiry ${res.booking_number} saved; quote needs preparing on the booking: ${error.message}`, { duration: 10000 });
           else toast.success(`Enquiry ${res.booking_number} saved — quote ready`, {
             duration: 10000,
@@ -1955,6 +1958,9 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
             separateRooms={Boolean(hotel.separate_rooms)}
             onSeparateRoomsChange={(v) => setHotel((p) => ({ ...p, separate_rooms: v }))}
             stayPlay={isStayPlayWindow(accom.check_out_window || hotel.check_out_window)}
+            transportRows={hotelTransportRows}
+            shopItems={hotelShopItems}
+            onShopItemsChange={isEdit ? undefined : setHotelShopItems}
           />
         )}
         {kind === "transport" && (

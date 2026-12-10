@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Mail, Copy, CheckCircle2, FileDown, Eye } from "lucide-react";
+import { Mail, Copy, CheckCircle2, FileDown, Eye, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -10,6 +10,7 @@ import { useHotelReviewAction } from "./reviewQueries";
 import { publicHotelQuoteLink } from "./quoteFlow";
 import { downloadQuotePdf, useSendQuote } from "@/features/quotes/queries";
 import { HotelQuoteViewModal } from "./HotelQuoteViewModal";
+import { HotelQuoteShopEditor } from "./HotelQuoteShopEditor";
 
 export function HotelQuoteActions({ bookingId, estimateId, tenantId }: { bookingId: string; estimateId?: string; tenantId: string }) {
   const { currentTenant, hasPermission } = useCurrentUser();
@@ -19,8 +20,9 @@ export function HotelQuoteActions({ bookingId, estimateId, tenantId }: { booking
   const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
   const [viewing, setViewing] = useState(false);
+  const [editingShop, setEditingShop] = useState(false);
   const quote = useQuery({ queryKey: ["hotel_quote_actions", tenantId, estimateId], enabled: Boolean(estimateId), queryFn: async () => {
-    const { data, error } = await supabase.from("estimates").select("id, estimate_number, total, status, public_token, sent_at, updated_at, expiry_date, customer:customers(email)").eq("tenant_id", tenantId).eq("id", estimateId ?? "").single();
+    const { data, error } = await supabase.from("estimates").select("id, estimate_number, total, status, accepted_at, converted_invoice_id, created_via, public_token, sent_at, updated_at, expiry_date, customer:customers(email)").eq("tenant_id", tenantId).eq("id", estimateId ?? "").single();
     if (error) throw error;
     return data;
   }});
@@ -63,6 +65,9 @@ export function HotelQuoteActions({ bookingId, estimateId, tenantId }: { booking
     {quote.error && <div className="text-sm text-destructive">Could not load quote. <Button variant="outline" size="sm" onClick={() => quote.refetch()}>Retry</Button></div>}
     {q && <div className="flex flex-wrap gap-2"><Button size="lg" disabled={pending || !hasPermission("invoices.send") || !q.customer?.email} title={q.customer?.email ? undefined : "Add the customer's email address first"} onClick={() => perform("email")}><Mail className="mr-2 h-4 w-4" />{q.sent_at ? "Resend quote to customer" : "Email quote to customer"}</Button><Button variant="outline" disabled={pending} onClick={() => perform("copy")}><Copy className="mr-2 h-4 w-4" />Copy link for WhatsApp</Button><Button variant="outline" disabled={pending || !hasPermission("bookings.edit")} onClick={() => perform("accept")}><CheckCircle2 className="mr-2 h-4 w-4" />Mark accepted on phone</Button><Button variant="outline" disabled={pending} onClick={() => setViewing(true)}><Eye className="mr-2 h-4 w-4" />View quote</Button><Button variant="outline" disabled={pending} onClick={() => perform("download")}><FileDown className="mr-2 h-4 w-4" />Download quote</Button></div>}
     {viewing && q && <HotelQuoteViewModal estimateId={q.id} bookingId={bookingId} tenantId={tenantId} onClose={() => setViewing(false)} />}
+    {q && ["draft", "sent"].includes(q.status) && !q.accepted_at && !q.converted_invoice_id && q.created_via !== "hotel_sheet_import" && hasPermission("bookings.edit") && (
+      editingShop ? <HotelQuoteShopEditor key={q.id} tenantId={tenantId} bookingId={bookingId} estimateId={q.id} onClose={() => setEditingShop(false)} /> : <Button type="button" variant="outline" disabled={pending} onClick={() => setEditingShop(true)}><ShoppingBag className="mr-2 h-4 w-4" />Add / edit shop items</Button>
+    )}
     <p className="text-sm text-muted-foreground">Customer acceptance comes first. Vet details, emergency contacts, care instructions and vaccination checks follow; the invoice is issued after staff confirmation.</p>
   </section>;
 }
