@@ -1,3 +1,4 @@
 - Line accounts: lines with no booking or product inherit the invoice's single service account code, so unlinked extras don't fall back to default Sales.
 - Quote pushes use quotePushSteps: omit draft Status and never regress terminal quotes, because Xero rejects those transitions.
 - Invoice reference is the invoice number alone via xeroInvoiceReference — no service label, no customer account number. Why: Xero auto bank reconciliation is off and staff mark invoices paid in Sloppy Kisses.
+- Invoice lines use xeroInvoiceLineAmounts to export saved discounted net totals plus VAT according to LineAmountTypes, with explicit LineAmount/TaxAmount and no DiscountRate. Why: preserve exact totals without discount or unit-price rounding drift.
