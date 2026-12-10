@@ -332,3 +332,9 @@
 - [x] Persist one number per family per local day, shared across diary, intake and printed sheets; append new families without reusing old numbers.
 - [x] Eight focused tests and database rollback checks passed for shared family numbers, moves, new families, cancellation, separate dates and unauthenticated access; no test records retained.
 - [ ] Signed-in diary/list/PDF walkthrough unavailable: external unmanaged Supabase cannot supply a staff session; Amplify deployment still needed for updated screens.
+
+## Comms email viewer (10 Dec)
+- [ ] Save actual HTML/sender/attachment metadata for new emails; retain historical text fallback.
+- [ ] Add safe email preview and linked invoice/booking/PDF shortcuts, including Email log.
+- [ ] Target immediate resends with server-side permission checks and accurate delivery feedback.
+- [ ] Fix invoice template aliases; run focused tests and verify available delivery evidence.
