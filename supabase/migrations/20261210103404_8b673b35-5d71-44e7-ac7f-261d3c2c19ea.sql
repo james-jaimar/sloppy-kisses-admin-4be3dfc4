@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS idx_customers_picker_search_trgm ON public.customers USING gin (full_name public.gin_trgm_ops, first_name public.gin_trgm_ops, last_name public.gin_trgm_ops, email public.gin_trgm_ops, mobile public.gin_trgm_ops, customer_number public.gin_trgm_ops); ANALYZE public.customers;

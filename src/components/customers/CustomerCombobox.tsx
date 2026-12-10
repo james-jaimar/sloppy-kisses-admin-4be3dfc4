@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, Loader2, Search, UserPlus, X } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
-import { useCustomers, type CustomerListRow } from "@/features/customers/queries";
+import { useCustomerPickerSearch } from "@/features/customers/customerPickerSearch";
 import { CustomerFormModal } from "@/features/customers/CustomerFormModal";
 import { useCurrentUser } from "@/lib/tenant/TenantContext";
 
@@ -25,8 +25,6 @@ export interface CustomerOption {
   mobile: string | null;
 }
 
-const PAGE_SIZE = 25;
-
 function useSelectedCustomer(
   tenantId: string | null | undefined,
   customerId: string | null,
@@ -41,6 +39,7 @@ function useSelectedCustomer(
         .from("customers")
         .select("id, full_name, customer_number, email, mobile")
         .eq("id", customerId as string)
+        .eq("tenant_id", tenantId as string)
         .maybeSingle();
       if (error) throw error;
       return (data as CustomerOption) ?? null;
@@ -48,12 +47,12 @@ function useSelectedCustomer(
   });
 }
 
-export function customerLabel(c: CustomerOption | CustomerListRow | null | undefined) {
+export function customerLabel(c: CustomerOption | null | undefined) {
   if (!c) return "";
   return c.full_name ?? "Unnamed";
 }
 
-export function customerSubLabel(c: CustomerOption | CustomerListRow | null | undefined) {
+export function customerSubLabel(c: CustomerOption | null | undefined) {
   if (!c) return "";
   return [c.customer_number, c.email ?? c.mobile].filter(Boolean).join(" · ") || "—";
 }
@@ -109,9 +108,8 @@ export function CustomerCombobox({
     return () => document.removeEventListener("mousedown", onDoc);
   }, [open, inline]);
 
-  const listQ = useCustomers({ tenantId, search: debounced, pageSize: PAGE_SIZE });
+  const listQ = useCustomerPickerSearch(tenantId, debounced, !disabled && !value && (inline || open));
   const rows = listQ.data?.rows ?? [];
-  const total = listQ.data?.total ?? rows.length;
 
   const fallback = useMemo(() => {
     if (!value) return null;
@@ -123,7 +121,7 @@ export function CustomerCombobox({
   const selectedQ = useSelectedCustomer(tenantId, value, fallback);
   const selected = fallback ?? selectedQ.data ?? null;
 
-  const pick = (c: CustomerListRow) => {
+  const pick = (c: CustomerOption) => {
     onChange(c.id, {
       id: c.id,
       full_name: c.full_name,
@@ -148,7 +146,7 @@ export function CustomerCombobox({
         />
       </div>
       <ul className="max-h-60 overflow-y-auto">
-        {listQ.isLoading && (
+        {listQ.isFetching && (
           <li className="flex items-center gap-2 px-3 py-3 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Searching…
           </li>
@@ -176,9 +174,9 @@ export function CustomerCombobox({
             </button>
           </li>
         ))}
-        {!listQ.isLoading && total > rows.length && (
+        {!listQ.isLoading && listQ.data?.hasMore && (
           <li className="px-3 py-2 text-xs text-muted-foreground">
-            Showing {rows.length} of {total} — keep typing to narrow it down.
+            Showing the first {rows.length} matches — keep typing to narrow it down.
           </li>
         )}
       </ul>

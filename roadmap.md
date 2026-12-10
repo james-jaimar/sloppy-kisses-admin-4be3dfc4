@@ -1,5 +1,11 @@
 # Roadmap — Charlotte's grooming snags (25 Oct 2026)
 
+## Customer picker search — 10 Dec 2026
+- [x] Add partial-match indexes across all six existing customer search fields, preserving access rules.
+- [x] Replace booking picker directory reads with a cached, cancellable lightweight read; no pet counts or exact totals, no closed-picker requests.
+- [x] Four focused tests passed; live plan uses the new index (101 shared buffers versus 359 before); repeat query 0.612 ms, initial post-index query 35 ms versus 27.589 ms baseline. No end-user latency claim; preview build OK.
+- [ ] Staff booking search walkthrough: external Supabase cannot provide a staff session; Amplify deployment required for the updated picker.
+
 ## Forward invoice and comms catch-up — 9 Dec 2026
 - [x] Correct forward mobile invoice deadlines, issue Zane's draft and queue nine unsent invoice emails.
 - [x] Queue eight unsent hotel invoices and four pre-arrival balance requests; 5 payment-rule tests passed.

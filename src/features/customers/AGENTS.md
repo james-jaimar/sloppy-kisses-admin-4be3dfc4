@@ -1,0 +1,1 @@
+Customer booking pickers use customerPickerSearch rather than the directory query: fetch only customer identity/contact fields, one extra row for hasMore, and no pet/count aggregates to keep searches lightweight. Preserve the six-field AND-of-token matching and tenant scope.
