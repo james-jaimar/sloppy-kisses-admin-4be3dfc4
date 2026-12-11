@@ -358,4 +358,6 @@
 
 ## Bank statement reconciliation (11 Dec 2026)
 - [x] Bank recon tab: upload FNB PDFs, rule-based matching, manual queue, record matched payments
+- [x] Fix PDF worker loading for SPA hosting: bundle the installed worker in a JavaScript blob; real October/November production-bundle uploads and repeat upload passed, with no worker/CDN requests or PDF runtime errors. Thirteen focused tests passed. No payments recorded during checks.
+- [ ] Signed-in Bank recon upload walkthrough: external unmanaged authentication cannot supply a session; production reader tested separately. Updated frontend awaits the team's Amplify deployment.
 - [ ] Owner to upload October and November statements and review the manual queue
