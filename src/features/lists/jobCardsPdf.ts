@@ -141,6 +141,13 @@ function text(doc: JsPDF, value: string, x: number, y: number, width: number) {
   doc.text(ellipsize(doc, value, Math.max(1, width)), x, y);
 }
 
+function fittedText(doc: JsPDF, value: string, x: number, y: number, width: number, fontSize: number) {
+  doc.setFontSize(fontSize);
+  const measuredWidth = doc.getTextWidth(value);
+  if (measuredWidth > width) doc.setFontSize(fontSize * width / measuredWidth);
+  doc.text(value, x, y);
+}
+
 function cell(doc: JsPDF, x: number, y: number, w: number, h: number, label: string) {
   doc.setDrawColor(35).setLineWidth(0.22).rect(x, y, w, h);
   doc.setFont("helvetica", "bold").setFontSize(5.2).setTextColor(35);
@@ -163,7 +170,8 @@ function drawHeader(doc: JsPDF, card: GroomingJobCard | null, x: number, y: numb
   cell(doc, x, y, ownerW, 10, "OWNER'S NAME / SK NUMBER");
   cell(doc, x + ownerW, y, w - ownerW, 10, "DATE");
   doc.setFont("helvetica", "bold").setFontSize(7.3).setTextColor(15);
-  text(doc, card ? `${card.job.customer_name}${card.job.customer_number ? `  ${card.job.customer_number}` : ""}` : "", x + 1.2, y + 7.6, ownerW - 2.4);
+  fittedText(doc, card ? `${card.job.customer_name}${card.job.customer_number ? `  ${card.job.customer_number}` : ""}` : "", x + 1.2, y + 7.6, ownerW - 2.4, 10);
+  doc.setFontSize(7.3);
   text(doc, card?.dateLabel ?? "", x + ownerW + 1.2, y + 7.6, w - ownerW - 2.4);
 
   const petW = 84;
@@ -183,15 +191,30 @@ function drawHeader(doc: JsPDF, card: GroomingJobCard | null, x: number, y: numb
   cell(doc, x, y + 24, dropW, 13, "DROP-OFF TIME");
   cell(doc, x + dropW, y + 24, callW, 13, "TOLD OFFICE TO CALL");
   cell(doc, x + dropW + callW, y + 24, w - dropW - callW, 13, "DIARY / STATION");
-  doc.setFontSize(8);
-  text(doc, card ? formatTime(card.job.start_at) : "", x + 1.2, y + 31.5, dropW - 2.4);
-  doc.setFontSize(6.5);
+  if (card) {
+    doc.setFillColor(0, 0, 0).rect(x + 3, y + 28.6, dropW - 6, 7, "F");
+    doc.setFont("helvetica", "bold").setFontSize(10.5).setTextColor(255);
+    doc.text(formatTime(card.job.start_at), x + dropW / 2, y + 33.4, { align: "center" });
+  }
+  doc.setFont("helvetica", "bold").setFontSize(6.5).setTextColor(15);
   const call = card?.preferences?.told_office_to_call || String(card?.preferences?.selections?.told_office_to_call ?? "");
   text(doc, call, x + dropW + 1.2, y + 31.5, callW - 2.4);
-  doc.setFontSize(7);
-  text(doc, card ? `${card.waitingNumber == null ? "#—" : `#${card.waitingNumber}`}  ${card.job.groomer}` : "", x + dropW + callW + 1.2, y + 31.5, w - dropW - callW - 2.4);
+  const stationX = x + dropW + callW;
+  const stationW = w - dropW - callW;
+  const numberW = 12;
+  const numberX = x + w - numberW - 1.2;
+  fittedText(doc, card?.job.groomer ?? "", stationX + 1.2, y + 31.8, stationW - numberW - 4, 9.5);
   doc.setFont("helvetica", "normal").setFontSize(5.4);
-  text(doc, card?.job.duration_minutes ? `${card.job.duration_minutes} min` : "", x + dropW + callW + 1.2, y + 35, w - dropW - callW - 2.4);
+  text(doc, card?.job.duration_minutes ? `${card.job.duration_minutes} min` : "", stationX + 1.2, y + 35, stationW - numberW - 4);
+  if (card) {
+    doc.setFillColor(0, 0, 0).rect(numberX, y + 27.5, numberW, 8.5, "F");
+    doc.setFont("helvetica", "bold").setFontSize(16).setTextColor(255);
+    const number = card.waitingNumber == null ? "—" : String(card.waitingNumber);
+    const numberWidth = doc.getTextWidth(number);
+    if (numberWidth > numberW - 2) doc.setFontSize(16 * (numberW - 2) / numberWidth);
+    doc.text(number, numberX + numberW / 2, y + 33.6, { align: "center" });
+    doc.setTextColor(15);
+  }
 }
 
 function section(doc: JsPDF, x: number, y: number, w: number, h: number, title: string) {
