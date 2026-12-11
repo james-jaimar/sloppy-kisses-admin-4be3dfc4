@@ -9,6 +9,7 @@ import { RecurringInvoiceReminders } from "./recurring/RecurringInvoiceReminders
 import { NewInvoiceDrawer } from "./NewInvoiceDrawer";
 import { BankReconTab } from "./bankRecon/BankReconTab";
 import { format, parseISO } from "date-fns";
+import { INVOICE_RANGES, invoiceRangeBounds, type InvoiceRange } from "./invoiceRange";
 import { Can, useCan } from "@/components/auth/Can";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { toast } from "sonner";
@@ -70,6 +71,9 @@ export default function InvoicesListPage() {
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
   const period = params.get("period") ?? "";
+  // Default to this month so the list stays light; custom from/to dates override the preset.
+  const range = (params.get("range") as InvoiceRange) || "this_month";
+  const rangeBounds = from || to ? null : invoiceRangeBounds(range);
   const groupBy = (params.get("group") as GroupBy) || "flat";
   const sortKey = (params.get("sort") as SortKey) || "issue_date";
   const sortDir = (params.get("dir") as SortDir) || "desc";
@@ -103,7 +107,7 @@ export default function InvoicesListPage() {
     else setP({ pSort: key, pDir: "desc" });
   };
 
-  const listQ = useInvoices(tenantId, { unpaidOnly });
+  const listQ = useInvoices(tenantId, { unpaidOnly, range: rangeBounds ? { ...rangeBounds, field: dateField } : null });
   const paymentsQ = useAllPayments(tab === "payments" ? tenantId : null);
   const settingsQ = useInvoicingSettings(tenantId);
   const issueMut = useIssueInvoice(tenantId ?? "");
@@ -398,6 +402,14 @@ export default function InvoicesListPage() {
                     placeholder="Search invoice #, customer, SK number…"
                     className="h-9 w-full rounded-lg border border-border bg-white pl-9 pr-3 text-sm"
                   />
+                </div>
+                <div className="flex items-center gap-0.5 rounded-lg border border-border bg-white p-0.5 text-xs" role="group" aria-label="Date range">
+                  {INVOICE_RANGES.map((r) => {
+                    const active = !from && !to && range === r.value;
+                    return <button key={r.value} type="button" aria-pressed={active}
+                      onClick={() => setP({ range: r.value === "this_month" ? null : r.value, from: null, to: null })}
+                      className={`h-8 rounded-md px-2.5 font-medium ${active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-sk-surface-muted"}`}>{r.label}</button>;
+                  })}
                 </div>
                 <select value={period} onChange={(e) => setP({ period: e.target.value || null })}
                   className="h-9 rounded-lg border border-border bg-white px-2 text-sm">

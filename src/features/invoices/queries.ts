@@ -18,7 +18,7 @@ export interface InvoiceDetail extends InvoiceRow {
   payments: PaymentRow[];
 }
 
-export function useInvoices(tenantId: string | null | undefined, opts?: { status?: string; customerId?: string; from?: string; to?: string; unpaidOnly?: boolean }) {
+export function useInvoices(tenantId: string | null | undefined, opts?: { status?: string; customerId?: string; from?: string; to?: string; unpaidOnly?: boolean; range?: { from: string; to: string; field: "issue_date" | "due_date" } | null }) {
   return useQuery({
     queryKey: ["invoices", tenantId, opts],
     enabled: Boolean(tenantId),
@@ -34,6 +34,8 @@ export function useInvoices(tenantId: string | null | undefined, opts?: { status
       if (opts?.customerId) q = q.eq("customer_id", opts.customerId);
       if (opts?.from) q = q.gte("issue_date", opts.from);
       if (opts?.to) q = q.lte("issue_date", opts.to);
+      // Date window; undated drafts always stay visible so held invoices are never hidden.
+      if (opts?.range) { const { field, from, to } = opts.range; q = q.or(`and(${field}.gte.${from},${field}.lte.${to}),${field}.is.null`); }
       // Page past the 1,000-row API cap so no invoice silently drops off the list.
       let rows: InvoiceListItem[] = [];
       for (let from = 0; ; from += 1000) {
