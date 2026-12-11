@@ -3,12 +3,13 @@ import { supabase } from "@/lib/supabase/client";
 import { paymentRefreshKeys } from "@/features/shared/payments/invoiceSummary";
 import { createMatcher, type MatchData } from "./matcher";
 import type { StatementTxn } from "./statementParser";
+import { sessionLines } from "./session";
 
 const db = supabase as any;
 
 export interface BankLine {
   id: string; txn_date: string; description: string; amount: number; status: string; match_reason: string | null;
-  statement_name: string | null; invoice_id: string | null; customer_id: string | null; payment_id: string | null;
+  line_hash: string; statement_name: string | null; invoice_id: string | null; customer_id: string | null; payment_id: string | null;
   invoice: { id: string; invoice_number: string | null; balance_due: number; customer: { full_name: string | null } | null } | null;
   customer: { full_name: string | null; customer_number: string | null } | null;
 }
@@ -49,11 +50,12 @@ async function chunked<T>(items: T[], size: number, fn: (t: T) => Promise<void>)
   for (let i = 0; i < items.length; i += size) await Promise.all(items.slice(i, i + size).map(fn));
 }
 
-/** Re-runs the rules over every line that has not been recorded or ignored. */
-export async function rematchLines(tenantId: string) {
-  const { data: open, error } = await db.from("bank_statement_lines").select("id, txn_date, description, amount, status, invoice_id, customer_id, match_reason")
-    .eq("tenant_id", tenantId).not("status", "in", "(reconciled,ignored)").order("txn_date").order("created_at").limit(5000);
-  if (error) throw error;
+/** Use a fresh matcher for this session, preserving recorded/ignored lines and other uploads. */
+export async function rematchLines(tenantId: string, hashes: string[] | null = null) {
+  if (hashes?.length === 0) return;
+  const candidates = await fetchAll((a, b) => db.from("bank_statement_lines").select("id, line_hash, txn_date, description, amount, status, invoice_id, customer_id, match_reason")
+    .eq("tenant_id", tenantId).not("status", "in", "(reconciled,ignored)").order("txn_date").order("created_at").range(a, b));
+  const open = sessionLines(candidates, hashes);
   if (!open?.length) return;
   const match = createMatcher(await loadMatchData(tenantId, open[0].txn_date));
   const changes = open.map((l: any) => ({ l, r: match({ ...l, amount: Number(l.amount) }) }))
@@ -73,7 +75,9 @@ export function useImportStatement(tenantId: string) {
         const { error } = await db.from("bank_statement_lines").upsert(rows.slice(i, i + 200), { onConflict: "tenant_id,line_hash", ignoreDuplicates: true });
         if (error) throw error;
       }
-      await rematchLines(tenantId);
+      const hashes = txns.map((t) => t.line_hash);
+      await rematchLines(tenantId, hashes);
+      return hashes;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["bank-lines", tenantId] }),
   });
@@ -81,7 +85,7 @@ export function useImportStatement(tenantId: string) {
 
 export function useRematch(tenantId: string) {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: () => rematchLines(tenantId), onSuccess: () => qc.invalidateQueries({ queryKey: ["bank-lines", tenantId] }) });
+  return useMutation({ mutationFn: (hashes: string[] | null) => rematchLines(tenantId, hashes), onSuccess: () => qc.invalidateQueries({ queryKey: ["bank-lines", tenantId] }) });
 }
 
 export function useSetLine(tenantId: string) {

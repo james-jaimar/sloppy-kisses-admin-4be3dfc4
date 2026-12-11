@@ -357,6 +357,7 @@
 - [ ] Signed-in Comms preview/download/resend walkthrough: external unmanaged Supabase cannot provide a staff session; older email HTML and attachment bytes were never stored and cannot be recovered.
 
 ## Bank statement reconciliation (11 Dec 2026)
+- [x] Add Clear session and isolate fresh uploads/re-checks from earlier statements without deleting history or payments. Nineteen focused tests passed; actual screen exercised with sample October → clear → November uploads in Chromium, including scoped recording actions. Build OK; signed-in live checks remain unavailable below.
 - [x] Bank recon tab: upload FNB PDFs, rule-based matching, manual queue, record matched payments
 - [x] Fix PDF worker loading for SPA hosting: bundle the installed worker in a JavaScript blob; real October/November production-bundle uploads and repeat upload passed, with no worker/CDN requests or PDF runtime errors. Thirteen focused tests passed. No payments recorded during checks.
 - [ ] Signed-in Bank recon upload walkthrough: external unmanaged authentication cannot supply a session; production reader tested separately. Updated frontend awaits the team's Amplify deployment.

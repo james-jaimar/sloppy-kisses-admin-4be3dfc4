@@ -1,12 +1,13 @@
 import { useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { format, parseISO } from "date-fns";
-import { Upload, RefreshCw, CheckCircle2, Loader2 } from "lucide-react";
+import { Upload, RefreshCw, CheckCircle2, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { fmtZar } from "../status";
 import { useCan } from "@/components/auth/Can";
 import { pdfToLines } from "./pdfText";
 import { parseStatementLines } from "./statementParser";
+import { sessionLines } from "./session";
 import { useBankLines, useImportStatement, useRecordMatched, useRematch, useSetLine, findInvoiceByNumber, type BankLine } from "./queries";
 
 const STATUSES: { code: string; label: string; tone: string }[] = [
@@ -25,11 +26,13 @@ export function BankReconTab({ tenantId }: { tenantId: string }) {
   const filter = params.get("recon") ?? "needs_manual";
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [session, setSession] = useState<{ name: string; hashes: string[] } | null>(null);
   const linesQ = useBankLines(tenantId);
   const importM = useImportStatement(tenantId);
   const rematch = useRematch(tenantId);
   const record = useRecordMatched(tenantId);
-  const lines = linesQ.data ?? [];
+  const lines = sessionLines(linesQ.data ?? [], session?.hashes ?? null);
+  const working = !!busy || rematch.isPending || record.isPending || importM.isPending;
 
   const counts = useMemo(() => {
     const c: Record<string, { n: number; total: number }> = {};
@@ -42,23 +45,33 @@ export function BankReconTab({ tenantId }: { tenantId: string }) {
 
   async function onFiles(files: FileList | null) {
     if (!files?.length) return;
+    const f = files[0];
+    setSession({ name: f.name, hashes: [] });
+    setParams({ tab: "bank-recon", recon: "all" });
     try {
-      let total = 0;
-      for (const f of Array.from(files)) {
-        setBusy(`Reading ${f.name}…`);
-        const txns = parseStatementLines(await pdfToLines(f));
-        if (!txns.length) throw new Error(`No incoming payments found in ${f.name}. Is it an FNB statement PDF?`);
-        setBusy(`Matching ${txns.length} payments from ${f.name}…`);
-        await importM.mutateAsync({ name: f.name.replace(/\.pdf$/i, ""), txns });
-        total += txns.length;
-      }
-      toast.success(`Statement imported successfully (${total} payments)`);
+      setBusy(`Reading ${f.name}…`);
+      const txns = parseStatementLines(await pdfToLines(f));
+      if (!txns.length) throw new Error(`No incoming payments found in ${f.name}. Is it an FNB statement PDF?`);
+      setBusy(`Matching ${txns.length} payments from ${f.name}…`);
+      const hashes = await importM.mutateAsync({ name: f.name.replace(/\.pdf$/i, ""), txns });
+      setSession({ name: f.name, hashes });
+      toast.success(`Statement imported successfully (${txns.length} payments)`);
     } catch (e: any) {
       toast.error(e?.message ?? "Could not import statement");
     } finally {
       setBusy(null);
       if (fileRef.current) fileRef.current.value = "";
     }
+  }
+
+  function clearSession() {
+    setSession({ name: "", hashes: [] });
+    setParams({ tab: "bank-recon", recon: "all" });
+    if (fileRef.current) fileRef.current.value = "";
+    importM.reset();
+    rematch.reset();
+    record.reset();
+    toast.success("Session cleared successfully");
   }
 
   async function recordAll() {
@@ -77,11 +90,13 @@ export function BankReconTab({ tenantId }: { tenantId: string }) {
           <h2 className="font-semibold">Bank statement reconciliation</h2>
           <p className="text-sm text-muted-foreground">Upload FNB statement PDFs. Payments are matched by invoice, quote or SK number, or by customer/dog name — always with the exact amount. Anything else waits for a manual check.</p>
         </div>
-        <input ref={fileRef} type="file" accept="application/pdf" multiple hidden onChange={(e) => onFiles(e.target.files)} />
-        {canRecord && <button disabled={!!busy} onClick={() => fileRef.current?.click()} className="inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-sm font-semibold hover:bg-muted disabled:opacity-50"><Upload className="h-4 w-4" /> Upload statement</button>}
-        {canRecord && <button disabled={!!busy || !lines.length} onClick={() => rematch.mutateAsync().then(() => toast.success("Matching refreshed successfully"), (e) => toast.error(e.message))} className="inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-sm font-semibold hover:bg-muted disabled:opacity-50"><RefreshCw className="h-4 w-4" /> Re-check</button>}
-        {canRecord && <button disabled={!!busy || !matched.length} onClick={recordAll} className="inline-flex h-10 items-center gap-2 rounded-lg bg-sk-coral px-3 text-sm font-semibold text-white hover:bg-sk-coral-dark disabled:opacity-50"><CheckCircle2 className="h-4 w-4" /> Record {matched.length} matched payments</button>}
+        <input ref={fileRef} aria-label="Bank statement PDF" type="file" accept="application/pdf" hidden onChange={(e) => onFiles(e.target.files)} />
+        {canRecord && <button disabled={working} onClick={() => fileRef.current?.click()} className="inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-sm font-semibold hover:bg-muted disabled:opacity-50"><Upload className="h-4 w-4" /> Upload statement</button>}
+        <button disabled={working} onClick={clearSession} className="inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-sm font-semibold hover:bg-muted disabled:opacity-50"><X className="h-4 w-4" /> Clear session</button>
+        {canRecord && <button disabled={working || !lines.length} onClick={() => rematch.mutateAsync(session?.hashes ?? null).then(() => toast.success("Matching refreshed successfully"), (e) => toast.error(e.message))} className="inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-sm font-semibold hover:bg-muted disabled:opacity-50"><RefreshCw className="h-4 w-4" /> Re-check</button>}
+        {canRecord && <button disabled={working || !matched.length} onClick={recordAll} className="inline-flex h-10 items-center gap-2 rounded-lg bg-sk-coral px-3 text-sm font-semibold text-white hover:bg-sk-coral-dark disabled:opacity-50"><CheckCircle2 className="h-4 w-4" /> Record {matched.length} matched payments</button>}
       </div>
+      <p className="text-sm text-muted-foreground">{session?.name ? `Current statement: ${session.name}.` : session ? "Session cleared. Upload the next statement to start a fresh check." : "Showing saved statement history."} Clear session only clears this view — saved statements and recorded payments are kept.</p>
       {busy && <div className="flex items-center gap-2 rounded-lg border bg-muted/50 p-3 text-sm"><Loader2 className="h-4 w-4 animate-spin" /> {busy}</div>}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
