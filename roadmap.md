@@ -1,7 +1,7 @@
 ## Invoice email attachments (11 Dec 2026)
-- [ ] Require PDFs on automatic invoice emails and verify generation failures prevent delivery.
-- [ ] Review 10–11 December SAST sent emails; resend only outstanding invoices missing PDFs, excluding corrected sends.
-- [ ] Verify live resend logs contain PDFs and record results.
+- [x] Require validated PDFs on automatic invoice-issued/reminder/paid emails and POS receipts; generation failures stop delivery. Six edge-function tests passed; dispatcher deployed live.
+- [x] Reviewed 10–11 December SAST sent emails; queued 17 outstanding invoices without PDFs, excluding paid invoices and already-corrected sends. Invoice and payment values unchanged.
+- [x] All 17 corrected emails sent successfully; every delivery log records its named invoice PDF, including INV-70534. Preview build OK.
 
 ## Two-up grooming job cards (11 Dec 2026)
 - [x] Add a Daily Lists → Grooming action that generates one black-and-white A5 job card per dog, two cards per landscape A4 page.
