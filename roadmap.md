@@ -1,3 +1,8 @@
+## Invoice email attachments (11 Dec 2026)
+- [ ] Require PDFs on automatic invoice emails and verify generation failures prevent delivery.
+- [ ] Review 10–11 December SAST sent emails; resend only outstanding invoices missing PDFs, excluding corrected sends.
+- [ ] Verify live resend logs contain PDFs and record results.
+
 ## Two-up grooming job cards (11 Dec 2026)
 - [x] Add a Daily Lists → Grooming action that generates one black-and-white A5 job card per dog, two cards per landscape A4 page.
 - [x] Pre-fill owner/SK/pet/visit details, saved visit instructions or pet defaults, all current catalogue options and medical alerts; leave unselected choices open with double-space separation and add a blank card on an odd final page.

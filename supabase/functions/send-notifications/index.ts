@@ -13,11 +13,9 @@ import { groomingVisits, visitKey, visitSummary, visitWindow, type VisitBooking 
 import { VISIT_SELECT } from "../_shared/grooming-visits-read.ts";
 import { hotelNotificationTemplate } from "../_shared/hotel-notifications.ts";
 import { invoiceTemplateAliases } from "../_shared/invoice-template-context.ts";
+import { catchupInvoiceIsUnpaid, invoicePdfAttachment, needsInvoiceAttachment } from "./invoice-attachment.ts";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -213,6 +211,19 @@ Deno.serve(async (req) => {
         sb.from("message_templates").select("*").eq("tenant_id", ev.tenant_id).eq("event_code", ev.event_type).eq("channel", ev.channel).eq("is_active", true).maybeSingle(),
       ]);
       const settings = settingsRes.data;
+      if (ev.payload?.invoice_attachment_catchup === "2026-12-10_11") {
+        if (invoiceRes.error) throw invoiceRes.error;
+        const { data: delivered, error: deliveryError } = await sb.from("email_log")
+          .select("id").eq("tenant_id", ev.tenant_id).eq("invoice_id", ev.invoice_id)
+          .eq("status", "sent").gte("created_at", "2026-12-09T22:00:00Z")
+          .not("attachments", "eq", "[]").limit(1);
+        if (deliveryError) throw deliveryError;
+        if (!catchupInvoiceIsUnpaid(invoiceRes.data) || delivered?.length) {
+          await sb.from("notification_events").update({ status: "skipped", error: "Catch-up no longer needed: invoice settled, unavailable or PDF already sent" }).eq("id", ev.id);
+          skipped++;
+          continue;
+        }
+      }
       if (ev.payload?.pos_paid_receipt === true && (!invoiceRes.data || invoiceRes.data.status !== "paid" || Number(invoiceRes.data.balance_due) > 0)) {
         await sb.from("notification_events").update({ status: "skipped", error: "Invoice is no longer paid" }).eq("id", ev.id);
         skipped++;
@@ -417,13 +428,10 @@ Deno.serve(async (req) => {
           continue;
         }
         let attachments: MailAttachment[] | undefined;
-        if (ev.payload?.pos_paid_receipt === true && invoiceRes.data) {
-          const pdf = await fetch(`${SUPABASE_URL}/functions/v1/generate-invoice-pdf`, {
-            method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${SERVICE_KEY}`, apikey: SERVICE_KEY },
-            body: JSON.stringify({ invoice_id: ev.invoice_id }),
-          });
-          if (!pdf.ok) throw new Error(`Receipt PDF failed (${pdf.status}): ${await pdf.text()}`);
-          attachments = [{ filename: `${invoiceRes.data.invoice_number}.pdf`, content: new Uint8Array(await pdf.arrayBuffer()), contentType: "application/pdf", encoding: "binary" }];
+        if (needsInvoiceAttachment(ev.event_type, ev.payload?.pos_paid_receipt === true)) {
+          if (invoiceRes.error) throw invoiceRes.error;
+          if (!invoiceRes.data) throw new Error("Invoice unavailable; email not sent without its PDF");
+          attachments = [await invoicePdfAttachment(SUPABASE_URL, SERVICE_KEY, invoiceRes.data)];
         }
         const snapshot = {
           body_html: html, body_text: body, from_email: transport.from_name ? `${transport.from_name} <${transport.from_email}>` : transport.from_email,
