@@ -2,3 +2,4 @@
 - Quote pushes use quotePushSteps: omit draft Status and never regress terminal quotes, because Xero rejects those transitions.
 - Invoice reference is the invoice number alone via xeroInvoiceReference — no service label, no customer account number. Why: Xero auto bank reconciliation is off and staff mark invoices paid in Sloppy Kisses.
 - Invoice lines use xeroInvoiceLineAmounts to export saved discounted net totals plus VAT according to LineAmountTypes, with explicit LineAmount/TaxAmount and no DiscountRate. Why: preserve exact totals without discount or unit-price rounding drift.
+- Invoices imported from Xero carry source_type legacy_xero_import (or legacy_xero_hotel) on their lines; pushInvoice never rewrites them, and their prior Xero payments are stored with xero_payment_id so only new local payments are posted. Why: Xero stays the owner of those invoices.

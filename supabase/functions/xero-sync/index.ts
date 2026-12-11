@@ -202,7 +202,7 @@ async function pushInvoice(s: Settings, invoiceId: string, actor: string | null)
   if (isImportedXeroHotelInvoice(inv)) {
     await logSync({ tenant_id: s.tenant_id, entity_type: "invoice", entity_id: inv.id, entity_label: inv.invoice_number,
       action: "skip", status: "skipped", xero_id: inv.xero_invoice_id,
-      error_message: "Existing Xero hotel invoice retained; local payment updates do not rewrite it.", triggered_by: actor });
+      error_message: "Existing Xero invoice retained; local payment updates do not rewrite it.", triggered_by: actor });
     return { skipped: true, reason: "Existing Xero hotel invoice" };
   }
   if (!PUSHABLE_INVOICE_STATUSES.includes(String(inv.status))) {

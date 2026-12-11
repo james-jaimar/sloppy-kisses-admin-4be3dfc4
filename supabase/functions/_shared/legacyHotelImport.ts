@@ -14,9 +14,12 @@ export function legacyHotelGrossLines(document: XeroDocument): number[] {
   return lines;
 }
 
+/** Invoices copied from Xero keep Xero as the owner of their lines; only payments flow back. */
+export const IMPORTED_XERO_SOURCES = new Set(["legacy_xero_hotel", "legacy_xero_import"]);
+
 export function isImportedXeroHotelInvoice(invoice: {
   xero_invoice_id?: string | null;
   invoice_items?: { source_type?: string | null }[] | null;
 }): boolean {
-  return Boolean(invoice.xero_invoice_id && invoice.invoice_items?.some(line => line.source_type === "legacy_xero_hotel"));
+  return Boolean(invoice.xero_invoice_id && invoice.invoice_items?.some(line => line.source_type != null && IMPORTED_XERO_SOURCES.has(line.source_type)));
 }
