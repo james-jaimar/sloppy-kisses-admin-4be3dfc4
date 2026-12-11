@@ -7,6 +7,7 @@ import { useInvoices, useAllPayments, useIssueInvoice, useVoidInvoice, useUpdate
 import { InvoiceStatusChip, fmtZar } from "./status";
 import { RecurringInvoiceReminders } from "./recurring/RecurringInvoiceReminders";
 import { NewInvoiceDrawer } from "./NewInvoiceDrawer";
+import { BankReconTab } from "./bankRecon/BankReconTab";
 import { format, parseISO } from "date-fns";
 import { Can, useCan } from "@/components/auth/Can";
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -50,6 +51,7 @@ export default function InvoicesListPage() {
   // Aggregate totals + exports are business-level figures: owners/accounts only.
   const canSeeTotals = useCan("reports.view");
   const canInvoiceSettings = useCan("settings.invoicing.manage");
+  const useCanPayments = useCan("payments.view");
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") ?? "invoices";
   const confirm = useConfirm();
@@ -352,6 +354,7 @@ export default function InvoicesListPage() {
         tabs={[
           { label: "Invoices", active: tab === "invoices", onClick: () => setParams({}) },
           { label: "Payments", active: tab === "payments", onClick: () => setParams({ tab: "payments" }) },
+          ...(useCanPayments ? [{ label: "Bank recon", active: tab === "bank-recon", onClick: () => setParams({ tab: "bank-recon" }) }] : []),
           ...(canInvoiceSettings ? [{ label: "Settings", onClick: () => navigate("/admin/settings/invoicing") }] : []),
         ]}
         actions={
@@ -368,7 +371,9 @@ export default function InvoicesListPage() {
         }
       />
       <div className="flex-1 space-y-6 p-6">
-        {tab === "invoices" ? (
+        {tab === "bank-recon" && tenantId ? (
+          <BankReconTab tenantId={tenantId} />
+        ) : tab === "invoices" ? (
           <>
             <RecurringInvoiceReminders tenantId={tenantId} />
             {canSeeTotals && <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">

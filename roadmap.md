@@ -355,3 +355,7 @@
 - [x] Target immediate resends with server-side permission checks, atomic claims and accurate delivery feedback; retain quiet hours and opt-outs.
 - [x] Fix invoice template aliases; eight focused tests passed, preview build OK, functions deployed; unauthenticated resend rejected live with 401. No customer emails resent during checks.
 - [ ] Signed-in Comms preview/download/resend walkthrough: external unmanaged Supabase cannot provide a staff session; older email HTML and attachment bytes were never stored and cannot be recovered.
+
+## Bank statement reconciliation (11 Dec 2026)
+- [x] Bank recon tab: upload FNB PDFs, rule-based matching, manual queue, record matched payments
+- [ ] Owner to upload October and November statements and review the manual queue

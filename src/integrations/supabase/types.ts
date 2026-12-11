@@ -142,6 +142,96 @@ export type Database = {
           },
         ]
       }
+      bank_statement_lines: {
+        Row: {
+          amount: number
+          balance: number | null
+          created_at: string
+          customer_id: string | null
+          description: string
+          id: string
+          invoice_id: string | null
+          line_hash: string
+          match_reason: string | null
+          payment_id: string | null
+          reconciled_at: string | null
+          reconciled_by: string | null
+          statement_name: string | null
+          status: string
+          tenant_id: string
+          txn_date: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          balance?: number | null
+          created_at?: string
+          customer_id?: string | null
+          description: string
+          id?: string
+          invoice_id?: string | null
+          line_hash: string
+          match_reason?: string | null
+          payment_id?: string | null
+          reconciled_at?: string | null
+          reconciled_by?: string | null
+          statement_name?: string | null
+          status?: string
+          tenant_id: string
+          txn_date: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          balance?: number | null
+          created_at?: string
+          customer_id?: string | null
+          description?: string
+          id?: string
+          invoice_id?: string | null
+          line_hash?: string
+          match_reason?: string | null
+          payment_id?: string | null
+          reconciled_at?: string | null
+          reconciled_by?: string | null
+          statement_name?: string | null
+          status?: string
+          tenant_id?: string
+          txn_date?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bank_statement_lines_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bank_statement_lines_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bank_statement_lines_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bank_statement_lines_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       billing_item_codes: {
         Row: {
           active: boolean
