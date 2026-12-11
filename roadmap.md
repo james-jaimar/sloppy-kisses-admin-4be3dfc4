@@ -360,7 +360,7 @@
 ## Existing invoiced hotel confirmation (11 Dec 2026)
 - [x] Audit all invoiced hotel stays and repair the missing confirmation on BK00081; retain paid invoice INV-68298 and its payments, with no historical email resend.
 - [x] Reuse existing issued invoices during hotel confirmation, including imported and item-linked invoices, retaining permission checks and holding ambiguous links.
-- [ ] Run rollback database regression and verify the post-repair audit.
+- [x] Rollback database regression and post-repair audit passed: BK00081 confirmed with paid INV-68298; zero invoiced hotel stays remain unconfirmed; no pending repair emails.
 - [ ] Signed-in booking review walkthrough depends on an available staff session.
 
 ## Bank statement reconciliation (11 Dec 2026)
