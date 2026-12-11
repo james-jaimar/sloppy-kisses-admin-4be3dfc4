@@ -3,3 +3,4 @@
 - Hotel invoice handoff shares one tenant-scoped pipeline query and the desk direct/item invoice resolver; drafts/cancelled bills never count as issued, and action links retain the existing confirmation workflow.
 - Hotel invoice handoff is a header shortcut into the URL-selected pipeline stage, not a duplicate list; this keeps occupancy visible and navigation restorable.
 - New Booking and review share the hotel shop-item picker; save through the permission-checked hotel review action, using catalog prices and protecting accepted/invoiced quotes. Why: one combined quote owns these extras without separate stock sales or invoice rewrites.
+- Online hotel quote acceptance issues the invoice and confirms the stay in one step (same as staff confirm); invoice lists page past the 1,000-row API cap.

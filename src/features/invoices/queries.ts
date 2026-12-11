@@ -27,14 +27,21 @@ export function useInvoices(tenantId: string | null | undefined, opts?: { status
         .from("invoices")
         .select("*, customer:customers(id, full_name, customer_number)")
         .eq("tenant_id", tenantId as string)
-        .order("created_at", { ascending: false });
+        .order("issue_date", { ascending: false, nullsFirst: true })
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false });
       if (opts?.status) q = q.eq("status", opts.status as any);
       if (opts?.customerId) q = q.eq("customer_id", opts.customerId);
       if (opts?.from) q = q.gte("issue_date", opts.from);
       if (opts?.to) q = q.lte("issue_date", opts.to);
-      const { data, error } = await q;
-      if (error) throw error;
-      let rows = (data ?? []) as any as InvoiceListItem[];
+      // Page past the 1,000-row API cap so no invoice silently drops off the list.
+      let rows: InvoiceListItem[] = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await q.range(from, from + 999);
+        if (error) throw error;
+        rows = rows.concat((data ?? []) as any);
+        if (!data || data.length < 1000) break;
+      }
       if (opts?.unpaidOnly) {
         rows = rows.filter((r) => Number(r.balance_due) > 0 && r.status !== "cancelled" && r.status !== "draft");
       }
