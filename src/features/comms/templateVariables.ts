@@ -1,6 +1,7 @@
 // Sample context + variable reference for message templates.
 // Used by the template preview and the "Send test" edge function so
 // admins can see what {{...}} tokens resolve to before saving.
+import { renderCustomerTemplate } from "../../../supabase/functions/_shared/customer-template";
 
 export interface TemplateVariable {
   path: string;
@@ -19,14 +20,11 @@ const BOOKING_VARS: TemplateVariable[] = [
   { path: "booking.booking_number", label: "Booking number", sample: "BK-1042" },
   { path: "booking.service_type", label: "Service", sample: "grooming_inhouse" },
   { path: "booking.start_at", label: "Start", sample: "31 Jul 2026 09:00" },
-  { path: "booking.end_at", label: "End", sample: "31 Jul 2026 10:30" },
   { path: "pet.name", label: "Pet name", sample: "Charlie" },
 ];
 const CHANGE_VARS: TemplateVariable[] = [
   { path: "change.previous_start", label: "Previous start", sample: "Tue 25 Aug 2026, 12:00" },
   { path: "change.new_start", label: "New start", sample: "Fri 28 Aug 2026, 14:00" },
-  { path: "change.previous_end", label: "Previous end", sample: "Tue 25 Aug 2026, 13:00" },
-  { path: "change.new_end", label: "New end", sample: "Fri 28 Aug 2026, 15:00" },
   { path: "change.invoice_line", label: "Invoice note", sample: "Nothing else changed, so your invoice amount stays the same." },
 ];
 
@@ -52,8 +50,8 @@ const QUOTE_VARS: TemplateVariable[] = [
 
 export const TEMPLATE_VARIABLE_MAP: Record<string, TemplateVariable[]> = {
   booking_created: [...CUSTOMER_VARS, ...BOOKING_VARS],
-  hotel_booking_requested: [...CUSTOMER_VARS, ...BOOKING_VARS, { path: "booking.portal_url", label: "Hotel intake link", sample: "https://sloppykisses.jaimar.dev/customer/bookings/sample" }],
-  hotel_booking_confirmed: [...CUSTOMER_VARS, ...BOOKING_VARS, { path: "booking.portal_url", label: "Hotel stay link", sample: "https://sloppykisses.jaimar.dev/customer/bookings/sample" }],
+  hotel_booking_requested: [...CUSTOMER_VARS, ...BOOKING_VARS, { path: "booking.end_at", label: "End", sample: "31 Jul 2026 10:30" }, { path: "booking.portal_url", label: "Hotel intake link", sample: "https://sloppykisses.jaimar.dev/customer/bookings/sample" }],
+  hotel_booking_confirmed: [...CUSTOMER_VARS, ...BOOKING_VARS, { path: "booking.end_at", label: "End", sample: "31 Jul 2026 10:30" }, { path: "booking.portal_url", label: "Hotel stay link", sample: "https://sloppykisses.jaimar.dev/customer/bookings/sample" }],
   booking_reminder_24h: [...CUSTOMER_VARS, ...BOOKING_VARS],
   booking_cancelled: [...CUSTOMER_VARS, ...BOOKING_VARS],
   booking_rescheduled: [...CUSTOMER_VARS, ...BOOKING_VARS, ...CHANGE_VARS],
@@ -85,14 +83,10 @@ export function buildSampleContext(eventCode: string | null | undefined): Record
     }
     cur[parts[parts.length - 1]] = v.sample;
   }
+  if (eventCode?.startsWith("hotel_") && ctx.booking) ctx.booking.service_type = "hotel_dog";
   return ctx;
 }
 
 export function renderTemplate(tpl: string, ctx: Record<string, any>): string {
-  return tpl.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, path) => {
-    const parts = String(path).split(".");
-    let cur: any = ctx;
-    for (const p of parts) { if (cur == null) return ""; cur = cur[p]; }
-    return cur == null ? "" : String(cur);
-  });
+  return renderCustomerTemplate(tpl, ctx);
 }

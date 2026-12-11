@@ -345,7 +345,6 @@ export default function GroomingRequestWizard({ mode }: Props) {
                     <span className="font-medium">{p?.name ?? "Dog"}</span>
                     <span className="text-muted-foreground">
                       {s.start.toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit", hour12: false })}
-                      –{s.end.toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit", hour12: false })}
                       {s.resourceName ? ` · ${s.resourceName}` : ""}
                       {s.chained ? " · after the first dog" : ""}
                     </span>

@@ -3,6 +3,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { loadTransport, loadTenantBrand, renderBrandedHtml, sendMail } from "../_shared/comms-transport.ts";
 import { htmlToText, looksLikeHtml } from "../_shared/html-email.ts";
+import { renderCustomerTemplate as render } from "../_shared/customer-template.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -15,14 +16,6 @@ const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const j = (s: number, b: unknown) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 
-function render(tpl: string, ctx: Record<string, any>): string {
-  return tpl.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, path) => {
-    const parts = String(path).split(".");
-    let cur: any = ctx;
-    for (const p of parts) { if (cur == null) return ""; cur = cur[p]; }
-    return cur == null ? "" : String(cur);
-  });
-}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });

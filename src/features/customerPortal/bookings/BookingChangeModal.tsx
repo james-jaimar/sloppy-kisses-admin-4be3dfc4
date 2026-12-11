@@ -20,6 +20,7 @@ export function BookingChangeModal({
   bookingId,
   startAt,
   endAt,
+  hideEndTime = false,
   noticeHours,
   onClose,
 }: {
@@ -27,6 +28,7 @@ export function BookingChangeModal({
   bookingId: string;
   startAt: string;
   endAt?: string | null;
+  hideEndTime?: boolean;
   noticeHours: number;
   onClose: () => void;
 }) {
@@ -50,7 +52,7 @@ export function BookingChangeModal({
       } else {
       const s = new Date(newStart);
       if (isNaN(s.getTime())) throw new Error("Pick a valid new date and time");
-      const e = newEnd ? new Date(newEnd) : null;
+      const e = !hideEndTime && newEnd ? new Date(newEnd) : null;
       const { error } = await supabase.rpc("portal_reschedule_booking", {
         p_booking_id: bookingId,
         p_start_at: s.toISOString(),
@@ -132,11 +134,11 @@ export function BookingChangeModal({
                 <input type="datetime-local" value={newStart} onChange={(e) => setNewStart(e.target.value)}
                   className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm" />
               </label>
-              <label className="block text-sm">
+              {!hideEndTime && <label className="block text-sm">
                 <span className="mb-1 block text-xs font-semibold uppercase text-muted-foreground">New end (optional)</span>
                 <input type="datetime-local" value={newEnd} onChange={(e) => setNewEnd(e.target.value)}
                   className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm" />
-              </label>
+              </label>}
             </div>
           )}
         </div>

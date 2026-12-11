@@ -104,7 +104,7 @@ export default function MyBookingDetailPage() {
           <div className="grid gap-4 md:grid-cols-2">
             <Field label="Pet(s)" value={petNames} />
             <Field label={group === "grooming" ? (b.service_type === "grooming_mobile" ? "Arrival" : "Drop-off") : "Start"} value={fmtDateTime(group === "grooming" ? window?.start : b.start_at)} />
-            <Field label={group === "grooming" ? "Estimated finish (about)" : "End"} value={fmtDateTime(group === "grooming" ? window?.end : b.end_at)} />
+            {group !== "grooming" && <Field label="End" value={fmtDateTime(b.end_at)} />}
             <Field label="Notes" value={b.notes_customer} full />
           </div>
           {b.visit.length > 1 && <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
@@ -159,6 +159,7 @@ function BookingChangeModalWrapper({
       bookingId={booking.id}
       startAt={booking.start_at}
       endAt={booking.end_at}
+      hideEndTime={group === "grooming"}
       noticeHours={lead.data ?? 24}
       onClose={onClose}
     />

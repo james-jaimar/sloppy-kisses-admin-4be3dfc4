@@ -46,11 +46,11 @@ export function visitWindow(bookings: VisitBooking[]) {
   return { start: new Date(start).toISOString(), end: end === null ? null : new Date(end).toISOString(), pets: [...pets.values()] };
 }
 
-export function visitSummary(bookings: VisitBooking[], options: { includeEstimatedFinish?: boolean } = {}): string {
+export function visitSummary(bookings: VisitBooking[]): string {
   const window = visitWindow(bookings);
   if (!window) return "";
   const date = new Date(window.start).toLocaleDateString("en-ZA", { timeZone: "Africa/Johannesburg", day: "2-digit", month: "short", year: "numeric" });
   const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-ZA", { timeZone: "Africa/Johannesburg", hour: "2-digit", minute: "2-digit", hour12: false });
   const arrival = bookings[0]?.service_type === "grooming_mobile" ? "Arrival" : "Drop-off";
-  return `${date} · ${arrival} at ${clock(window.start)}${options.includeEstimatedFinish !== false && window.end ? ` · Estimated finish about ${saDay(window.end) !== saDay(window.start) ? new Date(window.end).toLocaleDateString("en-ZA", { timeZone: "Africa/Johannesburg", day: "2-digit", month: "short" }) + " " : ""}${clock(window.end)}` : ""}${window.pets.length ? ` · Pets: ${window.pets.join(", ")}` : ""}`;
+  return `${date} · ${arrival} at ${clock(window.start)}${window.pets.length ? ` · Pets: ${window.pets.join(", ")}` : ""}`;
 }

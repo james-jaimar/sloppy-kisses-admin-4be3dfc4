@@ -344,6 +344,11 @@
 - [x] Eight focused tests and database rollback checks passed for shared family numbers, moves, new families, cancellation, separate dates and unauthenticated access; no test records retained.
 - [ ] Signed-in diary/list/PDF walkthrough unavailable: external unmanaged Supabase cannot supply a staff session; Amplify deployment still needed for updated screens.
 
+## Grooming completion-time removal (11 Dec)
+- [x] Remove completion estimates from shared visit summaries (invoice emails/PDFs/public invoices and booking lists/reviews), customer detail/move/running-order screens and legacy message-template fields; preserve appointment times and internal scheduling.
+- [x] 25 focused regressions passed; five affected email/PDF functions deployed; real INV-70592 public page and PDF verified with 14:00 appointment and no 14:50 finish, zero runtime errors. Active saved templates contain no finish wording; reminder queue and portal reschedule preserve internal timing. No sent emails or financial records changed.
+- [ ] Signed-in portal detail/move/running-order walkthrough: blocked because external Supabase cannot provide a staff/customer session; code reviewed. Frontend changes await the team's Amplify deployment.
+
 ## Comms email viewer (10 Dec)
 - [x] Save actual HTML/sender/attachment metadata for new notification and invoice emails; retain historical text fallback.
 - [x] Add sandboxed email preview and linked invoice/booking/current-PDF shortcuts, including Email log.

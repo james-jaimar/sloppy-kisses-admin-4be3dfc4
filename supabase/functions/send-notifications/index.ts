@@ -13,6 +13,7 @@ import { groomingVisits, visitKey, visitSummary, visitWindow, type VisitBooking 
 import { VISIT_SELECT } from "../_shared/grooming-visits-read.ts";
 import { hotelNotificationTemplate } from "../_shared/hotel-notifications.ts";
 import { invoiceTemplateAliases } from "../_shared/invoice-template-context.ts";
+import { renderCustomerTemplate as render } from "../_shared/customer-template.ts";
 import { catchupInvoiceIsUnpaid, invoicePdfAttachment, needsInvoiceAttachment } from "./invoice-attachment.ts";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
@@ -20,14 +21,6 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-function render(tpl: string, ctx: Record<string, any>): string {
-  return tpl.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, path) => {
-    const parts = String(path).split(".");
-    let cur: any = ctx;
-    for (const p of parts) { if (cur == null) return ""; cur = cur[p]; }
-    return cur == null ? "" : String(cur);
-  });
-}
 
 function isQuietHours(nowUtc: Date, quietStart: string, quietEnd: string): boolean {
   const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Johannesburg", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(nowUtc);
@@ -166,7 +159,7 @@ Deno.serve(async (req) => {
     groupSchedule = groomingVisits((rows ?? []) as VisitBooking[]).map((visit) => {
       for (const b of visit) for (const bp of b.booking_pets ?? []) if (bp.pet) petSet.add(bp.pet.name);
       return visit[0]?.service_type.startsWith("grooming")
-        ? `• ${visitSummary(visit, { includeEstimatedFinish: false })}`
+        ? `• ${visitSummary(visit)}`
         : `• ${fmtSaDateTime(visit[0]?.start_at)} — ${(visit[0]?.booking_pets ?? []).map(bp => bp.pet?.name).filter(Boolean).join(" & ")} (${visit[0]?.booking_number})`;
     }).join("\n");
     groupPets = Array.from(petSet).join(" & ");
@@ -335,7 +328,7 @@ Deno.serve(async (req) => {
         }
       }
       const window = visitWindow(visitRows);
-      const appointmentSummary = visitSummary(visitRows, { includeEstimatedFinish: false });
+      const appointmentSummary = visitSummary(visitRows);
       const isGroup = Boolean(groupSchedule) && ev.event_type === "booking_created";
       const invoiceContext = buildInvoiceCtx(invoiceRes.data, brand);
       if (invoiceContext) {
@@ -350,7 +343,8 @@ Deno.serve(async (req) => {
         customer,
         booking: bookingRes.data ? {
           ...bookingRes.data,
-          ...(window ? { start_at: fmtSaDateTime(window.start), end_at: fmtSaDateTime(window.end) } : {}),
+          ...(window ? { start_at: fmtSaDateTime(window.start) } : {}),
+          ...(booking?.service_type?.startsWith("grooming") ? { end_at: "" } : {}),
           staff_url: `${(brand?.app_url || Deno.env.get("APP_BASE_URL") || "").replace(/\/+$/, "")}/admin/bookings/${ev.booking_id}`,
           portal_url: `${(brand?.app_url || Deno.env.get("APP_BASE_URL") || "").replace(/\/+$/, "")}/customer/bookings/${ev.booking_id}`,
         } : null,
@@ -360,7 +354,7 @@ Deno.serve(async (req) => {
         change: buildChangeCtx(ev.payload),
         payload: ev.payload,
         schedule: isGroup ? groupSchedule : appointmentSummary,
-        appointment: { summary: appointmentSummary, arrival: window ? fmtSaDateTime(window.start) : "", estimated_finish: window ? fmtSaDateTime(window.end) : "" },
+        appointment: { summary: appointmentSummary, arrival: window ? fmtSaDateTime(window.start) : "" },
       };
 
       const tenantName = (tenantRes.data as any)?.name ?? "Sloppy Kisses";
