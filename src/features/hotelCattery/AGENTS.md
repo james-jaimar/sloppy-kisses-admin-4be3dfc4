@@ -4,3 +4,4 @@
 - Hotel invoice handoff is a header shortcut into the URL-selected pipeline stage, not a duplicate list; this keeps occupancy visible and navigation restorable.
 - New Booking and review share the hotel shop-item picker; save through the permission-checked hotel review action, using catalog prices and protecting accepted/invoiced quotes. Why: one combined quote owns these extras without separate stock sales or invoice rewrites.
 - Online hotel quote acceptance issues the invoice and confirms the stay in one step (same as staff confirm); invoice lists page past the 1,000-row API cap.
+- Hotel confirmation reuses a uniquely linked issued invoice across booking/direct/item paths, including imports, without changing accounting; historical repairs set review confirmation before booking status and skip only newly created notifications.

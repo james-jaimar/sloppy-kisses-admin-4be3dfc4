@@ -357,6 +357,13 @@
 - [ ] Signed-in Comms preview/download/resend walkthrough: external unmanaged Supabase cannot provide a staff session; older email HTML and attachment bytes were never stored and cannot be recovered.
 
 ## Bank statement reconciliation (11 Dec 2026)
+## Existing invoiced hotel confirmation (11 Dec 2026)
+- [x] Audit all invoiced hotel stays and repair the missing confirmation on BK00081; retain paid invoice INV-68298 and its payments, with no historical email resend.
+- [x] Reuse existing issued invoices during hotel confirmation, including imported and item-linked invoices, retaining permission checks and holding ambiguous links.
+- [ ] Run rollback database regression and verify the post-repair audit.
+- [ ] Signed-in booking review walkthrough depends on an available staff session.
+
+## Bank statement reconciliation (11 Dec 2026)
 - [x] Add Clear session and isolate fresh uploads/re-checks from earlier statements without deleting history or payments. Nineteen focused tests passed; actual screen exercised with sample October → clear → November uploads in Chromium, including scoped recording actions. Build OK; signed-in live checks remain unavailable below.
 - [x] Bank recon tab: upload FNB PDFs, rule-based matching, manual queue, record matched payments
 - [x] Fix PDF worker loading for SPA hosting: bundle the installed worker in a JavaScript blob; real October/November production-bundle uploads and repeat upload passed, with no worker/CDN requests or PDF runtime errors. Thirteen focused tests passed. No payments recorded during checks.
