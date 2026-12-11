@@ -10585,10 +10585,6 @@ export type Database = {
         }
         Returns: number
       }
-      import_xero_legacy_invoices: {
-        Args: { p_rows: Json; p_tenant: string }
-        Returns: Json
-      }
       invoice_yoco_enabled: { Args: { p_invoice_id: string }; Returns: boolean }
       is_closed: {
         Args: {

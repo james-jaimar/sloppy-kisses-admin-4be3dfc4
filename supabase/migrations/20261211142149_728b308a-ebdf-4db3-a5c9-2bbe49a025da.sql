@@ -1,0 +1,1 @@
+DROP FUNCTION IF EXISTS public.import_xero_legacy_invoices(uuid, jsonb);
