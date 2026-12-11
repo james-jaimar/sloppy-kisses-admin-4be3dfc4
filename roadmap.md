@@ -1,3 +1,9 @@
+## Two-up grooming job cards (11 Dec 2026)
+- [x] Add a Daily Lists → Grooming action that generates one black-and-white A5 job card per dog, two cards per landscape A4 page.
+- [x] Pre-fill owner/SK/pet/visit details, saved visit instructions or pet defaults, all current catalogue options and medical alerts; leave unselected choices open with double-space separation and add a blank card on an odd final page.
+- [x] Five focused tests plus eight related grooming print/numbering tests passed; preview build OK. Full three-dog sample visually checked at two landscape A4 pages with a blank fourth card; real Chromium download produced a valid PDF with no console errors.
+- [ ] Signed-in Daily Lists button walkthrough: external unmanaged Supabase cannot provide a staff session; the actual generator/download path was exercised independently.
+
 ## New Booking hotel quote additions (10 Dec 2026)
 - [x] Show configured collection/drop-off prices in the stay preview.
 - [x] Add catalog shop items with quantities to new-booking quotes.

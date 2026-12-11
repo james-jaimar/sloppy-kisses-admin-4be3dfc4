@@ -5,6 +5,7 @@ import { Link2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { downloadSheetPdf, PdfButton, pdfDay } from "./sheetPdf";
 import { AlertChips, EmptyState, Sheet, TABLE, TD, TH, Tick } from "./sheetUi";
+import { GroomingJobCardsButton } from "./GroomingJobCardsButton";
 
 type Layout = "master" | "station";
 
@@ -92,6 +93,13 @@ export function GroomingRunSheet({
   const toggle = (
     <div className="mb-3 flex flex-wrap items-start gap-2 print:hidden">
       <PdfButton onClick={pdf} />
+      <GroomingJobCardsButton
+        tenantId={tenantId}
+        jobs={familyOrder}
+        day={day}
+        waitingNumbers={nums}
+        alerts={alerts}
+      />
       {(["master", "station"] as Layout[]).map((l) => (
         <Button
           key={l}

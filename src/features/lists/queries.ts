@@ -5,6 +5,12 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase/client";
 import { bookingAddress } from "@/lib/address/format";
 import { fetchGroomingWaitingNumbers } from "@/features/grooming/waitingNumbers";
+import type {
+  BookingInstructions,
+  InstructionGroup,
+  InstructionOption,
+  PetGroomingDefaults,
+} from "@/features/grooming/instructions/queries";
 
 export function isoDay(d: Date): string {
   const c = new Date(d);
@@ -110,8 +116,9 @@ export interface GroomJobRow {
   end_at: string | null;
   groomer: string;
   customer_name: string;
+  customer_number: string | null;
   customer_mobile: string | null;
-  pets: { id: string; name: string | null; breed: string | null }[];
+  pets: { id: string; name: string | null; breed: string | null; sex: string | null; sterilised_status: string | null }[];
   package_name: string | null;
   duration_minutes: number | null;
   notes: string | null;
@@ -128,8 +135,8 @@ export function useGroomingSheet(tenantId: string | null | undefined, day: Date)
         .select(`
           id, customer_id, booking_number, start_at, end_at, status,
           resource:resources(name),
-          customer:customers(full_name, mobile),
-          booking_pets(pet:pets(id, name, breed)),
+          customer:customers(full_name, mobile, customer_number),
+          booking_pets(pet:pets(id, name, breed, sex, sterilised_status)),
           details:grooming_booking_details(duration_minutes, grooming_notes, groomer_name, package:grooming_packages(name))
         `)
         .eq("tenant_id", tenantId as string)
@@ -152,6 +159,7 @@ export function useGroomingSheet(tenantId: string | null | undefined, day: Date)
             end_at: b.end_at,
             groomer: b.resource?.name ?? d?.groomer_name ?? "Unassigned",
             customer_name: b.customer?.full_name ?? "—",
+            customer_number: b.customer?.customer_number ?? null,
             customer_mobile: b.customer?.mobile ?? null,
             pets: (b.booking_pets ?? []).map((bp: any) => bp.pet).filter(Boolean),
             package_name: d?.package?.name ?? null,
@@ -159,6 +167,41 @@ export function useGroomingSheet(tenantId: string | null | undefined, day: Date)
             notes: d?.grooming_notes ?? null,
           };
         });
+    },
+  });
+}
+
+/** Full catalogue plus visit instructions and per-pet fallbacks for the two-up job cards. */
+export function useGroomingJobCardData(tenantId: string | null | undefined, jobs: GroomJobRow[]) {
+  const bookingIds = [...new Set(jobs.map((job) => job.id))].sort();
+  const petIds = [...new Set(jobs.flatMap((job) => job.pets.map((pet) => pet.id)))].sort();
+  const bookingKey = bookingIds.join(",");
+  const petKey = petIds.join(",");
+  return useQuery({
+    queryKey: ["lists_grooming_job_cards", tenantId, bookingKey, petKey],
+    enabled: Boolean(tenantId) && bookingIds.length > 0 && petIds.length > 0,
+    staleTime: 30_000,
+    queryFn: async () => {
+      const [groupsRes, optionsRes, instructionsRes, defaultsRes] = await Promise.all([
+        supabase.from("grooming_instruction_groups" as any).select("*").eq("tenant_id", tenantId as string).eq("active", true).order("sort_order"),
+        supabase.from("grooming_instruction_options" as any).select("*").eq("tenant_id", tenantId as string).eq("active", true).order("sort_order"),
+        supabase.from("grooming_booking_instructions" as any).select("*").eq("tenant_id", tenantId as string).in("booking_id", bookingIds),
+        supabase.from("pet_grooming_defaults" as any).select("*").eq("tenant_id", tenantId as string).in("pet_id", petIds),
+      ]);
+      if (groupsRes.error) throw groupsRes.error;
+      if (optionsRes.error) throw optionsRes.error;
+      if (instructionsRes.error) throw instructionsRes.error;
+      if (defaultsRes.error) throw defaultsRes.error;
+      const instructions: Record<string, BookingInstructions> = {};
+      for (const row of (instructionsRes.data ?? []) as unknown as BookingInstructions[]) instructions[row.booking_id] = row;
+      const defaults: Record<string, PetGroomingDefaults> = {};
+      for (const row of (defaultsRes.data ?? []) as unknown as PetGroomingDefaults[]) defaults[row.pet_id] = row;
+      return {
+        groups: (groupsRes.data ?? []) as unknown as InstructionGroup[],
+        options: (optionsRes.data ?? []) as unknown as InstructionOption[],
+        instructions,
+        defaults,
+      };
     },
   });
 }
