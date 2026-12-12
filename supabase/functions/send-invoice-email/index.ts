@@ -39,6 +39,8 @@ const DEFAULT_BODY_SEND =
   "Please find your invoice {{invoice.invoice_number}} attached, due {{invoice.due_date}}.\n" +
   "Total: R{{invoice.total}}   Balance due: R{{invoice.balance_due}}\n\n" +
   "{{invoice.public_link_label}}: {{invoice.public_url}}\n\n" +
+  "A quick note: we've recently moved onto a new booking and billing system, so please " +
+  "let us know if anything on this invoice looks off.\n\n" +
   "Thank you,\n{{tenant.name}}";
 const DEFAULT_SUBJECT_REMINDER = "Reminder: invoice {{invoice.invoice_number}} outstanding";
 const DEFAULT_BODY_REMINDER =
@@ -46,6 +48,9 @@ const DEFAULT_BODY_REMINDER =
   "This is a friendly reminder that invoice {{invoice.invoice_number}} " +
   "(balance R{{invoice.balance_due}}) is due on {{invoice.due_date}}.\n\n" +
   "{{invoice.public_link_label}}: {{invoice.public_url}}\n\n" +
+  "A quick note: we've recently moved onto a new booking and billing system, so please " +
+  "forgive us if this reminder crossed paths with a payment you've already made — if so, " +
+  "thank you, and you can safely ignore this note.\n\n" +
   "Thank you,\n{{tenant.name}}";
 
 Deno.serve(async (req) => {
