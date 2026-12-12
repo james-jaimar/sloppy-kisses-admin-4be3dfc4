@@ -63,7 +63,7 @@ export function UnassignedStrip({
                 <span className="truncate">{s.pets[0]?.name ?? "Unnamed pet"}</span>
               </div>
               <div className="truncate text-xs text-muted-foreground">
-                {fmtTime(s.start_at)} · {s.customer?.suburb ?? "no suburb"}
+                {fmtTime(s.start_at)} · {s.service_suburb || s.customer?.suburb || "no suburb"}
               </div>
             </Link>
             <div className="mt-1">

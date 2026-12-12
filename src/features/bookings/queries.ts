@@ -61,6 +61,11 @@ export interface BookingListRow {
   service_suburb: string | null;
   service_city: string | null;
   service_postcode: string | null;
+  address: {
+    access_notes: string | null;
+    gate_code: string | null;
+    parking_notes: string | null;
+  } | null;
   created_at: string;
   updated_at: string;
   recurring_rule_id: string | null;
@@ -84,6 +89,7 @@ const BOOKING_SELECT = `
   resource_id, customer_id, notes_internal, shift_note, notes_customer, requires_transport,
   requires_grooming, service_address_id, service_address_text, service_place_id,
   service_suburb, service_city, service_postcode,
+  address:customer_addresses(access_notes, gate_code, parking_notes),
   created_at, updated_at, recurring_rule_id,
   vax_override_by, vax_override_at, vax_override_reason,
   invoice_review_needed, invoice_review_reason,

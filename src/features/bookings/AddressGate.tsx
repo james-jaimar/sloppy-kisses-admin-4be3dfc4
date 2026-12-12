@@ -10,7 +10,7 @@ import InlineAddressPicker, {
 } from "@/features/customers/InlineAddressPicker";
 import { useCreateCustomerAddress, useUpdateCustomerAddress } from "@/features/customers/addressQueries";
 import { useUpdateBooking } from "./queries";
-import { ADDRESS_GATE_COPY, bookingAddressState, type AddressGateInput } from "./addressGate";
+import { ADDRESS_GATE_COPY, bookingAddressState, bookingNeedsAddress, type AddressGateInput } from "./addressGate";
 
 /** Small red pill for board cards and lists. */
 export function AddressGateChip({ booking, compact }: { booking: AddressGateInput; compact?: boolean }) {
@@ -63,6 +63,93 @@ export function AddressGateBanner({
         currentAddressId={booking.service_address_id ?? null}
       />
     </>
+  );
+}
+
+/** The saved destination and driver notes for mobile grooming and transport. */
+export function ServiceAddressCard({
+  booking,
+  tenantId,
+}: {
+  booking: {
+    id: string;
+    customer_id: string;
+    service_type?: string | null;
+    service_address_id?: string | null;
+    service_place_id?: string | null;
+    service_address_text?: string | null;
+    service_suburb?: string | null;
+    service_city?: string | null;
+    service_postcode?: string | null;
+    address?: {
+      access_notes?: string | null;
+      gate_code?: string | null;
+      parking_notes?: string | null;
+    } | null;
+  };
+  tenantId: string | null;
+}) {
+  const [open, setOpen] = useState(false);
+  if (!bookingNeedsAddress(booking.service_type)) return null;
+
+  const addressText = booking.service_address_text?.trim() ?? "";
+  const location = [booking.service_suburb, booking.service_city, booking.service_postcode]
+    .filter(Boolean)
+    .join(" · ");
+  const notes = [
+    ["Gate code", booking.address?.gate_code],
+    ["Access notes", booking.address?.access_notes],
+    ["Parking notes", booking.address?.parking_notes],
+  ].filter((note): note is [string, string] => Boolean(note[1]?.trim()));
+  const mapsHref = addressText
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addressText)}${booking.service_place_id ? `&query_place_id=${encodeURIComponent(booking.service_place_id)}` : ""}`
+    : null;
+
+  return (
+    <div className="sk-card p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Service address</div>
+        <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
+          {addressText ? "Change address" : "Add address"}
+        </Button>
+      </div>
+      {addressText ? (
+        <div className="mt-3">
+          <p className="text-sm font-medium">{addressText}</p>
+          {location && <p className="mt-1 text-xs text-muted-foreground">{location}</p>}
+        </div>
+      ) : (
+        <p className="mt-3 text-sm text-muted-foreground">No service address saved on this booking.</p>
+      )}
+      {notes.length > 0 && (
+        <dl className="mt-4 grid gap-3 rounded-lg bg-muted/50 p-3 sm:grid-cols-3">
+          {notes.map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</dt>
+              <dd className="mt-1 whitespace-pre-wrap text-sm">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {mapsHref && (
+        <a
+          href={mapsHref}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-4 inline-flex text-sm font-medium text-sk-turquoise-dark hover:underline"
+        >
+          Open in Google Maps
+        </a>
+      )}
+      <FixAddressDialog
+        open={open}
+        onOpenChange={setOpen}
+        tenantId={tenantId}
+        bookingId={booking.id}
+        customerId={booking.customer_id}
+        currentAddressId={booking.service_address_id ?? null}
+      />
+    </div>
   );
 }
 

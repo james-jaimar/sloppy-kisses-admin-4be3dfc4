@@ -67,7 +67,7 @@ export function VanTimeline({
 function StopCard({ stop }: { stop: VanStop }) {
   const pet = stop.pets[0];
   const otherPets = stop.pets.length - 1;
-  const suburb = stop.customer?.suburb;
+  const suburb = stop.service_suburb || stop.customer?.suburb;
   const mins = stop.package?.expected_minutes ?? null;
   return (
     <Link

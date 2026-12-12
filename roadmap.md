@@ -1,3 +1,8 @@
+## Mobile booking address visibility (12 Dec 2026)
+- [x] Show the booking's saved service suburb on assigned and unassigned mobile-van cards, with the customer profile suburb only as fallback.
+- [x] Add a service-address card to mobile grooming and transport booking details with access notes, Google Maps navigation and the existing change-address dialog.
+- [x] Four focused tests passed; the real address card rendered in Chromium with no runtime errors and was visually checked. Live signed-in booking/board walkthrough remains unavailable on the user-managed backend.
+
 ## Grooming card family packing (12 Dec 2026)
 - [x] Order cards by persisted family waiting number, retaining family groups and continuous left/right packing across sheets.
 - [x] Thirteen focused tests passed; actual Chromium download and both PDF sheets visually checked for a three-dog family followed by a single dog. No runtime errors.

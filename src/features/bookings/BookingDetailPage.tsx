@@ -22,7 +22,7 @@ import { HotelGroomRequestsPanel } from "@/features/hotelGrooming/HotelGroomRequ
 import { HotelMoneyStrip } from "@/features/hotelCattery/HotelMoneyStrip";
 import { GroomerPicker } from "@/features/grooming/GroomerPicker";
 import { BookingGroomingPrefsBanner } from "@/features/grooming/instructions/BookingGroomingPrefsBanner";
-import { AddressGateBanner } from "./AddressGate";
+import { AddressGateBanner, ServiceAddressCard } from "./AddressGate";
 import { HotelReviewPanel } from "@/features/hotelCattery/HotelReviewPanel";
 
 const SERVICE_LABELS: Record<string, string> = {
@@ -170,6 +170,7 @@ export default function BookingDetailPage() {
             <div className="space-y-6">
               <PinnedNotesBanner customerId={b.customer_id} tenantId={tenantId} />
               <AddressGateBanner booking={b as any} tenantId={tenantId} />
+              <ServiceAddressCard booking={b} tenantId={tenantId} />
               {!b.service_type.startsWith("hotel") && <BookingVaccinationGate
                 bookingId={b.id}
                 overriddenBy={(b as any).vax_override_by}
