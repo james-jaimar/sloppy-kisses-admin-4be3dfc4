@@ -1,5 +1,6 @@
 import type { jsPDF as JsPDF } from "jspdf";
 import type { GroomJobRow, PetAlerts } from "./queries";
+import { groupGroomDayJobs } from "@/features/grooming/dayNumbers";
 import type {
   BookingInstructions,
   InstructionGroup,
@@ -70,7 +71,7 @@ function bookingPreferences(
   };
 }
 
-/** One card per dog. A saved visit brief wins; otherwise that dog's defaults are used. */
+/** Families follow persisted waiting numbers; cards pack continuously, one per dog. */
 export function buildGroomingJobCards(opts: {
   jobs: GroomJobRow[];
   waitingNumbers: Map<string, number>;
@@ -78,11 +79,22 @@ export function buildGroomingJobCards(opts: {
   alerts?: Record<string, PetAlerts>;
   dateLabel: string;
 }): GroomingJobCard[] {
-  return opts.jobs.flatMap((job) => job.pets.map((pet) => ({
+  const numberFor = (job: GroomJobRow, petId: string) =>
+    opts.waitingNumbers.get(`${job.id}:${petId}`) ?? job.waiting_number ?? null;
+  const families = groupGroomDayJobs(opts.jobs.map((job) => ({ ...job, station: job.groomer })));
+  const familyNumber = (family: GroomJobRow[]) => Math.min(
+    ...family.flatMap((job) => job.pets.map((pet) => numberFor(job, pet.id) ?? Infinity)),
+  );
+  families.sort((a, b) => {
+    const left = familyNumber(a);
+    const right = familyNumber(b);
+    return left === right ? 0 : left < right ? -1 : 1;
+  });
+  return families.flat().flatMap((job) => job.pets.map((pet) => ({
     key: `${job.id}:${pet.id}`,
     job,
     pet,
-    waitingNumber: opts.waitingNumbers.get(`${job.id}:${pet.id}`) ?? null,
+    waitingNumber: numberFor(job, pet.id),
     dateLabel: opts.dateLabel,
     preferences: bookingPreferences(job, pet.id, opts.catalog),
     alerts: opts.alerts?.[pet.id] ?? null,

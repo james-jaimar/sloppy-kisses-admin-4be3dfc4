@@ -1,3 +1,8 @@
+## Grooming card family packing (12 Dec 2026)
+- [x] Order cards by persisted family waiting number, retaining family groups and continuous left/right packing across sheets.
+- [x] Thirteen focused tests passed; actual Chromium download and both PDF sheets visually checked for a three-dog family followed by a single dog. No runtime errors.
+- [ ] Signed-in Daily Lists walkthrough requires a staff session on the external sign-in service; generator and download checked independently.
+
 ## Invoice email attachments (11 Dec 2026)
 - [x] Require validated PDFs on automatic invoice-issued/reminder/paid emails and POS receipts; generation failures stop delivery. Six edge-function tests passed; dispatcher deployed live.
 - [x] Reviewed 10–11 December SAST sent emails; queued 17 outstanding invoices without PDFs, excluding paid invoices and already-corrected sends. Invoice and payment values unchanged.

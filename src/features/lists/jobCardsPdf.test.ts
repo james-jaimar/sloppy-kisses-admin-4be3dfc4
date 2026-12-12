@@ -99,6 +99,40 @@ describe("grooming job card preferences", () => {
 });
 
 describe("two-up A5 PDF", () => {
+  it("orders families by waiting number rather than time and keeps separate family appointments together", () => {
+    const first = { ...job("first", [pets[0]]), waiting_number: 1, start_at: "2026-12-11T10:00:00Z" };
+    const sibling = { ...job("sibling", [pets[1]]), waiting_number: 1, start_at: "2026-12-11T12:00:00Z" };
+    const second = { ...job("second", [pets[0]]), customer_id: "customer-2", waiting_number: 2, start_at: "2026-12-11T06:00:00Z" };
+    const unknown = { ...job("unknown", [pets[0]]), customer_id: null, waiting_number: null, start_at: "2026-12-11T05:00:00Z" };
+    const jobs = [unknown, sibling, second, first];
+    const cards = buildGroomingJobCards({ jobs, waitingNumbers: new Map(), catalog: catalog(), dateLabel: "12 Dec 2026" });
+    expect(cards.map((card) => card.job.id)).toEqual(["first", "sibling", "second", "unknown"]);
+    expect(cards.map((card) => card.waitingNumber)).toEqual([1, 1, 2, null]);
+    expect(jobs.map((job) => job.id)).toEqual(["unknown", "sibling", "second", "first"]);
+  });
+
+  it("packs two single-dog families onto one sheet", async () => {
+    const jobs = [
+      { ...job("second", [pets[1]]), customer_id: "customer-2", waiting_number: 2 },
+      { ...job("first", [pets[0]]), waiting_number: 1 },
+    ];
+    const cards = buildGroomingJobCards({ jobs, waitingNumbers: new Map(), catalog: catalog(), dateLabel: "12 Dec 2026" });
+    expect(cards.map((card) => card.waitingNumber)).toEqual([1, 2]);
+    expect((await createGroomingJobCardsDoc(cards, catalog())).getNumberOfPages()).toBe(1);
+  });
+
+  it("packs a three-dog family then a single dog across two sheets without a family page break", async () => {
+    const thirdPet = { ...pets[0], id: "pet-3", name: "Max" };
+    const jobs = [
+      { ...job("second", [{ ...pets[0], id: "pet-4" }]), customer_id: "customer-2", waiting_number: 2 },
+      { ...job("first", [...pets, thirdPet]), waiting_number: 1 },
+    ];
+    const cards = buildGroomingJobCards({ jobs, waitingNumbers: new Map(), catalog: catalog(), dateLabel: "12 Dec 2026" });
+    expect(cards.map((card) => card.waitingNumber)).toEqual([1, 1, 1, 2]);
+    expect(cards.map((card) => card.pet.id)).toEqual(["pet-1", "pet-2", "pet-3", "pet-4"]);
+    expect((await createGroomingJobCardsDoc(cards, catalog())).getNumberOfPages()).toBe(2);
+  });
+
   it("prints two cards per landscape A4 page and leaves the odd final right card blank", async () => {
     const secondJob = { ...job("booking-2", [pets[0]]), id: "booking-2" };
     const cards = buildGroomingJobCards({ jobs: [job(), secondJob], waitingNumbers: new Map(), catalog: catalog(), dateLabel: "11 Dec 2026" });
