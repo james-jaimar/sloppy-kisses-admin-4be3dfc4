@@ -405,5 +405,5 @@
 - [x] Add approved gross CSV parsing, SK typo normalisation and receipt-based deduplication; retain receipt/source/time alongside FNB statements.
 - [x] Match same-day existing card payments first, then unique SK/exact outstanding invoices; retain drafts, tips and ambiguity for manual review.
 - [x] Route batch and split recording through the atomic permission-checked payment operation with source-specific method/time and single-invoice Xero links.
-- [ ] Run parser/matcher/upload/payment regressions, database rollback checks and real CSV browser read.
+- [x] All 47 reconciliation regressions passed; database rollback checks verified Yoco/FNB methods and times, balances, audit, retry safety and anonymous rejection. Chromium uploaded the real CSV twice with mocked records: 56 approved transactions, three skipped, R36,731.95 gross, identical receipt identities and no financial writes/page errors. Preview build OK.
 - [ ] Signed-in live upload/recording walkthrough waits on a staff session; this external Supabase project cannot mint one for testing.
