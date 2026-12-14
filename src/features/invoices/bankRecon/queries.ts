@@ -4,7 +4,7 @@ import { paymentRefreshKeys } from "@/features/shared/payments/invoiceSummary";
 import { createMatcher, type MatchData } from "./matcher";
 import type { StatementTxn } from "./statementParser";
 import { sessionLines } from "./session";
-import type { SplitAllocation } from "./splitAllocation";
+import type { SettledPortion, SplitAllocation } from "./splitAllocation";
 
 const db = supabase as any;
 
@@ -143,11 +143,12 @@ export function useRecordMatched(tenantId: string) {
 export function useRecordBankSplit(tenantId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ lineId, customerId, allocations }: { lineId: string; customerId: string; allocations: SplitAllocation[] }) => {
+    mutationFn: async ({ lineId, customerId, allocations, settled = [] }: { lineId: string; customerId: string; allocations: SplitAllocation[]; settled?: SettledPortion[] }) => {
       const { data, error } = await supabase.rpc("record_bank_statement_payment" as any, {
         p_line_id: lineId,
         p_customer_id: customerId,
         p_allocations: allocations,
+        p_settled: settled,
       });
       if (error) throw error;
       return data;
@@ -155,6 +156,26 @@ export function useRecordBankSplit(tenantId: string) {
     onSuccess: (_result, input) => {
       qc.invalidateQueries({ queryKey: ["bank-lines", tenantId] });
       for (const key of paymentRefreshKeys(tenantId, "", input.allocations)) qc.invalidateQueries({ queryKey: key });
+    },
+  });
+}
+
+/** Recently paid invoices, offered as "already settled" portions of a bank payment. */
+export function useCustomerPaidInvoices(tenantId: string, customerId: string | null) {
+  return useQuery({
+    queryKey: ["customer-paid-invoices", tenantId, customerId],
+    enabled: Boolean(customerId),
+    queryFn: async () => {
+      const { data, error } = await db
+        .from("invoices")
+        .select("id, invoice_number, total, balance_due, issue_date")
+        .eq("tenant_id", tenantId)
+        .eq("customer_id", customerId)
+        .eq("status", "paid")
+        .order("issue_date", { ascending: false, nullsFirst: false })
+        .limit(24);
+      if (error) throw error;
+      return (data ?? []) as { id: string; invoice_number: string | null; total: number; balance_due: number; issue_date: string | null }[];
     },
   });
 }

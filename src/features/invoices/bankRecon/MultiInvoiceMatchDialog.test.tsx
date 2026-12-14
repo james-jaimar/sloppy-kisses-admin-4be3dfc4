@@ -19,6 +19,10 @@ vi.mock("../queries", () => ({
 }));
 vi.mock("./queries", () => ({
   useRecordBankSplit: () => ({ mutateAsync: mocks.record, isPending: false }),
+  useCustomerPaidInvoices: () => ({
+    data: [{ id: "paid", invoice_number: "INV-09999", total: 555, balance_due: 0, issue_date: "2026-10-01" }],
+    isLoading: false,
+  }),
 }));
 
 const line = {
@@ -47,6 +51,7 @@ describe("multi-invoice bank matching", () => {
       allocations: [
         { invoice_id: "one", amount: 400 }, { invoice_id: "two", amount: 300 }, { invoice_id: "three", amount: 300 },
       ],
+      settled: [],
     }));
     expect(mocks.close).toHaveBeenCalled();
   });
@@ -57,5 +62,21 @@ describe("multi-invoice bank matching", () => {
     expect(screen.getByRole("button", { name: "Record & reconcile" })).toBeDisabled();
     expect(screen.getByRole("alert")).toHaveTextContent("INV-10001");
     expect(mocks.record).not.toHaveBeenCalled();
+  });
+
+  it("records only the open part when the rest was already settled on a paid invoice and in Xero", async () => {
+    render(<MultiInvoiceMatchDialog tenantId="tenant" line={line} onClose={mocks.close} />);
+    fireEvent.change(screen.getByLabelText("Amount for INV-10001"), { target: { value: "400" } });
+    fireEvent.click(screen.getByRole("button", { name: /Already settled portions/ }));
+    fireEvent.change(screen.getByLabelText("Settled amount for INV-09999"), { target: { value: "500" } });
+    fireEvent.change(screen.getByLabelText("Other settled amount"), { target: { value: "100" } });
+    expect(screen.getByRole("button", { name: "Record & reconcile" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Other settled note"), { target: { value: "Old Xero invoice" } });
+    fireEvent.click(screen.getByRole("button", { name: "Record & reconcile" }));
+    await waitFor(() => expect(mocks.record).toHaveBeenCalledWith({
+      lineId: "line", customerId: "customer",
+      allocations: [{ invoice_id: "one", amount: 400 }],
+      settled: [{ invoice_id: "paid", amount: 500 }, { invoice_id: null, note: "Old Xero invoice", amount: 100 }],
+    }));
   });
 });

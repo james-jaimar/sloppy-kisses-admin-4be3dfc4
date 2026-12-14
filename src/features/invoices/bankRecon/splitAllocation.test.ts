@@ -32,4 +32,15 @@ const invoices: SplitInvoice[] = [
       { invoice_id: "oct", amount: 300 }, { invoice_id: "oct", amount: 255 },
     ], 555)).toBe("An invoice can only be allocated once");
   });
+
+  it("accepts a deposit whose rest was already settled, but caps a paid invoice at its total and needs a note otherwise", () => {
+    const open = [{ id: "dec", invoice_number: "INV-70140", balance_due: 555 }];
+    const paid = [{ id: "oct", invoice_number: "INV-66911", total: 555 }];
+    expect(splitAllocationError(open, [{ invoice_id: "dec", amount: 555 }], 1665,
+      [{ invoice_id: "oct", amount: 555 }, { note: "INV-67922 in Xero", amount: 555 }], paid)).toBeNull();
+    expect(splitAllocationError(open, [{ invoice_id: "dec", amount: 555 }], 1665,
+      [{ invoice_id: "oct", amount: 1110 }], paid)).toBe("Settled amount exceeds the total of INV-66911");
+    expect(splitAllocationError(open, [{ invoice_id: "dec", amount: 555 }], 1110,
+      [{ note: " ", amount: 555 }], paid)).toBe("Add a note for the other settled amount");
+  });
 });
