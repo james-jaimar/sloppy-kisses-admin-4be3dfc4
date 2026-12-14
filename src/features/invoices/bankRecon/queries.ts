@@ -4,6 +4,7 @@ import { paymentRefreshKeys } from "@/features/shared/payments/invoiceSummary";
 import { createMatcher, type MatchData } from "./matcher";
 import type { StatementTxn } from "./statementParser";
 import { sessionLines } from "./session";
+import type { SplitAllocation } from "./splitAllocation";
 
 const db = supabase as any;
 
@@ -12,6 +13,7 @@ export interface BankLine {
   line_hash: string; statement_name: string | null; invoice_id: string | null; customer_id: string | null; payment_id: string | null;
   invoice: { id: string; invoice_number: string | null; balance_due: number; customer: { full_name: string | null } | null } | null;
   customer: { full_name: string | null; customer_number: string | null } | null;
+  payment: { id: string; payment_allocations: { amount: number; invoice: { invoice_number: string | null } | null }[] } | null;
 }
 
 async function fetchAll(build: (from: number, to: number) => any) {
@@ -29,7 +31,7 @@ export function useBankLines(tenantId: string | null) {
     queryKey: ["bank-lines", tenantId],
     enabled: Boolean(tenantId),
     queryFn: async (): Promise<BankLine[]> => fetchAll((a, b) => db.from("bank_statement_lines")
-      .select("*, invoice:invoices(id, invoice_number, balance_due, customer:customers(full_name)), customer:customers(full_name, customer_number)")
+      .select("*, invoice:invoices(id, invoice_number, balance_due, customer:customers(full_name)), customer:customers(full_name, customer_number), payment:payments(id, payment_allocations(amount, invoice:invoices(invoice_number)))")
       .eq("tenant_id", tenantId).order("txn_date").order("created_at").range(a, b)),
   });
 }
@@ -133,6 +135,26 @@ export function useRecordMatched(tenantId: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["bank-lines", tenantId] });
       for (const k of paymentRefreshKeys(tenantId, "")) qc.invalidateQueries({ queryKey: k });
+    },
+  });
+}
+
+/** Records one shared bank payment and its invoice allocations atomically. */
+export function useRecordBankSplit(tenantId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ lineId, customerId, allocations }: { lineId: string; customerId: string; allocations: SplitAllocation[] }) => {
+      const { data, error } = await supabase.rpc("record_bank_statement_payment" as any, {
+        p_line_id: lineId,
+        p_customer_id: customerId,
+        p_allocations: allocations,
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (_result, input) => {
+      qc.invalidateQueries({ queryKey: ["bank-lines", tenantId] });
+      for (const key of paymentRefreshKeys(tenantId, "", input.allocations)) qc.invalidateQueries({ queryKey: key });
     },
   });
 }

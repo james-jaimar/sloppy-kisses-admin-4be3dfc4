@@ -9,6 +9,7 @@ import { pdfToLines } from "./pdfText";
 import { parseStatementLines } from "./statementParser";
 import { sessionLines } from "./session";
 import { useBankLines, useImportStatement, useRecordMatched, useRematch, useSetLine, findInvoiceByNumber, type BankLine } from "./queries";
+import { MultiInvoiceMatchDialog } from "./MultiInvoiceMatchDialog";
 
 const STATUSES: { code: string; label: string; tone: string }[] = [
   { code: "matched", label: "Ready to record", tone: "bg-sk-green-soft text-sk-green" },
@@ -132,8 +133,10 @@ export function BankReconTab({ tenantId }: { tenantId: string }) {
 function LineRow({ line, tenantId, canEdit }: { line: BankLine; tenantId: string; canEdit: boolean }) {
   const setLine = useSetLine(tenantId);
   const [inv, setInv] = useState("");
+  const [splitOpen, setSplitOpen] = useState(false);
   const s = statusOf(line.status);
   const editable = canEdit && !["reconciled"].includes(line.status);
+  const splitAllocations = line.payment?.payment_allocations ?? [];
 
   async function matchTo() {
     const found = await findInvoiceByNumber(tenantId, inv);
@@ -144,30 +147,41 @@ function LineRow({ line, tenantId, canEdit }: { line: BankLine; tenantId: string
   }
 
   return (
-    <tr className="border-b last:border-0 align-top">
-      <td className="whitespace-nowrap px-4 py-2">{format(parseISO(line.txn_date), "dd MMM yyyy")}</td>
-      <td className="px-4 py-2">{line.description}<div className="text-xs text-muted-foreground">{line.match_reason}</div></td>
-      <td className="px-4 py-2 text-right font-semibold tabular-nums">{fmtZar(Number(line.amount))}</td>
-      <td className="px-4 py-2"><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${s.tone}`}>{s.label}</span></td>
-      <td className="px-4 py-2">
-        {line.invoice ? <><div className="font-medium">{line.invoice.invoice_number}</div><div className="text-xs text-muted-foreground">{line.invoice.customer?.full_name} · balance {fmtZar(Number(line.invoice.balance_due))}</div></>
-          : line.customer ? <div className="text-xs text-muted-foreground">Possible: {line.customer.full_name} {line.customer.customer_number}</div> : <span className="text-xs text-muted-foreground">—</span>}
-      </td>
-      <td className="px-4 py-2">
-        {editable && (
-          <div className="flex items-center justify-end gap-2">
-            {(line.status === "needs_manual" || line.status === "matched") && (
-              <form onSubmit={(e) => { e.preventDefault(); matchTo(); }} className="flex gap-1">
-                <input value={inv} onChange={(e) => setInv(e.target.value)} placeholder="Invoice no." aria-label="Invoice number" className="h-8 w-28 rounded-md border bg-background px-2 text-xs" />
-                <button disabled={!inv.trim()} className="h-8 rounded-md border px-2 text-xs font-semibold hover:bg-muted disabled:opacity-50">Match</button>
-              </form>
-            )}
-            {line.status === "ignored"
-              ? <button onClick={() => setLine.mutate({ id: line.id, patch: { status: "needs_manual", match_reason: "Restored for review" } })} className="h-8 rounded-md border px-2 text-xs hover:bg-muted">Restore</button>
-              : <button onClick={() => setLine.mutate({ id: line.id, patch: { status: "ignored", invoice_id: null } })} className="h-8 rounded-md border px-2 text-xs hover:bg-muted">Ignore</button>}
-          </div>
-        )}
-      </td>
-    </tr>
+    <>
+      <tr className="border-b last:border-0 align-top">
+        <td className="whitespace-nowrap px-4 py-2">{format(parseISO(line.txn_date), "dd MMM yyyy")}</td>
+        <td className="px-4 py-2">{line.description}<div className="text-xs text-muted-foreground">{line.match_reason}</div></td>
+        <td className="px-4 py-2 text-right font-semibold tabular-nums">{fmtZar(Number(line.amount))}</td>
+        <td className="px-4 py-2"><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${s.tone}`}>{s.label}</span></td>
+        <td className="px-4 py-2">
+          {splitAllocations.length ? (
+            <div>
+              <div className="font-medium">Split across {splitAllocations.length} invoices</div>
+              {splitAllocations.map((allocation, index) => <div key={`${allocation.invoice?.invoice_number}-${index}`} className="text-xs text-muted-foreground">{allocation.invoice?.invoice_number} · {fmtZar(Number(allocation.amount))}</div>)}
+            </div>
+          ) : line.invoice ? <><div className="font-medium">{line.invoice.invoice_number}</div><div className="text-xs text-muted-foreground">{line.invoice.customer?.full_name} · balance {fmtZar(Number(line.invoice.balance_due))}</div></>
+            : line.customer ? <div className="text-xs text-muted-foreground">{line.status === "reconciled" ? "Customer" : "Possible"}: {line.customer.full_name} {line.customer.customer_number}</div> : <span className="text-xs text-muted-foreground">—</span>}
+        </td>
+        <td className="px-4 py-2">
+          {editable && (
+            <div className="flex items-center justify-end gap-2">
+              {(line.status === "needs_manual" || line.status === "matched") && (
+                <>
+                  <button onClick={() => setSplitOpen(true)} className="h-8 whitespace-nowrap rounded-md border px-2 text-xs font-semibold hover:bg-muted">Split / Multi</button>
+                  <form onSubmit={(e) => { e.preventDefault(); matchTo(); }} className="flex gap-1">
+                    <input value={inv} onChange={(e) => setInv(e.target.value)} placeholder="Invoice no." aria-label="Invoice number" className="h-8 w-28 rounded-md border bg-background px-2 text-xs" />
+                    <button disabled={!inv.trim()} className="h-8 rounded-md border px-2 text-xs font-semibold hover:bg-muted disabled:opacity-50">Match</button>
+                  </form>
+                </>
+              )}
+              {line.status === "ignored"
+                ? <button onClick={() => setLine.mutate({ id: line.id, patch: { status: "needs_manual", match_reason: "Restored for review" } })} className="h-8 rounded-md border px-2 text-xs hover:bg-muted">Restore</button>
+                : <button onClick={() => setLine.mutate({ id: line.id, patch: { status: "ignored", invoice_id: null } })} className="h-8 rounded-md border px-2 text-xs hover:bg-muted">Ignore</button>}
+            </div>
+          )}
+        </td>
+      </tr>
+      {splitOpen && <MultiInvoiceMatchDialog tenantId={tenantId} line={line} onClose={() => setSplitOpen(false)} />}
+    </>
   );
 }
