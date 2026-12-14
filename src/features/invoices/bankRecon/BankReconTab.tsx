@@ -88,7 +88,7 @@ export function BankReconTab({ tenantId }: { tenantId: string }) {
       <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4">
         <div className="mr-auto">
           <h2 className="font-semibold">Bank statement reconciliation</h2>
-          <p className="text-sm text-muted-foreground">Upload FNB statement PDFs. Payments are matched by invoice, quote or SK number, or by customer/dog name — always with the exact amount. Anything else waits for a manual check.</p>
+          <p className="text-sm text-muted-foreground">Upload FNB monthly statements or Transaction History PDFs. Payments are matched by invoice, quote or SK number, or by customer/dog name — always with the exact amount. Anything else waits for a manual check.</p>
         </div>
         <input ref={fileRef} aria-label="Bank statement PDF" type="file" accept="application/pdf" hidden onChange={(e) => onFiles(e.target.files)} />
         {canRecord && <button disabled={working} onClick={() => fileRef.current?.click()} className="inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-sm font-semibold hover:bg-muted disabled:opacity-50"><Upload className="h-4 w-4" /> Upload statement</button>}

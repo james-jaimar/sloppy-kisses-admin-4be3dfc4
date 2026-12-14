@@ -379,3 +379,8 @@
 - [x] Fix PDF worker loading for SPA hosting: bundle the installed worker in a JavaScript blob; real October/November production-bundle uploads and repeat upload passed, with no worker/CDN requests or PDF runtime errors. Thirteen focused tests passed. No payments recorded during checks.
 - [ ] Signed-in Bank recon upload walkthrough: external unmanaged authentication cannot supply a session; production reader tested separately. Updated frontend awaits the team's Amplify deployment.
 - [ ] Owner to upload October and November statements and review the manual queue
+
+## FNB Transaction History PDF support (14 Dec 2026)
+- [x] Add full-year, five-column history parsing with wrapped references, credits only and stable per-format hashes; retain monthly parsing and exact matching rules.
+- [x] All 24 reconciliation regressions passed; Chromium read the supplied PDF twice: 833 incoming credits spanning 9 October–14 December, wrapped references intact, identical repeat hashes and no page-text contamination. No records saved or payments recorded; preview build OK.
+- [ ] Signed-in Bank recon import walkthrough requires an available staff session; actual PDF reader/parser verified separately.

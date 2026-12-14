@@ -3,3 +3,4 @@
 - Bank statement PDF workers use the installed pdfjs-dist source in a page-lifetime JavaScript blob, avoiding SPA-host .mjs rewrites and CDN version drift; destroy each parsed document to release worker resources.
 - Bank recon uploads and re-checks scope fresh matchers and displayed/recordable rows to the current PDF's line hashes; Clear session resets only the view, preserving persisted history and payments and preventing earlier uploads from reserving new-session invoice balances.
 - Invoice list loads a date window server-side (default this month, presets in invoiceRange.ts); undated drafts always included.
+- Bank PDF parsing supports monthly statements and year-bearing FNB Transaction History with wrapped references; preserve legacy monthly hashes and use the amount CR/DR column (not the balance) to select credits so format support cannot change matching rules.
