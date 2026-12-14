@@ -366,9 +366,16 @@ Deno.serve(async (req) => {
       }
       let rendered = render(tpl.body, ctx);
       const isHtml = (tpl as any).body_format === "html" || looksLikeHtml(rendered);
-      if (ev.channel === "email" && ["invoice_issued", "invoice_reminder"].includes(ev.event_type) && invoiceContext?.payment_url && !rendered.includes(invoiceContext.payment_url)) {
-        const safeUrl = String(invoiceContext.payment_url).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        rendered += isHtml ? `<p><a href="${safeUrl}">View invoice &amp; pay with Yoco</a></p>` : `\n\nView invoice & pay with Yoco: ${invoiceContext.payment_url}`;
+      const payCta = ev.channel === "email" && ["invoice_issued", "invoice_reminder"].includes(ev.event_type) && invoiceContext?.payment_url
+        ? {
+          label: `Pay R${Number(invoiceRes.data?.balance_due ?? 0).toFixed(2)} securely online`,
+          url: String(invoiceContext.payment_url),
+          caption: "Card payment via Yoco · takes under a minute",
+        }
+        : null;
+      // The button carries the link in HTML; plain text keeps a readable link.
+      if (payCta && !isHtml && !rendered.includes(payCta.url)) {
+        rendered += `\n\nPay securely online with Yoco: ${payCta.url}`;
       }
       if (isGroup && !/\{\{\s*schedule\s*\}\}/.test(tpl.body)) {
         const heading = "Your visit details:";
@@ -400,7 +407,7 @@ Deno.serve(async (req) => {
       }
       // WhatsApp/SMS always get the plain-text form.
       const body = isHtml ? htmlToText(rendered) : rendered;
-      const html = renderBrandedHtml(brand, tenantName, isHtml ? rendered : body, { isHtml });
+      const html = renderBrandedHtml(brand, tenantName, isHtml ? rendered : body, { isHtml, cta: payCta });
 
       if (ev.channel === "email") {
         if (ev.payload?.grooming_scheduled_release !== true && ev.payload?.pos_paid_receipt !== true) {

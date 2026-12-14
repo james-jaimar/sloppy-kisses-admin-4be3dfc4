@@ -160,6 +160,9 @@ Deno.serve(async (req) => {
       ? `Reminder: invoice ${inv.invoice_number}`
       : `Invoice ${inv.invoice_number}`,
     preheader: `Balance due R${Number(inv.balance_due).toFixed(2)}`,
+    cta: ctx.invoice.payment_url
+      ? { label: `Pay R${Number(inv.balance_due).toFixed(2)} securely online`, url: ctx.invoice.payment_url, caption: "Card payment via Yoco · takes under a minute" }
+      : null,
   });
 
 

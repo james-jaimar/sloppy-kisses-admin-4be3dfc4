@@ -67,7 +67,13 @@ export function renderBrandedHtml(
   brand: TenantBrand | null,
   tenantName: string,
   bodyText: string,
-  opts?: { isHtml?: boolean; heading?: string | null; preheader?: string | null },
+  opts?: {
+    isHtml?: boolean;
+    heading?: string | null;
+    preheader?: string | null;
+    /** Prominent call-to-action button shown above the message, e.g. online payment. */
+    cta?: { label: string; url: string; caption?: string | null } | null;
+  },
 ): string {
   const primary = brand?.primary_colour ?? "#F26D6D";
   const name = brand?.name ?? tenantName;
@@ -80,6 +86,19 @@ export function renderBrandedHtml(
     : escapeHtml(bodyText).replace(/\n/g, "<br/>");
   const heading = opts?.heading
     ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:0 0 20px;"><h1 style="margin:0;font-size:22px;line-height:28px;mso-line-height-rule:exactly;color:#1f2028;">${escapeHtml(opts.heading)}</h1></td></tr></table>`
+    : "";
+  const cta = opts?.cta && /^https?:\/\//i.test(opts.cta.url)
+    ? (() => {
+      const href = escapeHtml(opts.cta!.url);
+      const label = escapeHtml(opts.cta!.label);
+      const caption = opts.cta!.caption
+        ? `<div style="font-size:13px;line-height:18px;color:#5b5e68;padding-top:10px;">${escapeHtml(opts.cta!.caption)}</div>`
+        : "";
+      return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="padding:4px 0 28px;">
+<!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" href="${href}" style="height:52px;v-text-anchor:middle;width:300px;" arcsize="50%" stroke="f" fillcolor="${primary}"><center style="color:#ffffff;font-size:17px;font-weight:bold;">${label}</center></v:roundrect><![endif]-->
+<!--[if !mso]><!--><a href="${href}" target="_blank" style="display:inline-block;background:${primary};color:#ffffff;font-size:17px;font-weight:700;line-height:20px;text-decoration:none;padding:16px 36px;border-radius:999px;box-shadow:0 6px 16px rgba(0,0,0,.12);">${label}</a><!--<![endif]-->
+${caption}</td></tr></table>`;
+    })()
     : "";
   const preheader = opts?.preheader
     ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(opts.preheader)}</div>`
@@ -99,6 +118,7 @@ export function renderBrandedHtml(
       </td></tr>
       <tr><td style="padding:36px 40px 40px;">
         ${heading}
+        ${cta}
         <div style="font-size:15px;line-height:1.6;color:#1f2028;">${bodyHtml}</div>
         <hr style="border:none;border-top:1px solid #eceef1;margin:32px 0 20px;" />
         <p style="font-size:12px;color:#8a8d97;margin:0;">Sent by ${escapeHtml(name)}${
