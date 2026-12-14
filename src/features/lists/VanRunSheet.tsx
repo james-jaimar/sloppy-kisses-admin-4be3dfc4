@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { fmtTime, usePetAlerts, useVanSheet } from "./queries";
 import { downloadSheetPdf, PdfButton, pdfDay } from "./sheetPdf";
 import { AlertChips, EmptyState, Sheet, TABLE, TD, TH, Tick } from "./sheetUi";
+import { familyStopRows } from "@/features/mobileVans/familyStops";
 
 /** Mobile van route sheet: stops in order with address, access notes and sign-off. */
 export function VanRunSheet({
@@ -27,7 +28,11 @@ export function VanRunSheet({
       list.push(s);
       m.set(s.van, list);
     }
-    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([van, list]) => {
+      const rows = familyStopRows(list);
+      return { van, rows, dogCount: list.reduce((n, s) => n + s.pets.length, 0),
+        stopCount: rows.filter((r) => r.numberLabel).length };
+    });
   }, [stops]);
 
   if (!stops.length) {
@@ -41,11 +46,11 @@ export function VanRunSheet({
   const pdf = () => downloadSheetPdf({
     title: "Van route", subtitle: dayLabel, landscape: true, fileName: `van-routes-${pdfDay(day)}.pdf`,
     total: { value: stops.reduce((n, s) => n + s.pets.length, 0), label: "dogs", sub: `${byVan.length} van${byVan.length === 1 ? "" : "s"}` },
-    sections: byVan.map(([van, list]) => ({
+    sections: byVan.map(({van, rows, dogCount, stopCount}) => ({
       heading: `Van route · ${van}`,
-      counts: `${list.reduce((n, s) => n + s.pets.length, 0)} dogs · ${list.length} stops    Driver: ______________`,
+      counts: `${dogCount} dogs · ${stopCount} stops    Driver: ______________`,
       columns: [{ label: "#", width: 10, big: true }, { label: "Time", width: 16 }, { label: "Dog & breed", width: 48 }, { label: "Owner", width: 40 }, { label: "Address & access" }, { label: "Service", width: 45 }, { label: "Arrived / Done", width: 28 }],
-      rows: list.map((s, i) => [String(i + 1), fmtTime(s.start_at),
+      rows: rows.map(({appointment: s, numberLabel}) => [numberLabel, fmtTime(s.start_at),
         s.pets.map((p) => [p.name ?? "Pet", p.breed ? `(${p.breed})` : "", (alerts[p.id]?.alerts ?? []).join(", ")].filter(Boolean).join(" ")).join("\n"),
         `${s.customer_name}${showPhone && s.customer_mobile ? `\n${s.customer_mobile}` : ""}`,
         [s.address, s.access_notes].filter(Boolean).join("\n"),
@@ -57,14 +62,14 @@ export function VanRunSheet({
   return (
     <>
       <PdfButton onClick={pdf} />
-      {byVan.map(([van, list]) => (
+      {byVan.map(({van, rows, dogCount, stopCount}) => (
         <Sheet
           key={van}
           title={`Van route · ${van}`}
           subtitle={dayLabel}
           meta={
             <>
-              <div><span className="text-lg font-black">{list.reduce((n, s) => n + s.pets.length, 0)} dogs</span> · {list.length} stops</div>
+              <div><span className="text-lg font-black">{dogCount} dogs</span> · {stopCount} stops</div>
               <div>Driver: ______________</div>
             </>
           }
@@ -81,9 +86,9 @@ export function VanRunSheet({
               </tr>
             </thead>
             <tbody>
-              {list.map((s, i) => (
+              {rows.map(({appointment: s, numberLabel}) => (
                 <tr key={s.id} className="break-inside-avoid">
-                  <td className={TD}>{i + 1}</td>
+                  <td className={TD}><span className="text-xl font-black">{numberLabel}</span></td>
                   <td className={TD}><span className="font-bold">{fmtTime(s.start_at)}</span></td>
                   <td className={TD}>
                     {s.pets.map((p) => (

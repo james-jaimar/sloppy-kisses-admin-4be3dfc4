@@ -325,6 +325,10 @@ export function useHotelSheet(tenantId: string | null | undefined, day: Date) {
 
 export interface VanStopRow {
   id: string;
+  customer_id: string | null;
+  service_address_id: string | null;
+  resource_id: string | null;
+  booking_group_id: string | null;
   booking_number: string;
   start_at: string;
   van: string;
@@ -347,6 +351,7 @@ export function useVanSheet(tenantId: string | null | undefined, day: Date) {
         .from("bookings")
         .select(`
           id, booking_number, start_at, status, service_address_text,
+          customer_id, service_address_id, resource_id, booking_group_id,
           resource:resources(name),
           customer:customers(full_name, mobile, suburb),
           address:customer_addresses!bookings_service_address_id_fkey(formatted_address, address_line_1, address_line_2, suburb, access_notes, gate_code),
@@ -367,6 +372,10 @@ export function useVanSheet(tenantId: string | null | undefined, day: Date) {
           const addr = bookingAddress(b.service_address_text, a);
           return {
             id: b.id,
+            customer_id: b.customer_id ?? null,
+            service_address_id: b.service_address_id ?? null,
+            resource_id: b.resource_id ?? null,
+            booking_group_id: b.booking_group_id ?? null,
             booking_number: b.booking_number,
             start_at: b.start_at,
             van: b.resource?.name ?? "Unassigned",

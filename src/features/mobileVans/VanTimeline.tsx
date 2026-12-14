@@ -1,7 +1,9 @@
 import { Link } from "react-router-dom";
 import { AlertTriangle, Clock, MapPin, PawPrint, User } from "lucide-react";
 import { BookingStatusChip } from "@/features/bookings/statusMeta";
-import { PaymentChip } from "@/features/shared/payments/paymentFlags";
+import { PaymentChip, usePaymentFlag } from "@/features/shared/payments/paymentFlags";
+import { paymentCardTone } from "./paymentCardTone";
+import { cn } from "@/lib/utils";
 import { StayPlayChip } from "@/features/daycare/StayPlayBadge";
 import type { VanStop } from "./queries";
 import { AddressGateChip } from "@/features/bookings/AddressGate";
@@ -65,6 +67,7 @@ export function VanTimeline({
 }
 
 function StopCard({ stop }: { stop: VanStop }) {
+  const payment = usePaymentFlag(stop.id);
   const pet = stop.pets[0];
   const otherPets = stop.pets.length - 1;
   const suburb = stop.service_suburb || stop.customer?.suburb;
@@ -73,7 +76,7 @@ function StopCard({ stop }: { stop: VanStop }) {
     <Link
       to={`/admin/bookings/${stop.id}`}
       state={{ from: "/admin/mobile-vans" }}
-      className="sk-card block p-4 transition-shadow hover:shadow-md"
+      className={cn("sk-card block p-4 transition-shadow hover:shadow-md", paymentCardTone(payment?.status))}
     >
       <div className="flex items-start gap-4">
         <div className="w-16 text-right">
@@ -112,7 +115,7 @@ function StopCard({ stop }: { stop: VanStop }) {
                 {stop.package.name}
               </span>
             )}
-            <PaymentChip bookingId={stop.id} />
+            <PaymentChip bookingId={stop.id} showPaid />
             <StayPlayChip bookingId={stop.id} />
             {mins != null && (
               <span className="rounded bg-muted px-1.5 py-0.5 text-muted-foreground">

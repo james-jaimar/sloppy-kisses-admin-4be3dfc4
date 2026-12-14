@@ -1,0 +1,3 @@
+# Mobile van presentation
+- Use shared invoice payment flags for whole-card colours and explicit paid labels; unavailable balances stay neutral so missing access never implies payment.
+- Family daily-list rows use familyStops.ts and the reporting stop key (local day, van, customer, address); retain all dog appointments, print the number only once, and derive stop totals from the same rows for screen and PDF.

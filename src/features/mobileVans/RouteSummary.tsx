@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { AlertTriangle, MapPin, PlayCircle, CheckCheck, XCircle, Truck } from "lucide-react";
 import type { BookingStatus } from "@/features/bookings/queries";
 import { useUpdateVanBookingStatus, type MobileVanResource, type VanStop } from "./queries";
+import { mobileFamilyStopCount } from "./familyStops";
 
 function fmtTime(iso: string | null): string {
   if (!iso) return "—";
@@ -61,7 +62,7 @@ export function RouteSummary({
           <div className="flex-1 min-w-0">
             <div className="truncate text-sm font-semibold">{van?.name ?? "No van selected"}</div>
             <div className="text-xs text-muted-foreground">
-              {stops.length} stop{stops.length === 1 ? "" : "s"} · {totals.minutes} min grooming
+              {mobileFamilyStopCount(stops)} stops · {stops.reduce((n, s) => n + s.pets.length, 0)} dogs · {totals.minutes} min grooming
               {van?.home_suburb && ` · from ${van.home_suburb}`}
             </div>
           </div>

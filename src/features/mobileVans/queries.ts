@@ -26,6 +26,8 @@ export interface VanStop {
   service_address_id: string | null;
   service_place_id: string | null;
   service_suburb: string | null;
+  service_address_text?: string | null;
+  booking_group_id?: string | null;
   pets: { id: string; name: string | null; species: string | null; breed: string | null }[];
   package: { id: string; name: string; expected_minutes: number | null } | null;
 }
@@ -65,7 +67,7 @@ export function useMobileBookingsForDay(params: { tenantId: string | null | unde
         .from("bookings")
         .select(`
           id, booking_number, status, service_type, start_at, end_at, resource_id,
-          service_address_id, service_place_id, service_suburb,
+          service_address_id, service_place_id, service_suburb, service_address_text, booking_group_id,
           resource:resources(id, name),
           customer:customers(id, full_name, mobile, suburb),
           booking_pets(pet:pets(id, name, species, breed)),
@@ -92,6 +94,8 @@ export function useMobileBookingsForDay(params: { tenantId: string | null | unde
           service_address_id: b.service_address_id ?? null,
           service_place_id: b.service_place_id ?? null,
           service_suburb: b.service_suburb ?? null,
+          service_address_text: b.service_address_text ?? null,
+          booking_group_id: b.booking_group_id ?? null,
           pets: (b.booking_pets ?? []).map((bp: any) => bp.pet).filter(Boolean),
           package: det?.package ?? null,
         };

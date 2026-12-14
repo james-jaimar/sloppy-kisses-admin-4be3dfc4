@@ -10,6 +10,7 @@ import { PaymentFlagsProvider } from "@/features/shared/payments/paymentFlags";
 import { StayPlayFlagsProvider } from "@/features/daycare/StayPlayBadge";
 import { RouteSummary } from "./RouteSummary";
 import { UnassignedStrip } from "./UnassignedStrip";
+import { mobileFamilyStopCount } from "./familyStops";
 
 function startOfDay(d: Date) { const c = new Date(d); c.setHours(0,0,0,0); return c; }
 function addDays(d: Date, n: number) { const c = new Date(d); c.setDate(c.getDate() + n); return c; }
@@ -87,7 +88,7 @@ export default function MobileVansPage() {
           <>
             <div className="flex flex-wrap gap-2">
               {vans.map((v) => {
-                const count = (bookingsQ.data ?? []).filter((b) => b.resource_id === v.id).length;
+                const count = mobileFamilyStopCount((bookingsQ.data ?? []).filter((b) => b.resource_id === v.id));
                 const active = v.id === activeVanId;
                 return (
                   <button
@@ -122,6 +123,13 @@ export default function MobileVansPage() {
                 minGap={minGap}
                 maxGap={maxGap}
               />
+            </div>
+
+            <div className="flex flex-wrap gap-4 text-xs font-semibold" aria-label="Payment colour key">
+              <span className="text-sk-green">Green · Paid</span>
+              <span className="text-sk-orange">Amber · Unpaid</span>
+              <span className="text-destructive">Red · Overdue</span>
+              <span className="text-muted-foreground">Neutral · Not invoiced or balance unavailable</span>
             </div>
 
             <UnassignedStrip tenantId={tenantId} vans={vans} unassigned={unassigned} />

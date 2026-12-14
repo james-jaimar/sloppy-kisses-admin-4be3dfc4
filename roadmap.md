@@ -407,3 +407,9 @@
 - [x] Route batch and split recording through the atomic permission-checked payment operation with source-specific method/time and single-invoice Xero links.
 - [x] All 47 reconciliation regressions passed; database rollback checks verified Yoco/FNB methods and times, balances, audit, retry safety and anonymous rejection. Chromium uploaded the real CSV twice with mocked records: 56 approved transactions, three skipped, R36,731.95 gross, identical receipt identities and no financial writes/page errors. Preview build OK.
 - [ ] Signed-in live upload/recording walkthrough waits on a staff session; this external Supabase project cannot mint one for testing.
+
+## Mobile van payment cards and family stops (14 Dec 2026)
+- [x] Show paid/unpaid/overdue whole-card colours and explicit payment labels using existing invoice flags without changing payment rules.
+- [x] Share family-stop numbering/counts between daily lists and PDF, retaining every dog's visit details; van tab and summary counts use family stops too.
+- [x] 23 focused tests passed. Chromium exercised actual daily-list modules with 13 sample dogs across three vans, downloaded and visually inspected the three-page PDF: two family stops per van, blank continuation numbers, no download errors. Preview build OK.
+- [ ] Signed-in live van-card and daily-list walkthrough waits on a staff session; this external Supabase project cannot mint one. Sample daily-list/PDF browser check and real payment-provider component tests completed.

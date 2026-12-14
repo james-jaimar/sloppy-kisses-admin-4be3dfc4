@@ -5,7 +5,7 @@ import { VanTimeline } from "./VanTimeline";
 import type { VanStop } from "./queries";
 
 vi.mock("@/features/bookings/statusMeta", () => ({ BookingStatusChip: () => null }));
-vi.mock("@/features/shared/payments/paymentFlags", () => ({ PaymentChip: () => null }));
+vi.mock("@/features/shared/payments/paymentFlags", () => ({ PaymentChip: () => null, usePaymentFlag: () => undefined }));
 vi.mock("@/features/daycare/StayPlayBadge", () => ({ StayPlayChip: () => null }));
 
 const stop: VanStop = {
