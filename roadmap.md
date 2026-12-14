@@ -397,3 +397,6 @@
 - [x] Add full-year, five-column history parsing with wrapped references, credits only and stable per-format hashes; retain monthly parsing and exact matching rules.
 - [x] All 24 reconciliation regressions passed; Chromium read the supplied PDF twice: 833 incoming credits spanning 9 October–14 December, wrapped references intact, identical repeat hashes and no page-text contamination. No records saved or payments recorded; preview build OK.
 - [ ] Signed-in Bank recon import walkthrough requires an available staff session; actual PDF reader/parser verified separately.
+
+## Bank Recon: already-settled portions in Split / Multi (14 Dec 2026)
+- [x] Split dialog lists paid invoices and an "other settled" note/amount; only open-invoice parts become a payment; line reconciled with breakdown. Tests pass; signed-in staff walkthrough unchecked.

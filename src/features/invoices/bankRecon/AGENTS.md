@@ -1,0 +1,1 @@
+- Split payments may include "already settled" portions (paid invoices or noted older/Xero payments); only open-invoice allocations create a payment, so settled money is explained without double-counting income.
