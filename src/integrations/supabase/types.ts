@@ -10758,7 +10758,12 @@ export type Database = {
         Returns: undefined
       }
       record_bank_statement_payment: {
-        Args: { p_allocations: Json; p_customer_id: string; p_line_id: string }
+        Args: {
+          p_allocations: Json
+          p_customer_id: string
+          p_line_id: string
+          p_settled?: Json
+        }
         Returns: Json
       }
       record_manual_refund: {
