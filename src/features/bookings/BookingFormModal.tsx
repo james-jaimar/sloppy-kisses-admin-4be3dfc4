@@ -10,7 +10,6 @@ import { AlertTriangle, BadgeCheck, Plus } from "lucide-react";
 import { PetFormModal } from "@/features/pets/PetFormModal";
 import { ModalShell } from "@/components/modals/ModalShell";
 import { Button } from "@/components/ui/button";
-import { emailIssuedInvoice } from "@/features/invoices/autoEmail";
 import { useInvoicingSettings } from "@/features/invoices/queries";
 import { groomingInvoiceReleaseDay } from "@/features/grooming/invoiceRelease";
 import { useCustomerPets } from "@/features/customers/queries";
@@ -217,19 +216,19 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
   const [sendGroomingEmails, setSendGroomingEmails] = useState(true);
   const [bookingInProgress, setBookingInProgress] = useState(false);
 
-  /** One booking confirmation for the whole batch + each visit invoice emailed once. */
+  /** One booking confirmation for the batch; the notification pipeline owns every invoice email. */
   async function sendCombinedComms(bookingIds: string[]) {
-    try {
-      const { data: rows } = await supabase.from("bookings").select("id, invoice_id").in("id", bookingIds);
-      const invoiceIds = Array.from(
-        new Set((rows ?? []).map((r: any) => r.invoice_id as string | null).filter(Boolean) as string[]),
-      );
-      for (const id of invoiceIds) await emailIssuedInvoice(id);
-      await supabase.functions.invoke("send-notifications", {
-        body: { booking_id: bookingIds[0], group_booking_ids: bookingIds },
-      });
-    } catch (err) {
-      console.warn("Combined booking emails could not be sent", err);
+    for (const [index, bookingId] of bookingIds.entries()) {
+      try {
+        await supabase.functions.invoke("send-notifications", {
+          body: {
+            booking_id: bookingId,
+            ...(index === 0 ? { group_booking_ids: bookingIds } : {}),
+          },
+        });
+      } catch (err) {
+        console.warn("Combined booking emails could not be sent", err);
+      }
     }
   }
   const isDaycare = serviceType === "daycare" || serviceType === "daycare_assessment";

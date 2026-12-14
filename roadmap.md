@@ -1,3 +1,9 @@
+## Duplicate mobile invoice emails (14 Dec 2026)
+- [x] Remove the booking form's direct invoice send; dispatch each booking through the existing notification pipeline while retaining one combined confirmation and prompt per-visit invoice delivery.
+- [x] Add a shared 15-minute initial-invoice guard across direct sends and notification sends, matched by tenant, invoice and case-insensitive recipient; reminders, receipts and other recipients remain unaffected.
+- [x] Four duplicate-guard tests plus six existing attachment tests passed; both email functions deployed and non-sending health checks returned their expected validation responses. Preview build OK.
+- [ ] Signed-in staff booking/save/email walkthrough remains unavailable on the external sign-in service; no customer email was sent during verification.
+
 ## Multi-invoice bank payments (14 Dec 2026)
 - [x] Add an atomic, permission-checked Bank Recon split-payment action with exact-total, customer, balance and duplicate-invoice safeguards.
 - [x] Add customer search, oldest-first auto-fill, editable allocations and a visible split audit trail to Bank Recon.

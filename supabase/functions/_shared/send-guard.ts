@@ -17,6 +17,33 @@ export interface SendGate {
   reason: string | null;
 }
 
+export const INITIAL_INVOICE_RESEND_WINDOW_MS = 15 * 60 * 1000;
+const INITIAL_INVOICE_TEMPLATE_CODES = ["invoice_send", "notify.invoice_issued"];
+
+export interface InvoiceDeliveryLogRow {
+  to_email: string | null;
+  template_code: string | null;
+  created_at: string;
+}
+
+/** The direct invoice sender and notification dispatcher share one 15-minute guard. */
+export function hasRecentInitialInvoiceEmail(
+  rows: InvoiceDeliveryLogRow[],
+  recipient: string,
+  now = new Date(),
+): boolean {
+  const to = recipient.trim().toLowerCase();
+  const cutoff = now.getTime() - INITIAL_INVOICE_RESEND_WINDOW_MS;
+  return rows.some((row) => {
+    const sentAt = new Date(row.created_at).getTime();
+    return INITIAL_INVOICE_TEMPLATE_CODES.includes(row.template_code ?? "")
+      && row.to_email?.trim().toLowerCase() === to
+      && Number.isFinite(sentAt)
+      && sentAt >= cutoff
+      && sentAt <= now.getTime();
+  });
+}
+
 interface CommsGuardRow {
   sending_enabled: boolean | null;
   test_recipient_allowlist: string[] | null;
@@ -117,7 +144,29 @@ export async function guardSend(
     bookingId?: string | null;
   },
 ): Promise<SendGate> {
-  const gate = await checkSendAllowed(admin, args.tenantId, args.recipient);
+  let gate = await checkSendAllowed(admin, args.tenantId, args.recipient);
+  if (gate.allowed && args.invoiceId && INITIAL_INVOICE_TEMPLATE_CODES.includes(args.templateCode ?? "")) {
+    const now = new Date();
+    const cutoff = new Date(now.getTime() - INITIAL_INVOICE_RESEND_WINDOW_MS).toISOString();
+    const { data, error } = await admin
+      .from("email_log")
+      .select("to_email,template_code,created_at")
+      .eq("tenant_id", args.tenantId)
+      .eq("invoice_id", args.invoiceId)
+      .eq("status", "sent")
+      .in("template_code", INITIAL_INVOICE_TEMPLATE_CODES)
+      .gte("created_at", cutoff)
+      .order("created_at", { ascending: false })
+      .limit(20);
+    if (error) {
+      gate = { allowed: false, reason: `Duplicate invoice email check failed (${error.message}) — failing closed` };
+    } else if (hasRecentInitialInvoiceEmail((data ?? []) as InvoiceDeliveryLogRow[], args.recipient, now)) {
+      gate = {
+        allowed: false,
+        reason: `This invoice was already emailed to ${args.recipient} within the last 15 minutes. Wait before sending it again.`,
+      };
+    }
+  }
   if (!gate.allowed) {
     console.warn(`BLOCKED outbound email to ${args.recipient}: ${gate.reason}`);
     await logBlockedEmail(admin, { ...args, reason: gate.reason ?? "blocked" });
