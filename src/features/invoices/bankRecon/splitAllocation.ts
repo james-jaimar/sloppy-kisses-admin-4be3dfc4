@@ -48,7 +48,10 @@ export function splitAllocationError(
     total += cents(allocation.amount);
   }
   if (total !== cents(bankAmount)) {
-    return `Allocate the full bank payment: ${rands(cents(bankAmount) - total).toFixed(2)} remains`;
+    const difference = cents(bankAmount) - total;
+    return difference > 0
+      ? `Allocate the full bank payment: ${rands(difference).toFixed(2)} remains`
+      : `Allocations exceed the bank payment by ${rands(-difference).toFixed(2)}`;
   }
   return null;
 }
