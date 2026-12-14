@@ -33,10 +33,22 @@ function mount() {
   render(<MemoryRouter initialEntries={["/admin/invoices?tab=bank-recon&recon=all"]}><BankReconTab tenantId="tenant" /></MemoryRouter>);
 }
 function upload(name: string) {
-  fireEvent.change(screen.getByLabelText("Bank statement PDF"), { target: { files: [new File(["pdf"], name, { type: "application/pdf" })] } });
+  fireEvent.change(screen.getByLabelText("Bank statement PDF or Yoco CSV"), { target: { files: [new File(["pdf"], name, { type: "application/pdf" })] } });
 }
 
 describe("bank reconciliation clear and fresh upload", () => {
+  it("imports approved Yoco CSV rows without invoking the PDF reader or recording payments", async () => {
+    mount();
+    const csv = "sep=,\nReceipt,Date,Time,Status,Total (incl. tax),Currency,Note,Items\n2026/12/037040,2026/12/12,13:08:12,Approved,445,ZAR,SKO1870,Custom Amount\n2026/12/037041,2026/12/12,13:09:00,Aborted,445,ZAR,SK01870,Custom Amount\n";
+    const file = new File([csv], "Transactions.csv", { type: "text/csv" });
+    Object.defineProperty(file, "text", { value: async () => csv });
+    fireEvent.change(screen.getByLabelText("Bank statement PDF or Yoco CSV"), { target: { files: [file] } });
+    await waitFor(() => expect(mocks.import).toHaveBeenCalledWith({ name: "Transactions", txns: [expect.objectContaining({ source: "yoco", source_receipt: "2026/12/037040", description: expect.stringContaining("SK01870"), amount: 445 })] }));
+    await waitFor(() => expect(screen.getByText(/1 non-approved, non-positive or duplicate rows skipped/)).toBeInTheDocument());
+    expect(mocks.read).not.toHaveBeenCalled();
+    expect(mocks.record).not.toHaveBeenCalled();
+  });
+
   it("clears the current rows and recording actions without posting any payments", () => {
     mount();
     expect(screen.getByText(/October.*credit/)).toBeInTheDocument();

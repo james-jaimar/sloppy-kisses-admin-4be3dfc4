@@ -7,6 +7,7 @@ import { fmtZar } from "../status";
 import { useCan } from "@/components/auth/Can";
 import { pdfToLines } from "./pdfText";
 import { parseStatementLines } from "./statementParser";
+import { parseYocoCsv } from "./yocoParser";
 import { sessionLines } from "./session";
 import { useBankLines, useImportStatement, useRecordMatched, useRematch, useSetLine, findInvoiceByNumber, type BankLine } from "./queries";
 import { MultiInvoiceMatchDialog } from "./MultiInvoiceMatchDialog";
@@ -27,7 +28,7 @@ export function BankReconTab({ tenantId }: { tenantId: string }) {
   const filter = params.get("recon") ?? "needs_manual";
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [session, setSession] = useState<{ name: string; hashes: string[] } | null>(null);
+  const [session, setSession] = useState<{ name: string; hashes: string[]; skipped?: number } | null>(null);
   const linesQ = useBankLines(tenantId);
   const importM = useImportStatement(tenantId);
   const rematch = useRematch(tenantId);
@@ -51,12 +52,13 @@ export function BankReconTab({ tenantId }: { tenantId: string }) {
     setParams({ tab: "bank-recon", recon: "all" });
     try {
       setBusy(`Reading ${f.name}…`);
-      const txns = parseStatementLines(await pdfToLines(f));
-      if (!txns.length) throw new Error(`No incoming payments found in ${f.name}. Is it an FNB statement PDF?`);
+      const yoco = /\.csv$/i.test(f.name) ? parseYocoCsv(await f.text()) : null;
+      const txns = yoco ? yoco.txns : parseStatementLines(await pdfToLines(f));
+      if (!txns.length) throw new Error(yoco ? "No approved incoming payments found in this Yoco report." : `No incoming payments found in ${f.name}. Please upload an FNB statement PDF or Yoco CSV.`);
       setBusy(`Matching ${txns.length} payments from ${f.name}…`);
-      const hashes = await importM.mutateAsync({ name: f.name.replace(/\.pdf$/i, ""), txns });
-      setSession({ name: f.name, hashes });
-      toast.success(`Statement imported successfully (${txns.length} payments)`);
+      const hashes = await importM.mutateAsync({ name: f.name.replace(/\.(pdf|csv)$/i, ""), txns });
+      setSession({ name: f.name, hashes, skipped: yoco?.skipped });
+      toast.success("Statement imported successfully");
     } catch (e: any) {
       toast.error(e?.message ?? "Could not import statement");
     } finally {
@@ -89,15 +91,16 @@ export function BankReconTab({ tenantId }: { tenantId: string }) {
       <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4">
         <div className="mr-auto">
           <h2 className="font-semibold">Bank statement reconciliation</h2>
-          <p className="text-sm text-muted-foreground">Upload FNB monthly statements or Transaction History PDFs. Payments are matched by invoice, quote or SK number, or by customer/dog name — always with the exact amount. Anything else waits for a manual check.</p>
+          <p className="text-sm text-muted-foreground">Upload an FNB statement PDF or Yoco Transactions CSV. Yoco reports match SK numbers and exact gross amounts, checking same-day card payments first. Draft invoices, tips and uncertain matches wait for manual review. Importing does not record payments.</p>
         </div>
-        <input ref={fileRef} aria-label="Bank statement PDF" type="file" accept="application/pdf" hidden onChange={(e) => onFiles(e.target.files)} />
+        <input ref={fileRef} aria-label="Bank statement PDF or Yoco CSV" type="file" accept=".pdf,.csv,application/pdf,text/csv" hidden onChange={(e) => onFiles(e.target.files)} />
         {canRecord && <button disabled={working} onClick={() => fileRef.current?.click()} className="inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-sm font-semibold hover:bg-muted disabled:opacity-50"><Upload className="h-4 w-4" /> Upload statement</button>}
         <button disabled={working} onClick={clearSession} className="inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-sm font-semibold hover:bg-muted disabled:opacity-50"><X className="h-4 w-4" /> Clear session</button>
         {canRecord && <button disabled={working || !lines.length} onClick={() => rematch.mutateAsync(session?.hashes ?? null).then(() => toast.success("Matching refreshed successfully"), (e) => toast.error(e.message))} className="inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-sm font-semibold hover:bg-muted disabled:opacity-50"><RefreshCw className="h-4 w-4" /> Re-check</button>}
         {canRecord && <button disabled={working || !matched.length} onClick={recordAll} className="inline-flex h-10 items-center gap-2 rounded-lg bg-sk-coral px-3 text-sm font-semibold text-white hover:bg-sk-coral-dark disabled:opacity-50"><CheckCircle2 className="h-4 w-4" /> Record {matched.length} matched payments</button>}
       </div>
       <p className="text-sm text-muted-foreground">{session?.name ? `Current statement: ${session.name}.` : session ? "Session cleared. Upload the next statement to start a fresh check." : "Showing saved statement history."} Clear session only clears this view — saved statements and recorded payments are kept.</p>
+      {session?.skipped !== undefined && <p className="text-sm text-muted-foreground">Yoco report: {lines.length} approved incoming transactions · {session.skipped} non-approved, non-positive or duplicate rows skipped. Amounts are before Yoco fees; merchant payouts remain separate.</p>}
       {busy && <div className="flex items-center gap-2 rounded-lg border bg-muted/50 p-3 text-sm"><Loader2 className="h-4 w-4 animate-spin" /> {busy}</div>}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
@@ -115,6 +118,7 @@ export function BankReconTab({ tenantId }: { tenantId: string }) {
       </div>
 
       <div className="overflow-x-auto rounded-xl border bg-card">
+        {linesQ.isError && <p role="alert" className="p-4 text-sm text-destructive">Could not load statement history. <button onClick={() => linesQ.refetch()} className="underline">Retry</button></p>}
         <table className="w-full text-sm">
           <thead className="border-b bg-muted/40 text-left text-xs uppercase text-muted-foreground">
             <tr><th className="px-4 py-2">Date</th><th className="px-4 py-2">Bank description</th><th className="px-4 py-2 text-right">Amount</th><th className="px-4 py-2">Status</th><th className="px-4 py-2">Invoice / customer</th><th className="px-4 py-2" /></tr>
@@ -149,7 +153,7 @@ function LineRow({ line, tenantId, canEdit }: { line: BankLine; tenantId: string
   return (
     <>
       <tr className="border-b last:border-0 align-top">
-        <td className="whitespace-nowrap px-4 py-2">{format(parseISO(line.txn_date), "dd MMM yyyy")}</td>
+        <td className="whitespace-nowrap px-4 py-2">{format(parseISO(line.txn_date), "dd MMM yyyy")}{line.source === "yoco" && <div className="text-xs text-muted-foreground">Yoco{line.transaction_time ? ` · ${line.transaction_time}` : ""}</div>}</td>
         <td className="px-4 py-2">{line.description}<div className="text-xs text-muted-foreground">{line.match_reason}</div></td>
         <td className="px-4 py-2 text-right font-semibold tabular-nums">{fmtZar(Number(line.amount))}</td>
         <td className="px-4 py-2"><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${s.tone}`}>{s.label}</span></td>

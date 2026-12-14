@@ -66,3 +66,42 @@ describe("FNB statement parsing", () => {
     expect(rows[0]).toMatchObject({ txn_date: "2026-11-02", description: "Magtape Credit Inv-67509", amount: 2100 });
   });
 });
+
+describe("Yoco SK matching", () => {
+  const card = (description = "Yoco receipt 1 · SK01257", amount = 445) => ({ ...line(description, amount), source: "yoco" });
+  it("matches the exact open invoice, not the merchant payout classifier", () => {
+    expect(createMatcher(base())(card())).toMatchObject({ status: "matched", invoice_id: "i1" });
+  });
+  it("prefers a same-day recorded card payment over an older open invoice", () => {
+    const data = base();
+    data.payments.push({ invoice_id: "paid-today", customer_id: "c1", amount: 445, paid_at: "2026-11-03T00:00:00Z", payment_method: "card" });
+    expect(createMatcher(data)(card())).toMatchObject({ status: "already_recorded", invoice_id: "paid-today" });
+  });
+  it("does not use older paid invoices as evidence for today's terminal payment", () => {
+    const data = base();
+    data.invoices[0] = { ...data.invoices[0], balance_due: 0, status: "paid" };
+    data.payments.push({ invoice_id: "i1", customer_id: "c1", amount: 445, paid_at: "2026-10-03T00:00:00Z", payment_method: "yoko" });
+    expect(createMatcher(data)(card()).status).toBe("needs_manual");
+  });
+  it("leaves draft invoices for review rather than issuing them or recording a payment", () => {
+    const data = base(); data.invoices[0].status = "draft";
+    expect(createMatcher(data)(card())).toMatchObject({ status: "needs_manual", reason: expect.stringContaining("draft") });
+  });
+  it("does not guess between identical open invoices or multiple SK customers", () => {
+    const data = base(); data.invoices.push({ ...data.invoices[0], id: "duplicate" });
+    expect(createMatcher(data)(card()).status).toBe("needs_manual");
+    expect(createMatcher(base())(card("Yoco SK01257 SK02759")).status).toBe("needs_manual");
+  });
+  it("keeps tips, missing references and inexact amounts manual", () => {
+    expect(createMatcher(base())(card("Yoco SK01257tip")).reason).toContain("Tip");
+    expect(createMatcher(base())(card("Yoco walk in")).status).toBe("needs_manual");
+    expect(createMatcher(base())(card(undefined, 444)).status).toBe("needs_manual");
+  });
+  it("uses each payment only once and respects Johannesburg transaction dates", () => {
+    const data = base(); data.invoices[0].status = "paid"; data.invoices[0].balance_due = 0;
+    data.payments.push({ invoice_id: "i1", customer_id: "c1", amount: 445, paid_at: "2026-11-02T22:30:00Z", payment_method: "yoko" });
+    const match = createMatcher(data);
+    expect(match(card()).status).toBe("already_recorded");
+    expect(match(card()).status).toBe("needs_manual");
+  });
+});

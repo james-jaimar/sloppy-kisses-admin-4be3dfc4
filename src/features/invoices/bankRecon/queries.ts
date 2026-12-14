@@ -11,6 +11,7 @@ const db = supabase as any;
 export interface BankLine {
   id: string; txn_date: string; description: string; amount: number; status: string; match_reason: string | null;
   line_hash: string; statement_name: string | null; invoice_id: string | null; customer_id: string | null; payment_id: string | null;
+  source?: "fnb" | "yoco"; source_receipt?: string | null; transaction_time?: string | null;
   invoice: { id: string; invoice_number: string | null; balance_due: number; customer: { full_name: string | null } | null } | null;
   customer: { full_name: string | null; customer_number: string | null } | null;
   payment: { id: string; payment_allocations: { amount: number; invoice: { invoice_number: string | null } | null }[] } | null;
@@ -39,11 +40,11 @@ export function useBankLines(tenantId: string | null) {
 async function loadMatchData(tenantId: string, fromDate: string): Promise<MatchData> {
   const since = new Date(new Date(fromDate).getTime() - 15 * 86400000).toISOString();
   const [invoices, estimates, customers, pets, payments] = await Promise.all([
-    fetchAll((a, b) => db.from("invoices").select("id, invoice_number, xero_invoice_number, customer_id, booking_id, total, balance_due, status").eq("tenant_id", tenantId).not("status", "in", "(draft,cancelled)").range(a, b)),
+    fetchAll((a, b) => db.from("invoices").select("id, invoice_number, xero_invoice_number, customer_id, booking_id, total, balance_due, status").eq("tenant_id", tenantId).not("status", "in", "(cancelled)").order("id").range(a, b)),
     fetchAll((a, b) => db.from("estimates").select("estimate_number, booking_id, customer_id").eq("tenant_id", tenantId).range(a, b)),
     fetchAll((a, b) => db.from("customers").select("id, first_name, last_name, customer_number").eq("tenant_id", tenantId).range(a, b)),
     fetchAll((a, b) => db.from("pets").select("customer_id, name").eq("tenant_id", tenantId).range(a, b)),
-    fetchAll((a, b) => db.from("payments").select("invoice_id, customer_id, amount, paid_at").eq("tenant_id", tenantId).gte("paid_at", since).range(a, b)),
+    fetchAll((a, b) => db.from("payments").select("invoice_id, customer_id, amount, paid_at, payment_method").eq("tenant_id", tenantId).not("status", "in", "(failed,cancelled,voided,refunded)").gte("paid_at", since).order("id").range(a, b)),
   ]);
   return { invoices, estimates, customers, pets, payments };
 }
@@ -55,12 +56,15 @@ async function chunked<T>(items: T[], size: number, fn: (t: T) => Promise<void>)
 /** Use a fresh matcher for this session, preserving recorded/ignored lines and other uploads. */
 export async function rematchLines(tenantId: string, hashes: string[] | null = null) {
   if (hashes?.length === 0) return;
-  const candidates = await fetchAll((a, b) => db.from("bank_statement_lines").select("id, line_hash, txn_date, description, amount, status, invoice_id, customer_id, match_reason")
+  const candidates = await fetchAll((a, b) => db.from("bank_statement_lines").select("id, line_hash, txn_date, description, amount, status, invoice_id, customer_id, match_reason, source")
     .eq("tenant_id", tenantId).not("status", "in", "(reconciled,ignored)").order("txn_date").order("created_at").range(a, b));
   const open = sessionLines(candidates, hashes);
   if (!open?.length) return;
-  const match = createMatcher(await loadMatchData(tenantId, open[0].txn_date));
-  const changes = open.map((l: any) => ({ l, r: match({ ...l, amount: Number(l.amount) }) }))
+  const matchData = await loadMatchData(tenantId, open[0].txn_date);
+  // Drafts are visible as Yoco review evidence, never eligible for FNB automatic matching.
+  const match = open.some((l) => l.source === "yoco") ? createMatcher(matchData) : null;
+  const bankMatch = createMatcher({ ...matchData, invoices: matchData.invoices.filter((i) => i.status !== "draft") });
+  const changes = open.map((l: any) => ({ l, r: (l.source === "yoco" ? match : bankMatch)({ ...l, amount: Number(l.amount) }) }))
     .filter(({ l, r }: any) => l.status !== r.status || l.invoice_id !== r.invoice_id || l.customer_id !== r.customer_id || l.match_reason !== r.reason);
   await chunked(changes, 20, async ({ l, r }: any) => {
     const { error: e } = await db.from("bank_statement_lines").update({ status: r.status, match_reason: r.reason, invoice_id: r.invoice_id, customer_id: r.customer_id }).eq("id", l.id);
@@ -109,30 +113,24 @@ export async function findInvoiceByNumber(tenantId: string, text: string) {
   return data?.length === 1 ? data[0] : null;
 }
 
-/** Posts each matched line as an EFT payment through the normal payments table, then marks it recorded. */
+/** Atomically record each line, rechecking balances/permissions and preserving its source method. */
 export function useRecordMatched(tenantId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (lines: BankLine[]) => {
-      const { data: auth } = await supabase.auth.getUser();
       let done = 0;
       for (const l of lines) {
         if (!l.invoice_id || !l.customer_id || l.status !== "matched") continue;
-        const { data: pay, error } = await db.from("payments").insert({
-          tenant_id: tenantId, invoice_id: l.invoice_id, customer_id: l.customer_id, amount: Number(l.amount),
-          payment_method: "eft", payment_reference: l.description.slice(0, 120), paid_at: `${l.txn_date}T10:00:00+02:00`,
-          notes: `Bank statement${l.statement_name ? ` ${l.statement_name}` : ""}`, status: "received",
-        }).select("id").single();
+        const { error } = await supabase.rpc("record_bank_statement_payment" as any, {
+          p_line_id: l.id, p_customer_id: l.customer_id,
+          p_allocations: [{ invoice_id: l.invoice_id, amount: Number(l.amount) }], p_settled: [],
+        });
         if (error) throw error;
-        const { error: rErr } = await supabase.rpc("recompute_invoice_payments" as any, { p_invoice_id: l.invoice_id });
-        if (rErr) throw rErr;
-        const { error: uErr } = await db.from("bank_statement_lines").update({ status: "reconciled", payment_id: pay.id, reconciled_at: new Date().toISOString(), reconciled_by: auth.user?.id ?? null }).eq("id", l.id);
-        if (uErr) throw uErr;
         done++;
       }
       return done;
     },
-    onSuccess: () => {
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ["bank-lines", tenantId] });
       for (const k of paymentRefreshKeys(tenantId, "")) qc.invalidateQueries({ queryKey: k });
     },

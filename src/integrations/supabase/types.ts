@@ -156,9 +156,12 @@ export type Database = {
           payment_id: string | null
           reconciled_at: string | null
           reconciled_by: string | null
+          source: string
+          source_receipt: string | null
           statement_name: string | null
           status: string
           tenant_id: string
+          transaction_time: string | null
           txn_date: string
           updated_at: string
         }
@@ -176,9 +179,12 @@ export type Database = {
           payment_id?: string | null
           reconciled_at?: string | null
           reconciled_by?: string | null
+          source?: string
+          source_receipt?: string | null
           statement_name?: string | null
           status?: string
           tenant_id: string
+          transaction_time?: string | null
           txn_date: string
           updated_at?: string
         }
@@ -195,9 +201,12 @@ export type Database = {
           payment_id?: string | null
           reconciled_at?: string | null
           reconciled_by?: string | null
+          source?: string
+          source_receipt?: string | null
           statement_name?: string | null
           status?: string
           tenant_id?: string
+          transaction_time?: string | null
           txn_date?: string
           updated_at?: string
         }

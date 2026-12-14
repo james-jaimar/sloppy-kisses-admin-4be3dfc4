@@ -5,6 +5,9 @@ export interface StatementTxn {
   amount: number;
   balance: number | null;
   line_hash: string;
+  source?: "fnb" | "yoco";
+  source_receipt?: string;
+  transaction_time?: string;
 }
 
 const MONTHS: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };

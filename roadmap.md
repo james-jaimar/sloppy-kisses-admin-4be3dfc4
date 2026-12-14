@@ -400,3 +400,10 @@
 
 ## Bank Recon: already-settled portions in Split / Multi (14 Dec 2026)
 - [x] Split dialog lists paid invoices and an "other settled" note/amount; only open-invoice parts become a payment; line reconciled with breakdown. Tests pass; signed-in staff walkthrough unchecked.
+
+## Yoco Transactions CSV in Bank Recon (14 Dec 2026)
+- [x] Add approved gross CSV parsing, SK typo normalisation and receipt-based deduplication; retain receipt/source/time alongside FNB statements.
+- [x] Match same-day existing card payments first, then unique SK/exact outstanding invoices; retain drafts, tips and ambiguity for manual review.
+- [x] Route batch and split recording through the atomic permission-checked payment operation with source-specific method/time and single-invoice Xero links.
+- [ ] Run parser/matcher/upload/payment regressions, database rollback checks and real CSV browser read.
+- [ ] Signed-in live upload/recording walkthrough waits on a staff session; this external Supabase project cannot mint one for testing.

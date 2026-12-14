@@ -5,8 +5,8 @@ export interface MInvoice { id: string; invoice_number: string | null; xero_invo
 export interface MEstimate { estimate_number: string | null; booking_id: string | null; customer_id: string | null; }
 export interface MCustomer { id: string; first_name: string | null; last_name: string | null; customer_number: string | null; }
 export interface MPet { customer_id: string; name: string | null; }
-export interface MPayment { invoice_id: string | null; customer_id: string | null; amount: number; paid_at: string; }
-export interface MLine { id: string; txn_date: string; description: string; amount: number; }
+export interface MPayment { invoice_id: string | null; customer_id: string | null; amount: number; paid_at: string; payment_method?: string; }
+export interface MLine { id: string; txn_date: string; description: string; amount: number; source?: string; }
 export interface MatchResult { status: MatchStatus; reason: string; invoice_id: string | null; customer_id: string | null; }
 export interface MatchData { invoices: MInvoice[]; estimates: MEstimate[]; customers: MCustomer[]; pets: MPet[]; payments: MPayment[]; }
 
@@ -85,6 +85,28 @@ export function createMatcher(data: MatchData) {
   }
 
   return function match(line: MLine): MatchResult {
+    if (line.source === "yoco") {
+      const refs = extractRefs(line.description.replace(/(SK\d{5})(?=[a-z])/gi, "$1 "));
+      const ids = [...new Set(refs.sks.map((s) => custBySk.get(s)?.id).filter(Boolean))] as string[];
+      const customer_id = ids.length === 1 ? ids[0] : null;
+      const manual = (reason: string): MatchResult => ({ status: "needs_manual", reason, invoice_id: null, customer_id });
+      if (/(?:\btip(?:s)?\b|SK\d{5}tips?)/i.test(line.description)) return manual("Tip noted on terminal — review manually");
+      if (!customer_id || refs.sks.length !== 1) return manual(ids.length ? "Multiple SK references — review manually" : "No recognised SK number on terminal");
+      // A same-day card receipt is stronger evidence than an older unpaid invoice of the same amount.
+      const recs = data.payments.filter((p) => !usedPayments.has(p) && p.customer_id === customer_id
+        && ["card", "yoko"].includes(p.payment_method ?? "") && cents(p.amount) === cents(line.amount)
+        && new Date(new Date(p.paid_at).getTime() + 2 * 3600000).toISOString().slice(0, 10) === line.txn_date);
+      if (recs.length > 1) return manual("Multiple same-day card payments — review manually");
+      if (recs.length === 1) {
+        usedPayments.add(recs[0]);
+        return { status: "already_recorded", reason: "Same-day card payment already recorded (SK reference + exact amount)", invoice_id: recs[0].invoice_id, customer_id };
+      }
+      const candidates = data.invoices.filter((i) => i.customer_id === customer_id && i.status !== "cancelled"
+        && (openFor(i) || i.status === "draft") && cents(i.balance_due) === cents(line.amount));
+      if (candidates.length === 1 && openFor(candidates[0])) return take(candidates[0], line, "Yoco SK reference + exact outstanding amount");
+      if (candidates.some((i) => i.status === "draft")) return manual("Matching draft invoice — issue and review the invoice before recording");
+      return manual(candidates.length > 1 ? "Multiple invoices with this amount — review manually" : "SK customer found; no exact outstanding invoice or same-day card payment");
+    }
     if (MERCHANT.test(line.description)) return { status: "merchant_payout", reason: "Card machine / merchant payout", invoice_id: null, customer_id: null };
     const refs = extractRefs(line.description);
 
