@@ -1,3 +1,9 @@
+## Multi-invoice bank payments (14 Dec 2026)
+- [ ] Add an atomic, permission-checked Bank Recon split-payment action with exact-total, customer, balance and duplicate-invoice safeguards.
+- [ ] Add customer search, oldest-first auto-fill, editable allocations and a visible split audit trail to Bank Recon.
+- [ ] Settle Tyrell Tintinger's remaining R555 on INV-70140 and reconcile both R1,665 statement lines without duplicating October/November Xero receipts.
+- [ ] Run focused frontend and rollback database checks; no customer email should be sent by the historical correction.
+
 ## Mobile booking address visibility (12 Dec 2026)
 - [x] Show the booking's saved service suburb on assigned and unassigned mobile-van cards, with the customer profile suburb only as fallback.
 - [x] Add a service-address card to mobile grooming and transport booking details with access notes, Google Maps navigation and the existing change-address dialog.

@@ -10757,6 +10757,10 @@ export type Database = {
         Args: { p_invoice_id: string }
         Returns: undefined
       }
+      record_bank_statement_payment: {
+        Args: { p_allocations: Json; p_customer_id: string; p_line_id: string }
+        Returns: Json
+      }
       record_manual_refund: {
         Args: {
           p_amount: number
