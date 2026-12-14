@@ -1,3 +1,9 @@
+## Grooming save returns immediately after persistence (14 Dec 2026)
+- [x] Close the grooming booking flow after appointments and details persist; confirmation and invoice PDF/email delivery continue without blocking staff.
+- [x] Retain one combined confirmation, per-visit dispatch, opt-out handling and notification-event retry history.
+- [x] Three focused tests passed for non-blocking return, grouped multi-booking dispatch and continued delivery after an email failure; preview build OK.
+- [ ] Signed-in staff save/email walkthrough remains unavailable; no customer email was sent during verification.
+
 ## Duplicate mobile invoice emails (14 Dec 2026)
 - [x] Remove the booking form's direct invoice send; dispatch each booking through the existing notification pipeline while retaining one combined confirmation and prompt per-visit invoice delivery.
 - [x] Add a shared 15-minute initial-invoice guard across direct sends and notification sends, matched by tenant, invoice and case-insensitive recipient; reminders, receipts and other recipients remain unaffected.

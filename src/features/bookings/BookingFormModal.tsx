@@ -100,6 +100,7 @@ import {
   type AccommodationFormPayload,
 } from "@/features/hotelForm/accommodationForm";
 import { supabase } from "@/lib/supabase/client";
+import { startCombinedComms } from "./bookingComms";
 
 const SERVICE_TYPES: { value: ServiceType; label: string; resourceType?: ResourceType }[] = [
   { value: "daycare", label: "Daycare", resourceType: "daycare_area" },
@@ -216,21 +217,6 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
   const [sendGroomingEmails, setSendGroomingEmails] = useState(true);
   const [bookingInProgress, setBookingInProgress] = useState(false);
 
-  /** One booking confirmation for the batch; the notification pipeline owns every invoice email. */
-  async function sendCombinedComms(bookingIds: string[]) {
-    for (const [index, bookingId] of bookingIds.entries()) {
-      try {
-        await supabase.functions.invoke("send-notifications", {
-          body: {
-            booking_id: bookingId,
-            ...(index === 0 ? { group_booking_ids: bookingIds } : {}),
-          },
-        });
-      } catch (err) {
-        console.warn("Combined booking emails could not be sent", err);
-      }
-    }
-  }
   const isDaycare = serviceType === "daycare" || serviceType === "daycare_assessment";
   const [startAt, setStartAt] = useState<string>(
     toLocalInput(booking?.start_at ?? prefill?.start_at ?? null),
@@ -1012,7 +998,9 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
             setBatchProgress({ done: createdIds.length, total });
           }
         }
-        if (sendGroomingEmails) await sendCombinedComms(createdIds);
+        if (sendGroomingEmails) {
+          startCombinedComms(createdIds, (body) => supabase.functions.invoke("send-notifications", { body }));
+        }
         toast.success(
           createdIds.length === 1
             ? "Grooming appointment booked"
