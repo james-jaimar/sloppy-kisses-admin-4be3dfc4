@@ -1,19 +1,13 @@
 import { useState } from "react";
 import { format } from "date-fns";
-import { Plus } from "lucide-react";
+import { Banknote, Plus } from "lucide-react";
 import { useCurrentUser } from "@/lib/tenant/TenantContext";
 import { useCustomerCreditBalance, useCustomerCreditLedger } from "./queries";
 import { CreditAdjustmentDialog } from "./CreditAdjustmentDialog";
+import { RecordPrepaymentDialog } from "./RecordPrepaymentDialog";
+import { creditEntryLabel } from "./prepayment";
 import { fmtZar } from "@/features/invoices/status";
 import { Link } from "react-router-dom";
-
-const LABELS: Record<string, string> = {
-  overpayment: "Overpayment",
-  manual_adjustment: "Manual adjustment",
-  credit_note_unapplied: "Unapplied credit note",
-  allocation: "Applied to invoice",
-  refund_out: "Refunded out",
-};
 
 export function CustomerCreditPanel({
   tenantId, customerId,
@@ -21,9 +15,11 @@ export function CustomerCreditPanel({
   const { hasPermission, profile } = useCurrentUser();
   const isPlatform = profile?.user_type === "platform";
   const canAdjust = isPlatform || hasPermission("customer_credit.adjust");
+  const canPrepay = canAdjust && (isPlatform || hasPermission("payments.create"));
   const balQ = useCustomerCreditBalance(tenantId, customerId);
   const rowsQ = useCustomerCreditLedger(tenantId, customerId);
   const [adjOpen, setAdjOpen] = useState(false);
+  const [prepayOpen, setPrepayOpen] = useState(false);
 
   return (
     <div className="space-y-4">
@@ -32,12 +28,20 @@ export function CustomerCreditPanel({
           <div className="text-xs uppercase tracking-wide text-muted-foreground">Available credit</div>
           <div className="text-2xl font-semibold tabular-nums">{fmtZar(balQ.data ?? 0)}</div>
         </div>
-        {canAdjust && (
-          <button onClick={() => setAdjOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted">
-            <Plus className="h-3.5 w-3.5" /> Adjust credit
-          </button>
-        )}
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {canPrepay && (
+            <button onClick={() => setPrepayOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-sk-coral px-3 py-1.5 text-xs font-semibold text-white hover:bg-sk-coral-dark">
+              <Banknote className="h-3.5 w-3.5" /> Record payment in advance
+            </button>
+          )}
+          {canAdjust && (
+            <button onClick={() => setAdjOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted">
+              <Plus className="h-3.5 w-3.5" /> Adjust credit
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-border">
@@ -61,7 +65,7 @@ export function CustomerCreditPanel({
             {rowsQ.data?.map((r) => (
               <tr key={r.id}>
                 <td className="px-4 py-2 whitespace-nowrap">{format(new Date(r.entry_date), "dd MMM yyyy")}</td>
-                <td className="px-4 py-2">{LABELS[r.entry_type] ?? r.entry_type}</td>
+                <td className="px-4 py-2">{creditEntryLabel(r)}</td>
                 <td className="px-4 py-2 text-xs">
                   {r.source_invoice_id && (
                     <Link to={`/admin/invoices/${r.source_invoice_id}`} className="text-sk-coral-dark hover:underline">Invoice</Link>
@@ -80,6 +84,9 @@ export function CustomerCreditPanel({
         </table>
       </div>
 
+      {prepayOpen && (
+        <RecordPrepaymentDialog tenantId={tenantId} customerId={customerId} onClose={() => setPrepayOpen(false)} />
+      )}
       {adjOpen && (
         <CreditAdjustmentDialog tenantId={tenantId} customerId={customerId} onClose={() => setAdjOpen(false)} />
       )}

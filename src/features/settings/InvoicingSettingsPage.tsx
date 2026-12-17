@@ -34,6 +34,7 @@ export default function InvoicingSettingsPage() {
     grooming_invoice_release_mode: "appointment_day",
     grooming_invoice_lead_days: 1,
     recurring_invoice_reminder_days: 3,
+    auto_apply_customer_credit: true,
   });
   const [interestRunning, setInterestRunning] = useState(false);
   const [interestPreview, setInterestPreview] = useState<{ customers: number; total: number; percent: number } | null>(null);
@@ -58,6 +59,7 @@ export default function InvoicingSettingsPage() {
         auto_invoice_hotel:     (d as any).auto_invoice_hotel     ?? true,
         auto_invoice_grooming:  (d as any).auto_invoice_grooming  ?? true,
         auto_invoice_transport: (d as any).auto_invoice_transport ?? true,
+        auto_apply_customer_credit: (d as any).auto_apply_customer_credit ?? true,
         billing_cycle: (d as any).billing_cycle ?? "monthly_prepaid",
         billing_run_day: Number((d as any).billing_run_day ?? 22),
         billing_due_day: Number((d as any).billing_due_day ?? 1),
@@ -97,6 +99,7 @@ export default function InvoicingSettingsPage() {
         grooming_invoice_lead_days: form.grooming_invoice_lead_days,
         recurring_invoice_reminder_days: form.recurring_invoice_reminder_days,
         auto_invoice_transport: form.auto_invoice_transport,
+        auto_apply_customer_credit: form.auto_apply_customer_credit,
         billing_cycle: form.billing_cycle,
         billing_run_day: form.billing_run_day,
         billing_due_day: form.billing_due_day,
@@ -303,6 +306,21 @@ export default function InvoicingSettingsPage() {
                 </label>
               ))}
             </div>
+          </Section>
+
+          <Section title="Customer credit">
+            <label className="flex items-start justify-between gap-4 rounded-lg border border-border bg-white px-3 py-2 text-sm">
+              <span>
+                <span className="font-medium">Use customer credit automatically</span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">
+                  When a draft invoice is issued, any credit the customer has is taken off it straight away. Till sales and invoices
+                  a booking creates already issued are left alone — use Apply credit on those.
+                </span>
+              </span>
+              <input type="checkbox" className="mt-1" disabled={!canManage} aria-label="Use customer credit automatically"
+                checked={form.auto_apply_customer_credit}
+                onChange={(e) => setForm({ ...form, auto_apply_customer_credit: e.target.checked })} />
+            </label>
           </Section>
 
           <Section title="Billing cycle">

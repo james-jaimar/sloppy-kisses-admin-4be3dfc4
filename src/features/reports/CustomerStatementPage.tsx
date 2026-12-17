@@ -71,7 +71,10 @@ export default function CustomerStatementPage() {
     // Include credit ledger allocations in period (customer paid via credit)
     for (const l of ledQ.data ?? []) {
       if (l.entry_type === "allocation" && l.entry_date >= from && l.entry_date <= to) {
-        list.push({ date: l.entry_date, kind: "Credit applied", ref: "Customer credit", debit: 0, credit: Math.abs(Number(l.amount)) });
+        const amt = Number(l.amount);
+        list.push(amt > 0
+          ? { date: l.entry_date, kind: "Credit returned", ref: "Customer credit", debit: amt, credit: 0 }
+          : { date: l.entry_date, kind: "Credit applied", ref: "Customer credit", debit: 0, credit: Math.abs(amt) });
       }
     }
     return list.sort((a, b) => a.date.localeCompare(b.date));

@@ -22,3 +22,13 @@ describe("booking payment shortcut", () => {
  it("prevents recording without the existing payment permission", () => { state.allowed = false; open(); expect(screen.getByRole("button", { name: "Record" })).toBeDisabled(); });
  it("prevents recording when invoice reads fail", () => { state.error = true; open(); expect(screen.getByRole("button", { name: "Record" })).toBeDisabled(); });
 });
+describe("paying more than the invoice owes", () => {
+ beforeEach(() => { cleanup(); state.allowed = true; state.error = false; state.mutate.mockReset(); state.mutate.mockResolvedValue(undefined); });
+ it("puts the invoice balance on the invoice and keeps the rest as credit", async () => {
+  render(<RecordPaymentDialog tenantId="tenant" invoiceId="one" customerId="customer" suggested={250} onClose={() => {}} onDone={() => {}} />);
+  fireEvent.change(screen.getByLabelText("Amount (ZAR)"), { target: { value: "2000" } });
+  expect(screen.getByText(/R1750\.00 more than the invoice owes/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Record" }));
+  await waitFor(() => expect(state.mutate).toHaveBeenCalledWith(expect.objectContaining({ amount: 2000, allocations: [{ invoice_id: "one", amount: 250 }] })));
+ });
+});

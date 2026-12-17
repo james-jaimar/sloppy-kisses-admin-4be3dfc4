@@ -36,6 +36,9 @@ export function RecordPaymentDialog({ tenantId, invoiceId, customerId, suggested
   const allocatedSum = Object.values(allocs).reduce((s, n) => s + (Number(n) || 0), 0);
   const remainder = Math.round((amount - allocatedSum) * 100) / 100;
 
+  const singleBalance = Number(selectedInvoice?.balance_due ?? 0);
+  const overpaid = !multi && selectedInvoice ? Math.round((amount - singleBalance) * 100) / 100 : 0;
+
   function setAlloc(id: string, v: number) {
     setAllocs((prev) => ({ ...prev, [id]: v }));
   }
@@ -57,11 +60,12 @@ export function RecordPaymentDialog({ tenantId, invoiceId, customerId, suggested
     if (!amount || amount <= 0) { toast.error("Amount must be greater than zero"); return; }
     if (multi && allocatedSum > amount + 0.005) { toast.error("Allocations exceed payment amount"); return; }
     try {
+      // Paying more than one invoice owes: the invoice takes its balance and the rest is kept as customer credit.
       const allocations = multi
         ? Object.entries(allocs)
             .map(([invoice_id, a]) => ({ invoice_id, amount: Number(a) || 0 }))
             .filter((a) => a.amount > 0)
-        : null;
+        : overpaid > 0.005 ? [{ invoice_id: invoiceId, amount: singleBalance }] : null;
       await record.mutateAsync({
         invoice_id: invoiceId,
         customer_id: customerId,
@@ -73,8 +77,8 @@ export function RecordPaymentDialog({ tenantId, invoiceId, customerId, suggested
         allocations,
       });
       toast.success(
-        remainder > 0.005 && multi
-          ? `Payment recorded — R${remainder.toFixed(2)} parked to customer credit`
+        (multi ? remainder : overpaid) > 0.005
+          ? `Payment recorded — R${(multi ? remainder : overpaid).toFixed(2)} kept as customer credit`
           : "Payment recorded"
       );
       onDone();
@@ -96,6 +100,11 @@ export function RecordPaymentDialog({ tenantId, invoiceId, customerId, suggested
               onChange={(e) => { const value = Number(e.target.value); setAmount(value); if (Object.entries(allocs).every(([id, a]) => id === invoiceId || a === 0)) setAllocs({ [invoiceId]: Math.min(value, Number(selectedInvoice?.balance_due ?? suggested)) }); }}
               className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm" />
           </Field>
+          {overpaid > 0.005 && (
+            <p className="rounded-lg bg-sk-surface-muted px-3 py-2 text-xs text-muted-foreground">
+              This is R{overpaid.toFixed(2)} more than the invoice owes. The extra is kept as customer credit.
+            </p>
+          )}
           <div>
             <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Method</div>
             <div role="radiogroup" aria-label="Payment method" className="grid grid-cols-2 gap-2 sm:grid-cols-3">

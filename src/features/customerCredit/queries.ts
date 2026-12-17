@@ -21,6 +21,7 @@ export interface CreditLedgerRow {
   source_credit_note_id: string | null;
   source_refund_id: string | null;
   notes: string | null;
+  auto_applied?: boolean | null;
   created_by: string | null;
   created_at: string;
 }
@@ -132,6 +133,32 @@ export function useAdjustCustomerCredit(tenantId: string) {
       qc.invalidateQueries({ queryKey: ["customer_credit_ledger"] });
       qc.invalidateQueries({ queryKey: ["customer_credit_balance"] });
       qc.invalidateQueries({ queryKey: ["customer_aging"] });
+    },
+  });
+}
+
+export function useRecordCustomerPrepayment(tenantId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      customer_id: string; amount: number; method: string;
+      reference?: string | null; paid_on?: string | null; notes?: string | null;
+    }) => {
+      const { data, error } = await (supabase as any).rpc("record_customer_prepayment", {
+        p_customer_id: input.customer_id,
+        p_amount: input.amount,
+        p_method: input.method,
+        p_reference: input.reference ?? null,
+        p_paid_on: input.paid_on ?? null,
+        p_notes: input.notes ?? null,
+      });
+      if (error) throw error;
+      return { payment_id: String(data?.payment_id ?? ""), balance: Number(data?.balance ?? 0) };
+    },
+    onSuccess: () => {
+      for (const key of ["customer_credit_ledger", "customer_credit_balance", "customer_aging", "payments"]) {
+        qc.invalidateQueries({ queryKey: [key] });
+      }
     },
   });
 }

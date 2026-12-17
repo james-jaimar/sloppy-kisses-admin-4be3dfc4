@@ -419,3 +419,14 @@
 - [x] Share family-stop numbering/counts between daily lists and PDF, retaining every dog's visit details; van tab and summary counts use family stops too.
 - [x] 23 focused tests passed. Chromium exercised actual daily-list modules with 13 sample dogs across three vans, downloaded and visually inspected the three-page PDF: two family stops per van, blank continuation numbers, no download errors. Preview build OK.
 - [ ] Signed-in live van-card and daily-list walkthrough waits on a staff session; this external Supabase project cannot mint one. Sample daily-list/PDF browser check and real payment-provider component tests completed.
+
+## Customer credit: payments in advance and automatic use (17 Dec 2026)
+- [x] Record payment in advance on the customer Credit tab (real payment + credit); Front Desk granted add/apply credit.
+- [x] Credit used automatically when a draft invoice is issued, with a Settings → Invoicing switch; till sales and reserved re-bill credit excluded; overpaid invoices return automatic credit.
+- [x] Fixed: balance recalculation dropped credit used on an invoice (re-billed invoices reopened); overpaying an invoice now keeps the extra as credit.
+- [x] Rollback database test (supabase/tests/customer-credit-prepayment.sql) and 14 screen/rule tests passed.
+- [ ] INV-70309 still shows R445 owing although credit was used on it: waits on James's answer.
+- [ ] INV-70091 and INV-70128 each had a second payment recorded on top of used credit (before the fix): owner to review.
+- [ ] Invoices a booking creates already issued (mobile/same-day grooming, hotel) do not use credit automatically; staff use Apply credit.
+- [ ] Credit used on an invoice is not sent to Xero as a payment.
+- [ ] Signed-in staff walkthrough waits on a staff session.
