@@ -425,8 +425,10 @@
 - [x] Credit used automatically when a draft invoice is issued, with a Settings → Invoicing switch; till sales and reserved re-bill credit excluded; overpaid invoices return automatic credit.
 - [x] Fixed: balance recalculation dropped credit used on an invoice (re-billed invoices reopened); overpaying an invoice now keeps the extra as credit.
 - [x] Rollback database test (supabase/tests/customer-credit-prepayment.sql) and 14 screen/rule tests passed.
-- [ ] INV-70309 still shows R445 owing although credit was used on it: waits on James's answer.
+- [x] INV-70309 marked settled from the R445 credit.
 - [ ] INV-70091 and INV-70128 each had a second payment recorded on top of used credit (before the fix): owner to review.
 - [ ] Invoices a booking creates already issued (mobile/same-day grooming, hotel) do not use credit automatically; staff use Apply credit.
-- [ ] Credit used on an invoice is not sent to Xero as a payment.
+- [x] Credit now reaches Xero through 9001/000 Debtor's in credit (payments in advance, credit kept from a re-bill, credit used on or returned from an invoice); 11 rule tests and the queue database test passed.
+- [ ] First live credit entry in Xero not yet observed; check Settings → Xero sync log after the next re-bill or payment in advance.
+- [ ] Credit entries from before 17 Dec 2026 (incl. the two payments in advance of R3,340 and R2,100, and INV-70309) are not sent to Xero: owner to decide.
 - [ ] Signed-in staff walkthrough waits on a staff session.
