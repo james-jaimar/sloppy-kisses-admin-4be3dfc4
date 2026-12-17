@@ -1768,6 +1768,10 @@ export type Database = {
           source_payment_id: string | null
           source_refund_id: string | null
           tenant_id: string
+          xero_amount: number | null
+          xero_ref_id: string | null
+          xero_sync_note: string | null
+          xero_synced_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1786,6 +1790,10 @@ export type Database = {
           source_payment_id?: string | null
           source_refund_id?: string | null
           tenant_id: string
+          xero_amount?: number | null
+          xero_ref_id?: string | null
+          xero_sync_note?: string | null
+          xero_synced_at?: string | null
         }
         Update: {
           amount?: number
@@ -1803,6 +1811,10 @@ export type Database = {
           source_payment_id?: string | null
           source_refund_id?: string | null
           tenant_id?: string
+          xero_amount?: number | null
+          xero_ref_id?: string | null
+          xero_sync_note?: string | null
+          xero_synced_at?: string | null
         }
         Relationships: [
           {
@@ -9669,6 +9681,8 @@ export type Database = {
           auto_push: boolean
           branding_theme_id: string | null
           created_at: string
+          credit_account: string | null
+          credit_sync_from: string
           default_sales_account: string
           default_tax_type: string
           enabled: boolean
@@ -9690,6 +9704,8 @@ export type Database = {
           auto_push?: boolean
           branding_theme_id?: string | null
           created_at?: string
+          credit_account?: string | null
+          credit_sync_from?: string
           default_sales_account?: string
           default_tax_type?: string
           enabled?: boolean
@@ -9710,6 +9726,8 @@ export type Database = {
           auto_push?: boolean
           branding_theme_id?: string | null
           created_at?: string
+          credit_account?: string | null
+          credit_sync_from?: string
           default_sales_account?: string
           default_tax_type?: string
           enabled?: boolean

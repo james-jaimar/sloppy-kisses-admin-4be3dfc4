@@ -7,6 +7,7 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { PAYMENT_SYNC_DISABLED, withPaymentSync } from "./paymentSyncPolicy.ts";
 import { isImportedXeroHotelInvoice } from "../_shared/legacyHotelImport.ts";
 import { creditAmountType } from "./creditAmountType.ts";
+import { creditEntryAction, creditNoteInvoiceAllocation, invoiceCreditAdjustment, invoicePaymentAmount } from "./creditSync.ts";
 import { quotePushSteps } from "./quotePushSteps.ts";
 import { xeroInvoiceReference } from "./xeroInvoiceReference.ts";
 import { xeroInvoiceLineAmounts } from "./xeroInvoiceLineAmounts.ts";
@@ -36,6 +37,8 @@ type Settings = {
   zero_rated_tax_type: string;
   line_amount_type: string;
   payment_accounts: Record<string, string>;
+  credit_account?: string | null;
+  credit_sync_from?: string | null;
 };
 
 async function logSync(row: Record<string, unknown>) {
@@ -363,6 +366,12 @@ async function pushPayment(s: Settings, paymentId: string, actor: string | null)
   const accountCode = s.payment_accounts?.[String(p.payment_method)] ?? s.payment_accounts?.default;
   if (!accountCode) throw new Error(`No Xero bank account mapped for payment method "${p.payment_method}" — set it in Settings → Xero`);
 
+  // Money kept as customer credit is posted by its credit entry, not against the invoice.
+  const { data: kept } = await admin.from("customer_credit_ledger")
+    .select("amount").eq("source_payment_id", p.id).eq("entry_type", "overpayment");
+  const invoiceAmount = invoicePaymentAmount(Number(p.amount ?? 0), (kept ?? []).reduce((t: number, r: any) => t + Number(r.amount ?? 0), 0));
+  if (invoiceAmount <= 0) return { skipped: true, reason: "Whole payment is held as customer credit" };
+
   const res = await xero(ctx, "Payments", {
     method: "PUT",
     body: {
@@ -370,7 +379,7 @@ async function pushPayment(s: Settings, paymentId: string, actor: string | null)
         Invoice: { InvoiceID: xeroInvoiceId },
         Account: XERO_ID.test(accountCode) ? { AccountID: accountCode } : { Code: accountCode },
         Date: xeroDate(p.paid_at ?? new Date().toISOString()),
-        Amount: Number(p.amount ?? 0),
+        Amount: invoiceAmount,
         Reference: p.payment_reference ?? undefined,
       }],
     },
@@ -432,13 +441,18 @@ async function pushCreditNote(s: Settings, creditNoteId: string, actor: string |
     .eq("id", cn.id);
 
   // Allocate to the originating invoice when we know it in Xero.
-  if (cn.invoice_id) {
+  // The part kept as customer credit stays on the note; its credit entry moves it to the credit account.
+  const { data: keptRows } = await admin.from("customer_credit_ledger")
+    .select("amount").eq("source_credit_note_id", cn.id).eq("entry_type", "credit_note_unapplied");
+  const allocateAmount = creditNoteInvoiceAllocation(Number(cn.total ?? 0),
+    (keptRows ?? []).reduce((t: number, r: any) => t + Number(r.amount ?? 0), 0));
+  if (cn.invoice_id && allocateAmount > 0) {
     const { data: inv } = await admin.from("invoices").select("xero_invoice_id").eq("id", cn.invoice_id).maybeSingle();
     if (inv?.xero_invoice_id) {
       try {
         await xero(ctx, `CreditNotes/${saved.CreditNoteID}/Allocations`, {
           method: "PUT",
-          body: { Allocations: [{ Invoice: { InvoiceID: inv.xero_invoice_id }, Amount: Number(cn.total ?? 0), Date: xeroDate(cn.issue_date) }] },
+          body: { Allocations: [{ Invoice: { InvoiceID: inv.xero_invoice_id }, Amount: allocateAmount, Date: xeroDate(cn.issue_date) }] },
         });
       } catch (e) {
         await logSync({ tenant_id: s.tenant_id, entity_type: "credit_note", entity_id: cn.id, entity_label: cn.credit_note_number,
@@ -450,6 +464,165 @@ async function pushCreditNote(s: Settings, creditNoteId: string, actor: string |
   await logSync({ tenant_id: s.tenant_id, entity_type: "credit_note", entity_id: cn.id, entity_label: cn.credit_note_number,
     action: cn.xero_credit_note_id ? "update" : "create", status: "success", xero_id: saved.CreditNoteID, triggered_by: actor });
   return { xero_id: saved.CreditNoteID };
+}
+
+// ---------- Customer credit ----------
+const CREDIT_ACCOUNT_MISSING = "No customer credit account chosen in Settings → Xero";
+const DEAD_PAYMENT = ["failed", "cancelled", "voided", "refunded"];
+
+/** One credit ledger entry becomes one Xero document against the customer credit account. */
+async function pushCreditEntry(s: Settings, ledgerId: string, actor: string | null) {
+  const { data: current, error: settingsError } = await admin.from("xero_settings")
+    .select("sync_payments, credit_account, credit_sync_from").eq("tenant_id", s.tenant_id).maybeSingle();
+  if (settingsError) throw new Error(settingsError.message);
+  if (current?.sync_payments !== true) return { skipped: true, reason: PAYMENT_SYNC_DISABLED };
+  const account = String(current?.credit_account ?? "").trim();
+  if (!account) return { skipped: true, reason: CREDIT_ACCOUNT_MISSING };
+  if (XERO_ID.test(account)) throw new Error("The customer credit account needs an account code in Xero");
+  const ctx = { tenantId: s.xero_tenant_id! };
+
+  const { data: e, error } = await admin.from("customer_credit_ledger")
+    .select("id, tenant_id, customer_id, entry_type, amount, entry_date, notes, created_at, source_payment_id, source_invoice_id, source_credit_note_id, xero_synced_at")
+    .eq("id", ledgerId).single();
+  if (error || !e) throw new Error(error?.message ?? "Credit entry not found");
+  if (e.tenant_id !== s.tenant_id) throw new Error("Credit entry belongs to another tenant");
+  if (e.xero_synced_at) return { skipped: true, reason: "already in Xero" };
+  const from = current?.credit_sync_from ? new Date(String(current.credit_sync_from)).getTime() : 0;
+  if (new Date(String(e.created_at)).getTime() < from) {
+    return { skipped: true, reason: "Credit entry is older than the date credit started syncing to Xero" };
+  }
+
+  const done = async (patch: Record<string, unknown>) => {
+    const { error: upErr } = await admin.from("customer_credit_ledger")
+      .update({ xero_synced_at: new Date().toISOString(), ...patch }).eq("id", e.id);
+    if (upErr) throw new Error(upErr.message);
+  };
+  const skip = async (reason: string) => {
+    await done({ xero_sync_note: reason });
+    return { skipped: true, reason };
+  };
+  const creditAccount = { Code: account };
+  const action = creditEntryAction(e as any);
+  if (action.kind === "skip") return await skip(action.reason);
+
+  if (action.kind === "receive") {
+    const { data: p } = await admin.from("payments")
+      .select("id, payment_method, payment_reference, paid_at, status").eq("id", e.source_payment_id).maybeSingle();
+    if (!p) return await skip("The payment behind this credit no longer exists");
+    if (DEAD_PAYMENT.includes(String(p.status))) return await skip(`Payment is ${p.status}`);
+    const bank = s.payment_accounts?.[String(p.payment_method)] ?? s.payment_accounts?.default;
+    if (!bank) return await skip(`No Xero bank account mapped for payment method "${p.payment_method}"`);
+    const contactId = await ensureContact(s, e.customer_id as string, actor);
+    const res = await xero(ctx, "BankTransactions", {
+      method: "PUT",
+      body: {
+        BankTransactions: [{
+          Type: "RECEIVE",
+          Contact: { ContactID: contactId },
+          BankAccount: XERO_ID.test(bank) ? { AccountID: bank } : { Code: bank },
+          Date: xeroDate(p.paid_at ?? e.entry_date),
+          Reference: p.payment_reference ?? "Customer credit",
+          LineAmountTypes: "NoTax",
+          Status: "AUTHORISED",
+          LineItems: [{ Description: e.notes || "Payment held as customer credit", Quantity: 1, UnitAmount: action.amount, AccountCode: account }],
+        }],
+      },
+    });
+    const saved = res?.BankTransactions?.[0];
+    if (!saved?.BankTransactionID) throw new Error(`Xero did not return a bank transaction: ${JSON.stringify(res).slice(0, 400)}`);
+    await done({ xero_ref_id: saved.BankTransactionID, xero_amount: action.amount });
+    await logSync({ tenant_id: s.tenant_id, entity_type: "credit_entry", entity_id: e.id, entity_label: "Payment held as credit",
+      action: "create", status: "success", xero_id: saved.BankTransactionID, triggered_by: actor });
+    return { xero_id: saved.BankTransactionID };
+  }
+
+  if (action.kind === "credit_note_to_credit") {
+    let { data: cn } = await admin.from("credit_notes")
+      .select("id, credit_note_number, xero_credit_note_id").eq("id", e.source_credit_note_id).maybeSingle();
+    if (!cn) return await skip("The credit note behind this credit no longer exists");
+    if (!cn.xero_credit_note_id) {
+      await pushCreditNote(s, cn.id, actor);
+      ({ data: cn } = await admin.from("credit_notes")
+        .select("id, credit_note_number, xero_credit_note_id").eq("id", e.source_credit_note_id).maybeSingle());
+    }
+    if (!cn?.xero_credit_note_id) throw new Error("Credit note is not in Xero yet, so its credit was not moved");
+    const res = await xero(ctx, "Payments", {
+      method: "PUT",
+      body: {
+        Payments: [{
+          CreditNote: { CreditNoteID: cn.xero_credit_note_id },
+          Account: creditAccount,
+          Date: xeroDate(e.entry_date),
+          Amount: action.amount,
+          Reference: `Held as customer credit (${cn.credit_note_number})`,
+        }],
+      },
+    });
+    const saved = res?.Payments?.[0];
+    if (!saved?.PaymentID) throw new Error(`Xero did not return a payment: ${JSON.stringify(res).slice(0, 400)}`);
+    await done({ xero_ref_id: saved.PaymentID, xero_amount: action.amount });
+    await logSync({ tenant_id: s.tenant_id, entity_type: "credit_entry", entity_id: e.id, entity_label: `${cn.credit_note_number} held as credit`,
+      action: "create", status: "success", xero_id: saved.PaymentID, triggered_by: actor });
+    return { xero_id: saved.PaymentID };
+  }
+
+  // Credit used on, or returned from, an invoice.
+  const { data: inv } = await admin.from("invoices")
+    .select("id, invoice_number, xero_invoice_id").eq("id", e.source_invoice_id).maybeSingle();
+  if (!inv) return await skip("The invoice behind this credit no longer exists");
+  let xeroInvoiceId = inv.xero_invoice_id as string | null;
+  if (!xeroInvoiceId) {
+    await pushInvoice(s, inv.id as string, actor);
+    const { data: again } = await admin.from("invoices").select("xero_invoice_id").eq("id", inv.id).maybeSingle();
+    xeroInvoiceId = again?.xero_invoice_id ?? null;
+  }
+  if (!xeroInvoiceId) throw new Error("Invoice could not be created in Xero, so its credit was not posted");
+
+  const { data: rows, error: rowsErr } = await admin.from("customer_credit_ledger")
+    .select("id, amount, xero_ref_id, xero_amount, created_at")
+    .eq("source_invoice_id", inv.id).eq("entry_type", "allocation")
+    .gte("created_at", new Date(from).toISOString())
+    .order("created_at", { ascending: false });
+  if (rowsErr) throw new Error(rowsErr.message);
+  const pushed = (rows ?? []).filter((r: any) => r.xero_ref_id && Number(r.xero_amount ?? 0) > 0);
+  const plan = invoiceCreditAdjustment(
+    (rows ?? []).map((r: any) => Number(r.amount ?? 0)),
+    pushed.map((r: any) => ({ id: r.id as string, xero_amount: Number(r.xero_amount) })),
+  );
+
+  for (const id of plan.remove) {
+    const row = pushed.find((r: any) => r.id === id)!;
+    await xero(ctx, `Payments/${row.xero_ref_id}`, { method: "POST", body: { Status: "DELETED" } });
+    const { error: clrErr } = await admin.from("customer_credit_ledger")
+      .update({ xero_ref_id: null, xero_amount: null, xero_sync_note: "Credit returned — Xero payment removed" }).eq("id", id);
+    if (clrErr) throw new Error(clrErr.message);
+    await logSync({ tenant_id: s.tenant_id, entity_type: "credit_entry", entity_id: id, entity_label: `${inv.invoice_number} credit returned`,
+      action: "delete", status: "success", xero_id: row.xero_ref_id, triggered_by: actor });
+    await pace();
+  }
+
+  if (plan.post <= 0) {
+    await done({ xero_sync_note: plan.remove.length ? "Credit returned" : "Nothing further to post" });
+    return { skipped: true, reason: plan.remove.length ? "Credit returned in Xero" : "Credit already matches Xero" };
+  }
+  const res = await xero(ctx, "Payments", {
+    method: "PUT",
+    body: {
+      Payments: [{
+        Invoice: { InvoiceID: xeroInvoiceId },
+        Account: creditAccount,
+        Date: xeroDate(e.entry_date),
+        Amount: plan.post,
+        Reference: "Customer credit",
+      }],
+    },
+  });
+  const saved = res?.Payments?.[0];
+  if (!saved?.PaymentID) throw new Error(`Xero did not return a payment: ${JSON.stringify(res).slice(0, 400)}`);
+  await done({ xero_ref_id: saved.PaymentID, xero_amount: plan.post });
+  await logSync({ tenant_id: s.tenant_id, entity_type: "credit_entry", entity_id: e.id, entity_label: `${inv.invoice_number} paid from credit`,
+    action: "create", status: "success", xero_id: saved.PaymentID, triggered_by: actor });
+  return { xero_id: saved.PaymentID };
 }
 
 const QUOTE_STATUS: Record<string, string> = { draft: "DRAFT", sent: "SENT", accepted: "ACCEPTED", declined: "DECLINED", expired: "SENT" };
@@ -524,6 +697,7 @@ async function pushOne(s: Settings, type: string, id: string, actor: string | nu
   if (type === "invoice") return await pushInvoice(s, id, actor);
   if (type === "payment") return await withPaymentSync(s, () => pushPayment(s, id, actor));
   if (type === "credit_note") return await pushCreditNote(s, id, actor);
+  if (type === "credit_entry") return await withPaymentSync(s, () => pushCreditEntry(s, id, actor));
   if (type === "quote") return await pushQuote(s, id, actor);
   throw new Error(`Unknown entity type ${type}`);
 }
@@ -923,8 +1097,8 @@ Deno.serve(async (req) => {
         if (Date.now() > deadline) { stoppedEarly = true; break; }
         try {
           const r = await pushOne(s, type, id, actor);
-          if (type === "payment" && typeof r === "object" && r?.skipped) {
-            await logSync({ tenant_id: tenantId, entity_type: type, entity_id: id, action: "skip", status: "skipped", error_message: r.reason ?? "Payment not pushed", triggered_by: actor });
+          if ((type === "payment" || type === "credit_entry") && typeof r === "object" && r?.skipped) {
+            await logSync({ tenant_id: tenantId, entity_type: type, entity_id: id, action: "skip", status: "skipped", error_message: (r as any).reason ?? "Not pushed", triggered_by: actor });
           }
           results.push({ id, ok: true, ...(typeof r === "object" ? r : { xero_id: r }) });
           await pace();
@@ -1047,8 +1221,8 @@ Deno.serve(async (req) => {
         try {
           const result = await pushOne(s, item.entity_type, item.entity_id, null);
           const skipped = typeof result === "object" && result?.skipped;
-          if (skipped && item.entity_type === "payment") {
-            await logSync({ tenant_id: tenantId, entity_type: "payment", entity_id: item.entity_id, action: "skip", status: "skipped", error_message: result.reason ?? "Payment not pushed" });
+          if (skipped && (item.entity_type === "payment" || item.entity_type === "credit_entry")) {
+            await logSync({ tenant_id: tenantId, entity_type: item.entity_type, entity_id: item.entity_id, action: "skip", status: "skipped", error_message: (result as any).reason ?? "Not pushed" });
           }
           await admin.from("xero_sync_queue").update({ status: "done", last_error: skipped ? item.last_error : null }).eq("id", item.id);
           done++;

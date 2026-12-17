@@ -49,6 +49,10 @@ export default function XeroSettingsPage() {
     () => (allAccounts.data ?? []).filter((a) => a.accountClass === "REVENUE"),
     [allAccounts.data],
   );
+  const creditAccounts = useMemo(
+    () => (allAccounts.data ?? []).filter((a) => a.accountClass === "LIABILITY" && a.paymentsEnabled),
+    [allAccounts.data],
+  );
 
   const salesSelect = (value: string, onChange: (v: string) => void, emptyLabel: string) => (
     <select className={input} disabled={!canManage} value={value} onChange={(e) => onChange(e.target.value)}>
@@ -90,6 +94,7 @@ export default function XeroSettingsPage() {
         service_account_codes: form.service_account_codes ?? {},
         default_tax_type: form.default_tax_type, zero_rated_tax_type: form.zero_rated_tax_type,
         line_amount_type: form.line_amount_type, payment_accounts: form.payment_accounts ?? {},
+        credit_account: form.credit_account ? String(form.credit_account).trim() : null,
       });
       toast.success("Xero settings saved");
     } catch (e: any) { toast.error(e?.message ?? "Failed to save"); }
@@ -388,6 +393,34 @@ export default function XeroSettingsPage() {
                     )}
                   </div>
                 ))}
+              </div>
+
+              <div className="mt-5 text-sm font-semibold">Customer credit account</div>
+              <p className="text-xs text-muted-foreground">
+                Payments in advance and credit carried over from a re-bill are held in this Xero account, and invoices settled
+                from credit are marked paid from it. Leave it empty and credit is not sent to Xero.
+              </p>
+              <div className="mt-2 max-w-sm">
+                {creditAccounts.length > 0 ? (
+                  <select className={input} disabled={!canManage} aria-label="Customer credit account"
+                    value={form.credit_account ?? ""}
+                    onChange={(e) => set({ credit_account: e.target.value || null })}>
+                    <option value="">Not sent to Xero</option>
+                    {creditAccounts.map((a) => (
+                      <option key={a.code} value={a.code}>{a.code} — {a.name}</option>
+                    ))}
+                    {form.credit_account && !creditAccounts.some((a) => a.code === form.credit_account) && (
+                      <option value={form.credit_account}>{form.credit_account} (payments not enabled in Xero — please check)</option>
+                    )}
+                  </select>
+                ) : (
+                  <input className={input} disabled={!canManage} aria-label="Customer credit account"
+                    value={form.credit_account ?? ""} placeholder={allAccounts.isFetching ? "Loading…" : "e.g. 9001/000"}
+                    onChange={(e) => set({ credit_account: e.target.value || null })} />
+                )}
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Only liability accounts with "Enable payments to this account" ticked in Xero are listed.
+                </p>
               </div>
               </>}
               <div className="mt-5 flex justify-end">

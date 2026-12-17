@@ -15,6 +15,7 @@ export type XeroSettings = {
   zero_rated_tax_type: string;
   line_amount_type: string;
   payment_accounts: Record<string, string>;
+  credit_account: string | null;
   last_test_at: string | null;
   last_test_result: string | null;
 };
