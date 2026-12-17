@@ -1754,6 +1754,7 @@ export type Database = {
       customer_credit_ledger: {
         Row: {
           amount: number
+          auto_applied: boolean
           created_at: string
           created_by: string | null
           currency: string
@@ -1771,6 +1772,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           amount: number
+          auto_applied?: boolean
           created_at?: string
           created_by?: string | null
           currency?: string
@@ -1787,6 +1789,7 @@ export type Database = {
         }
         Update: {
           amount?: number
+          auto_applied?: boolean
           created_at?: string
           created_by?: string | null
           currency?: string
@@ -5973,6 +5976,7 @@ export type Database = {
       invoicing_settings: {
         Row: {
           address: string | null
+          auto_apply_customer_credit: boolean
           auto_invoice_daycare: boolean
           auto_invoice_grooming: boolean
           auto_invoice_hotel: boolean
@@ -6007,6 +6011,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           address?: string | null
+          auto_apply_customer_credit?: boolean
           auto_invoice_daycare?: boolean
           auto_invoice_grooming?: boolean
           auto_invoice_hotel?: boolean
@@ -6040,6 +6045,7 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          auto_apply_customer_credit?: boolean
           auto_invoice_daycare?: boolean
           auto_invoice_grooming?: boolean
           auto_invoice_hotel?: boolean
@@ -10772,6 +10778,17 @@ export type Database = {
           p_customer_id: string
           p_line_id: string
           p_settled?: Json
+        }
+        Returns: Json
+      }
+      record_customer_prepayment: {
+        Args: {
+          p_amount: number
+          p_customer_id: string
+          p_method: string
+          p_notes?: string
+          p_paid_on?: string
+          p_reference?: string
         }
         Returns: Json
       }
