@@ -83,12 +83,9 @@ export function GlobalSearch() {
             e.preventDefault();
             setActive((i) => Math.max(i - 1, 0));
           } else if (e.key === "Enter") {
-            if (hits[active]) {
-              e.preventDefault();
-              const hit = hits[active];
-              if (hit.group === "bookings") resultRefs.current[`${hit.group}${hit.id}`]?.click();
-              else go(hit);
-            }
+            e.preventDefault();
+            setDebounced(term);
+            setOpen(true);
           } else if (e.key === "Escape") {
             setOpen(false);
           }
