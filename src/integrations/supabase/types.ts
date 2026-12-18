@@ -8160,6 +8160,7 @@ export type Database = {
           end_address_text: string | null
           end_place_id: string | null
           home_suburb: string | null
+          hotel_species: string | null
           id: string
           name: string
           registration: string | null
@@ -8182,6 +8183,7 @@ export type Database = {
           end_address_text?: string | null
           end_place_id?: string | null
           home_suburb?: string | null
+          hotel_species?: string | null
           id?: string
           name: string
           registration?: string | null
@@ -8203,6 +8205,7 @@ export type Database = {
           end_address_text?: string | null
           end_place_id?: string | null
           home_suburb?: string | null
+          hotel_species?: string | null
           id?: string
           name?: string
           registration?: string | null
