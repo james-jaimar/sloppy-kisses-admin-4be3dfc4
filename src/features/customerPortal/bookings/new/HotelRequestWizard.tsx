@@ -180,17 +180,18 @@ export default function HotelRequestWizard() {
   );
   const isCat = selectedPets.length > 0 && selectedPets.every((p) => (p.species ?? "").toLowerCase().includes("cat"));
   const serviceType = isCat ? "hotel_cat" : "hotel_dog";
+  const selectorSpecies = selectedPets[0]?.species ?? (isCat ? "cat" : "dog");
 
   // Accommodation drives the price, so it comes from the rate cards — not the room list.
   const ratesQ = useHotelRateCards(cust.data?.tenant_id, { activeOnly: true });
   const speciesRates = useMemo(
-    () => (ratesQ.data ?? []).filter((r) => r.species === (isCat ? "cat" : "dog")),
-    [ratesQ.data, isCat],
+    () => (ratesQ.data ?? []).filter((r) => r.species === selectorSpecies),
+    [ratesQ.data, selectorSpecies],
   );
   const rateBlockReason = (r: { min_size_band: PetSizeBand | null; max_size_band: PetSizeBand | null }) => {
     if (selectedPets.length === 0) return null;
     const bad = selectedPets.filter(
-      (p: any) => p.species === (isCat ? "cat" : "dog") && !rateAllowsSize(r, ((p.size_override ?? p.size) ?? null) as PetSizeBand | null),
+      (p: any) => p.species === selectorSpecies && !rateAllowsSize(r, ((p.size_override ?? p.size) ?? null) as PetSizeBand | null),
     );
     if (bad.length === 0) return null;
     return `Not available for: ${bad
@@ -207,7 +208,7 @@ export default function HotelRequestWizard() {
   const extraSelections = (extrasCatalog.data?.surcharges ?? [])
     .filter(s => (extraQuantities[s.code] ?? 0) > 0)
     .map(s => ({ code: s.code, quantity: extraQuantities[s.code] }));
-  const pricedExtras = priceHotelExtras(extrasCatalog.data?.surcharges ?? [], extraSelections, selectedPets.length, nights, undefined, selectedPets.filter((p: any) => p.species !== "cat").length);
+  const pricedExtras = priceHotelExtras(extrasCatalog.data?.surcharges ?? [], extraSelections, selectedPets.length, nights, undefined, selectedPets.filter((p: any) => p.species === "dog").length);
   function changeExtra(code: string, quantity: number) {
     setRequestedExtras(a => ({ ...a, [code]: quantity }));
     if (code === "late_checkout") setForm(f => ({ ...f, check_out_window: quantity > 0 ? CHECK_OUT_STAY_PLAY : CHECK_OUT_STANDARD }));
@@ -262,12 +263,14 @@ export default function HotelRequestWizard() {
 
   // House-wide occupancy for the nights of this stay.
   const gates = usePortalServiceGates(cust.data?.tenant_id);
-  const dogCount = selectedPets.filter(p => p.species !== "cat").length;
+  const dogCount = selectedPets.filter(p => p.species === "dog").length;
   const catCount = selectedPets.filter(p => p.species === "cat").length;
+  const birdCount = selectedPets.filter(p => p.species === "other").length;
   const houseParams = { tenantId: cust.data?.tenant_id, start: checkInDate ? new Date(`${checkInDate}T00:00:00`) : null, end: checkOutDate ? new Date(`${checkOutDate}T00:00:00`) : null };
   const houseQ = useHotelHouseAvailability({ ...houseParams, species: "dog", enabled: dogCount > 0 });
   const catHouseQ = useHotelHouseAvailability({ ...houseParams, species: "cat", enabled: catCount > 0 });
-  const overNights = [...fullNights(houseQ.data, dogCount), ...fullNights(catHouseQ.data, catCount)];
+  const birdHouseQ = useHotelHouseAvailability({ ...houseParams, species: "other", enabled: birdCount > 0 });
+  const overNights = [...fullNights(houseQ.data, dogCount), ...fullNights(catHouseQ.data, catCount), ...fullNights(birdHouseQ.data, birdCount)];
   const capacityBlocked = gates.data?.hotel_overbooking_mode === "block" && overNights.length > 0;
 
   const stayReady =
@@ -497,12 +500,13 @@ export default function HotelRequestWizard() {
             loading={houseQ.isLoading}
           />
           <HouseCapacityNotice rows={catHouseQ.data} petCount={catCount} mode={gates.data?.hotel_overbooking_mode ?? "warn"} loading={catHouseQ.isLoading} />
+          <HouseCapacityNotice rows={birdHouseQ.data} petCount={birdCount} mode={gates.data?.hotel_overbooking_mode ?? "warn"} loading={birdHouseQ.isLoading} />
 
 
 
           <section className="booking-section space-y-3">
-            <h2 className="text-lg font-semibold">Accommodation{selectedPets.length > 1 ? ` · default for ${isCat ? "cats" : "dogs"}` : ""}</h2>
-            <HotelAccommodationChoices rates={speciesRates} species={isCat ? "cat" : "dog"} value={accommodationType}
+            <h2 className="text-lg font-semibold">Accommodation{selectedPets.length > 1 ? ` · default for ${selectorSpecies === "other" ? "birds / other pets" : selectorSpecies === "cat" ? "cats" : "dogs"}` : ""}</h2>
+            <HotelAccommodationChoices rates={speciesRates} species={selectorSpecies} value={accommodationType}
               onChange={setAccommodationType} blocked={rateBlockReason} />
             <p className="text-xs text-muted-foreground">Final room allocation is confirmed by our team.</p>
           </section>

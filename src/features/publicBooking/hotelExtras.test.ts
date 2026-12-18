@@ -39,3 +39,7 @@ it("charges Stay & Play for two dogs, not the accompanying cat", () => {
 it("never charges dog-only extras for a cat-only stay", () => {
   expect(priceHotelExtras(catalog, [{ code: "walk", quantity: 11 }, { code: "late_checkout", quantity: 1 }], 1, 11, undefined, 0)).toEqual([]);
 });
+
+it("never charges dog-only extras for a bird-only stay", () => {
+  expect(priceHotelExtras(catalog, [{ code: "walk", quantity: 3 }, { code: "late_checkout", quantity: 1 }], 2, 3, undefined, 0)).toEqual([]);
+});

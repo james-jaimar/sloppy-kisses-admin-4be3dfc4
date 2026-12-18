@@ -17,7 +17,7 @@ export function useHotelHouseAvailability(params: {
   tenantId: string | null | undefined;
   start: Date | null;
   end: Date | null;
-  species?: "dog" | "cat";
+  species?: "dog" | "cat" | "other";
   enabled?: boolean;
 }) {
   const { tenantId, start, end, species = "dog", enabled = true } = params;
