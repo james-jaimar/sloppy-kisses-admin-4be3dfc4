@@ -1,1 +1,2 @@
 - Use groupGroomDayJobs for family ordering and groomDayNumbers only to display persisted waiting_number values across diary, intake and sheets; never derive physical numbers from mutable appointment order.
+- Manual grooming visit discounts are stored on the visit's first booking details row and written as one GROOM_VISIT_DISCOUNT invoice line by grooming_sync_visit_discount, re-run after every grooming line trigger so the cap and bottom position hold; never fold them into the package line's discount_pct, which belongs to the automatic best-single-discount rule.
