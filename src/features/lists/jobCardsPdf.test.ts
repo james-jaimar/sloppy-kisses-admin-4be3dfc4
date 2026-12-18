@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { InstructionGroup, InstructionOption } from "@/features/grooming/instructions/queries";
-import type { GroomJobRow } from "./queries";
+import type { GroomJobRow, VanStopRow } from "./queries";
 import {
   OPTION_SEPARATOR,
   buildGroomingJobCards,
   createGroomingJobCardsDoc,
+  cutAndStackPages,
+  mobileGroomingCardJobs,
   printableChoiceTokens,
   type GroomingJobCardCatalog,
 } from "./jobCardsPdf";
@@ -99,6 +101,20 @@ describe("grooming job card preferences", () => {
 });
 
 describe("two-up A5 PDF", () => {
+  it("prints consecutive cards down the left pile then continues down the right pile", () => {
+    const pages = cutAndStackPages([1, 2, 3, 4, 5, 6]);
+    expect(pages).toEqual([{ left: 1, right: 4 }, { left: 2, right: 5 }, { left: 3, right: 6 }]);
+    expect([...pages.map(p => p.left), ...pages.map(p => p.right)]).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  it("keeps odd stacks ordered with the blank at the bottom of the right pile", () => {
+    expect(cutAndStackPages([1, 2, 3, 4, 5])).toEqual([
+      { left: 1, right: 4 }, { left: 2, right: 5 }, { left: 3, right: null },
+    ]);
+    expect(cutAndStackPages([1])).toEqual([{ left: 1, right: null }]);
+    expect(cutAndStackPages([])).toEqual([{ left: null, right: null }]);
+  });
+
   it("orders families by waiting number rather than time and keeps separate family appointments together", () => {
     const first = { ...job("first", [pets[0]]), waiting_number: 1, start_at: "2026-12-11T10:00:00Z" };
     const sibling = { ...job("sibling", [pets[1]]), waiting_number: 1, start_at: "2026-12-11T12:00:00Z" };
@@ -142,5 +158,47 @@ describe("two-up A5 PDF", () => {
     expect(doc.getNumberOfPages()).toBe(2);
     expect(doc.internal.pageSize.getWidth()).toBeCloseTo(297, 0);
     expect(doc.internal.pageSize.getHeight()).toBeCloseTo(210, 0);
+  });
+});
+
+describe("mobile grooming job cards", () => {
+  function stop(id: string, customer: string, address: string, time: string, jobPets = [pets[0]]): VanStopRow {
+    return {
+      ...job(id, jobPets), customer_id: customer, service_address_id: address, resource_id: "van-1",
+      booking_group_id: null, start_at: time, van: "Van 1", address: "Service address", access_notes: null,
+    };
+  }
+
+  it("shares the route's family stop numbers and preserves separate visits to the same owner", () => {
+    const stops = [
+      stop("third", "owner-1", "address-2", "2026-12-18T10:00:00Z"),
+      stop("sibling", "owner-1", "address-1", "2026-12-18T07:00:00Z", [pets[1]]),
+      stop("second", "owner-2", "address-3", "2026-12-18T08:00:00Z"),
+      stop("first", "owner-1", "address-1", "2026-12-18T06:00:00Z"),
+    ];
+    const jobs = mobileGroomingCardJobs(stops);
+    const cards = buildGroomingJobCards({ jobs, waitingNumbers: new Map(), catalog: catalog(),
+      dateLabel: "18 Dec 2026", preserveJobOrder: true });
+    expect(cards.map(c => c.job.id)).toEqual(["first", "sibling", "second", "third"]);
+    expect(cards.map(c => c.waitingNumber)).toEqual([1, 1, 2, 3]);
+    expect(cards.every(c => c.job.groomer === "Van 1")).toBe(true);
+    expect(cards[0].job.customer_number).toBe("SK00001");
+    expect(cards[1].pet.sex).toBe("male");
+  });
+
+  it("uses the same saved brief and per-dog defaults as parlour cards", () => {
+    const data = catalog();
+    data.instructions.first = { booking_id: "first", tenant_id: tenantId, selections: { shampoo: ["own"] },
+      medical_flags: [], notes: "Gentle handling", told_office_to_call: null };
+    data.defaults["pet-2"] = { pet_id: "pet-2", tenant_id: tenantId,
+      selections: { head_face: "square" }, medical_flags: [], notes: null };
+    const jobs = mobileGroomingCardJobs([
+      stop("first", "owner-1", "address-1", "2026-12-18T06:00:00Z"),
+      stop("second", "owner-2", "address-2", "2026-12-18T08:00:00Z", [pets[1]]),
+    ]);
+    const cards = buildGroomingJobCards({ jobs, waitingNumbers: new Map(), catalog: data,
+      dateLabel: "18 Dec 2026", preserveJobOrder: true });
+    expect(cards[0].preferences?.notes).toBe("Gentle handling");
+    expect(cards[1].preferences?.selections.head_face).toBe("square");
   });
 });

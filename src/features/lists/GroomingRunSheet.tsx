@@ -33,7 +33,12 @@ export function GroomingRunSheet({
   const briefs = useGroomingBriefs(tenantId, jobs.map((j) => j.id)).data ?? {};
 
   const families = useMemo(
-    () => groupGroomDayJobs(jobs.map((j) => ({ ...j, station: j.groomer }))),
+    () => groupGroomDayJobs(jobs.map((j) => ({ ...j, station: j.groomer })))
+      .sort((a, b) => {
+        const left = Math.min(...a.map(j => j.waiting_number ?? Infinity));
+        const right = Math.min(...b.map(j => j.waiting_number ?? Infinity));
+        return left === right ? 0 : left < right ? -1 : 1;
+      }),
     [jobs],
   );
   const familyOrder = useMemo(() => families.flat(), [families]);

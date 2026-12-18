@@ -3,6 +3,8 @@ import { fmtTime, usePetAlerts, useVanSheet } from "./queries";
 import { downloadSheetPdf, PdfButton, pdfDay } from "./sheetPdf";
 import { AlertChips, EmptyState, Sheet, TABLE, TD, TH, Tick } from "./sheetUi";
 import { familyStopRows } from "@/features/mobileVans/familyStops";
+import { GroomingJobCardsButton } from "./GroomingJobCardsButton";
+import { mobileGroomingCardJobs } from "./jobCardsPdf";
 
 /** Mobile van route sheet: stops in order with address, access notes and sign-off. */
 export function VanRunSheet({
@@ -30,7 +32,7 @@ export function VanRunSheet({
     }
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([van, list]) => {
       const rows = familyStopRows(list);
-      return { van, rows, dogCount: list.reduce((n, s) => n + s.pets.length, 0),
+      return { van, rows, cardJobs: mobileGroomingCardJobs(list), dogCount: list.reduce((n, s) => n + s.pets.length, 0),
         stopCount: rows.filter((r) => r.numberLabel).length };
     });
   }, [stops]);
@@ -62,6 +64,13 @@ export function VanRunSheet({
   return (
     <>
       <PdfButton onClick={pdf} />
+      <div className="mb-3 print:hidden">
+        <p className="mb-2 text-sm text-muted-foreground">Job cards: print single-sided A4 landscape, cut the whole stack in half, then place the left pile above the right pile.</p>
+        {byVan.map(({ van, cardJobs }) => (
+          <GroomingJobCardsButton key={van} tenantId={tenantId} jobs={cardJobs} day={day}
+            waitingNumbers={new Map()} alerts={alerts} van={van} />
+        ))}
+      </div>
       {byVan.map(({van, rows, dogCount, stopCount}) => (
         <Sheet
           key={van}

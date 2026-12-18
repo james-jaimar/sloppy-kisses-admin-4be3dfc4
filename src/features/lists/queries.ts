@@ -331,10 +331,13 @@ export interface VanStopRow {
   booking_group_id: string | null;
   booking_number: string;
   start_at: string;
+  end_at: string | null;
+  duration_minutes: number | null;
   van: string;
   customer_name: string;
+  customer_number: string | null;
   customer_mobile: string | null;
-  pets: { id: string; name: string | null; breed: string | null }[];
+  pets: GroomJobRow["pets"];
   package_name: string | null;
   address: string;
   access_notes: string | null;
@@ -350,13 +353,13 @@ export function useVanSheet(tenantId: string | null | undefined, day: Date) {
       const { data, error } = await supabase
         .from("bookings")
         .select(`
-          id, booking_number, start_at, status, service_address_text,
+          id, booking_number, start_at, end_at, status, service_address_text,
           customer_id, service_address_id, resource_id, booking_group_id,
           resource:resources(name),
-          customer:customers(full_name, mobile, suburb),
+          customer:customers(full_name, mobile, suburb, customer_number),
           address:customer_addresses!bookings_service_address_id_fkey(formatted_address, address_line_1, address_line_2, suburb, access_notes, gate_code),
-          booking_pets(pet:pets(id, name, breed)),
-          details:grooming_booking_details(grooming_notes, package:grooming_packages(name))
+          booking_pets(pet:pets(id, name, breed, sex, sterilised_status)),
+          details:grooming_booking_details(duration_minutes, grooming_notes, package:grooming_packages(name))
         `)
         .eq("tenant_id", tenantId as string)
         .eq("service_type", "grooming_mobile")
@@ -379,7 +382,10 @@ export function useVanSheet(tenantId: string | null | undefined, day: Date) {
             booking_number: b.booking_number,
             start_at: b.start_at,
             van: b.resource?.name ?? "Unassigned",
+            end_at: b.end_at ?? null,
+            duration_minutes: d?.duration_minutes ?? null,
             customer_name: b.customer?.full_name ?? "—",
+            customer_number: b.customer?.customer_number ?? null,
             customer_mobile: b.customer?.mobile ?? null,
             pets: (b.booking_pets ?? []).map((bp: any) => bp.pet).filter(Boolean),
             package_name: d?.package?.name ?? null,

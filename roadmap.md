@@ -1,3 +1,9 @@
+## Cut-and-stack grooming cards and mobile vans (18 Dec 2026)
+- [x] Impose job cards down the left-hand page stack, then down the right; grooming daily lists also follow family waiting-number order.
+- [x] Add the same job cards per mobile van, in route-stop order with saved grooming instructions and pet defaults.
+- [x] All 19 focused tests passed; Chromium downloaded parlour and two separate van PDFs from actual controls with seeded test data. PDF text positions confirm left 1/2/3, right 4/5/blank; van layout visually checked. Preview build OK.
+- [ ] Physical cut/stack printing and signed-in staff Daily Lists walkthrough require the team’s printer and staff session.
+
 ## Grooming save returns immediately after persistence (14 Dec 2026)
 - [x] Close the grooming booking flow after appointments and details persist; confirmation and invoice PDF/email delivery continue without blocking staff.
 - [x] Retain one combined confirmation, per-visit dispatch, opt-out handling and notification-event retry history.

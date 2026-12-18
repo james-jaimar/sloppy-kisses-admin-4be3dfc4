@@ -1,6 +1,7 @@
 import type { jsPDF as JsPDF } from "jspdf";
-import type { GroomJobRow, PetAlerts } from "./queries";
+import type { GroomJobRow, PetAlerts, VanStopRow } from "./queries";
 import { groupGroomDayJobs } from "@/features/grooming/dayNumbers";
+import { familyStopRows } from "@/features/mobileVans/familyStops";
 import type {
   BookingInstructions,
   InstructionGroup,
@@ -71,13 +72,32 @@ function bookingPreferences(
   };
 }
 
-/** Families follow persisted waiting numbers; cards pack continuously, one per dog. */
+/** Adapt one van's appointments to the shared cards without changing route order. */
+export function mobileGroomingCardJobs(stops: VanStopRow[]): GroomJobRow[] {
+  return familyStopRows(stops).map(({ appointment: stop, stopNumber }) => ({
+    ...stop,
+    waiting_number: stopNumber,
+    groomer: stop.van,
+  }));
+}
+
+/** Left pile first, then right pile: cutting the page stack retains card order. */
+export function cutAndStackPages<T>(cards: T[]): { left: T | null; right: T | null }[] {
+  const pageCount = Math.max(1, Math.ceil(cards.length / 2));
+  return Array.from({ length: pageCount }, (_, page) => ({
+    left: cards[page] ?? null,
+    right: cards[pageCount + page] ?? null,
+  }));
+}
+
+/** Families follow persisted waiting numbers; mobile callers retain route order. */
 export function buildGroomingJobCards(opts: {
   jobs: GroomJobRow[];
   waitingNumbers: Map<string, number>;
   catalog: GroomingJobCardCatalog;
   alerts?: Record<string, PetAlerts>;
   dateLabel: string;
+  preserveJobOrder?: boolean;
 }): GroomingJobCard[] {
   const numberFor = (job: GroomJobRow, petId: string) =>
     opts.waitingNumbers.get(`${job.id}:${petId}`) ?? job.waiting_number ?? null;
@@ -90,7 +110,7 @@ export function buildGroomingJobCards(opts: {
     const right = familyNumber(b);
     return left === right ? 0 : left < right ? -1 : 1;
   });
-  return families.flat().flatMap((job) => job.pets.map((pet) => ({
+  return (opts.preserveJobOrder ? opts.jobs : families.flat()).flatMap((job) => job.pets.map((pet) => ({
     key: `${job.id}:${pet.id}`,
     job,
     pet,
@@ -448,15 +468,16 @@ export async function createGroomingJobCardsDoc(cards: GroomingJobCard[], catalo
   const cardHeight = 202;
   const leftX = 3;
   const rightX = pageWidth - 3 - cardWidth;
-  const pageCount = Math.max(1, Math.ceil(cards.length / 2));
+  const pages = cutAndStackPages(cards);
+  const pageCount = pages.length;
   for (let page = 0; page < pageCount; page += 1) {
     if (page > 0) doc.addPage("a4", "landscape");
     doc.setFillColor(255, 255, 255).rect(0, 0, pageWidth, 210, "F");
     doc.setDrawColor(145).setLineWidth(0.2).setLineDashPattern([1.2, 1.2], 0);
     doc.line(pageWidth / 2, 5, pageWidth / 2, 205);
     doc.setLineDashPattern([], 0);
-    drawJobCard(doc, cards[page * 2] ?? null, catalog, leftX, 4, cardWidth, cardHeight);
-    drawJobCard(doc, cards[page * 2 + 1] ?? null, catalog, rightX, 4, cardWidth, cardHeight);
+    drawJobCard(doc, pages[page].left, catalog, leftX, 4, cardWidth, cardHeight);
+    drawJobCard(doc, pages[page].right, catalog, rightX, 4, cardWidth, cardHeight);
     doc.setFont("helvetica", "normal").setFontSize(5).setTextColor(100);
     doc.text(`${page + 1} / ${pageCount}`, pageWidth / 2, 208, { align: "center" });
   }
