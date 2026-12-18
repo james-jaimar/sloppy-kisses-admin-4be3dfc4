@@ -7,6 +7,7 @@ export interface ResourceRow {
   tenant_id: string;
   name: string;
   type: ResourceType;
+  hotel_species?: "dog" | "cat" | "other" | null;
   description: string | null;
   capacity: number | null;
   active: boolean;
@@ -47,6 +48,7 @@ export function useAllResources(tenantId: string | null | undefined) {
 export interface ResourceInput {
   name: string;
   type: ResourceType;
+  hotel_species?: "dog" | "cat" | "other" | null;
   description?: string | null;
   capacity?: number | null;
   active?: boolean;
@@ -88,6 +90,7 @@ export function useCreateResource(tenantId: string) {
           name: input.name,
           type: input.type as any,
           description: input.description ?? null,
+          hotel_species: input.hotel_species ?? null,
           capacity: input.capacity ?? null,
           active: input.active ?? true,
           sort_order: input.sort_order ?? 100,
@@ -102,6 +105,7 @@ export function useCreateResource(tenantId: string) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["resources"] });
+      qc.invalidateQueries({ queryKey: ["hotel_resources"] });
     },
   });
 }
@@ -120,6 +124,7 @@ export function useUpdateResource(tenantId: string) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["resources"] });
+      qc.invalidateQueries({ queryKey: ["hotel_resources"] });
     },
   });
 }
@@ -139,6 +144,7 @@ export function useDeleteResource(tenantId: string) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["resources"] });
+      qc.invalidateQueries({ queryKey: ["hotel_resources"] });
     },
   });
 }

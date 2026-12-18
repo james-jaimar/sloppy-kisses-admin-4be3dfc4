@@ -157,7 +157,7 @@ export interface HotelStayLine {
 /** Prices a hotel stay with the same rules the booking invoice uses. */
 export function useHotelStayLines(params: {
   tenantId: string | null | undefined;
-  species: "dog" | "cat";
+  species: "dog" | "cat" | "other";
   accommodationType: string | null;
   start: string | null;
   end: string | null;
@@ -197,7 +197,7 @@ export interface StayPetInput { name: string; accommodation_type: string; specie
  */
 export function useHotelStayLinesPerPet(params: {
   tenantId: string | null | undefined;
-  species: "dog" | "cat";
+  species: "dog" | "cat" | "other";
   start: string | null;
   end: string | null;
   pets: StayPetInput[];

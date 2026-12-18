@@ -13,7 +13,7 @@ export interface HotelBookingRow {
   start_at: string;
   end_at: string | null;
   resource_id: string | null;
-  resource: { id: string; name: string; type: ResourceType } | null;
+  resource: { id: string; name: string; type: ResourceType; hotel_species?: string | null } | null;
   customer: { id: string; full_name: string | null; mobile: string | null } | null;
   pets: { id: string; name: string | null; species: string | null; breed: string | null; resource_id?: string | null }[];
 }
@@ -22,6 +22,7 @@ export interface HotelResourceRow {
   id: string;
   name: string;
   type: ResourceType;
+  hotel_species?: string | null;
   capacity: number | null;
   sort_order: number;
 }
@@ -34,7 +35,7 @@ export function useHotelResources(tenantId: string | null | undefined) {
     queryFn: async (): Promise<HotelResourceRow[]> => {
       const { data, error } = await supabase
         .from("resources")
-        .select("id, name, type, capacity, sort_order")
+        .select("id, name, type, hotel_species, capacity, sort_order")
         .eq("tenant_id", tenantId as string)
         .in("type", HOTEL_RESOURCE_TYPES as any)
         .eq("active", true)
@@ -68,7 +69,7 @@ export function useHotelBookingsInWindow(params: {
         .from("bookings")
         .select(`
           id, booking_number, status, service_type, start_at, end_at, resource_id,
-          resource:resources(id, name, type),
+          resource:resources(id, name, type, hotel_species),
           customer:customers(id, full_name, mobile),
           booking_pets(resource_id, pet:pets(id, name, species, breed))
         `)

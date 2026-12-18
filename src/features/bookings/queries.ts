@@ -94,7 +94,7 @@ const BOOKING_SELECT = `
   vax_override_by, vax_override_at, vax_override_reason,
   invoice_review_needed, invoice_review_reason,
   customer:customers(id, customer_number, full_name, email, mobile),
-  resource:resources(id, name, type),
+  resource:resources(id, name, type, hotel_species),
   booking_pets(resource_id, accommodation_type, pet:pets(id, pet_number, name, species, breed))
 ` as const;
 
@@ -105,12 +105,12 @@ export function useResources(tenantId: string | null | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("resources")
-        .select("id, name, type, active, sort_order")
+        .select("id, name, type, hotel_species, active, sort_order")
         .eq("tenant_id", tenantId as string)
         .eq("active", true)
         .order("sort_order", { ascending: true });
       if (error) throw error;
-      return (data ?? []) as { id: string; name: string; type: ResourceType; active: boolean; sort_order: number }[];
+      return (data ?? []) as { id: string; name: string; type: ResourceType; hotel_species?: string | null; active: boolean; sort_order: number }[];
     },
   });
 }

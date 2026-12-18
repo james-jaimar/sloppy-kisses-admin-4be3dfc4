@@ -9,6 +9,7 @@ vi.mock("@/features/settings/hotelRateCardQueries", () => ({
   useHotelRateCards: () => ({ data: [
     { id: "hotel", species: "dog", accommodation_type: "hotel", display_name: "Hotel", nightly_rate_zar: 560, extra_pet_rate_zar: 460, peak_uplift_pct: 0 },
     { id: "vip", species: "dog", accommodation_type: "vip", display_name: "Admore's VIP", nightly_rate_zar: 800, extra_pet_rate_zar: 600, peak_uplift_pct: 0 },
+    { id: "bird", species: "other", accommodation_type: "bird_hotel", display_name: "Bird Hotel", nightly_rate_zar: 120, extra_pet_rate_zar: 120, peak_uplift_pct: 0 },
     { id: "cat", species: "cat", accommodation_type: "cattery", display_name: "Cat Hotel", nightly_rate_zar: 300, extra_pet_rate_zar: 200, peak_uplift_pct: 0 },
   ] }),
   useHotelSurcharges: () => ({ data: [{ id: "walk", name: "Walk", code: "walk", price_zar: 100, per_night: true }] }),
@@ -64,6 +65,24 @@ describe("staff accommodation selection", () => {
     }
     return { ...render(<Booking />), persisted };
   }
+
+  it("selects Bird Hotel for a bird and charges R120 for one night", () => {
+    const bird = { ...dog, id: "bird", name: "Blu", species: "other" };
+    const view = setup([bird]);
+    expect((view.getByRole("combobox", { name: "Accommodation (rate card)" }) as HTMLSelectElement).value).toBe("bird_hotel");
+    expect(view.persisted).toHaveBeenCalledWith("bird", "bird_hotel");
+    expect(view.getByText(/Bird Hotel \(Blu\).*120/)).toBeTruthy();
+    expect(view.queryByRole("option", { name: /Admore/ })).toBeNull();
+  });
+
+  it("charges each of two birds R120 without applying a dog rate", () => {
+    const birds = [{ ...dog, id: "blu", name: "Blu", species: "other" }, { ...dog, id: "rio", name: "Rio", species: "other" }];
+    const view = setup(birds);
+    expect(view.getByText(/Bird Hotel \(Blu\).*120/)).toBeTruthy();
+    expect(view.getByText(/Extra pet in Bird Hotel/)).toBeTruthy();
+    expect(view.persisted).toHaveBeenCalledWith("rio", "bird_hotel");
+    expect(view.queryByRole("option", { name: /Admore/ })).toBeNull();
+  });
 
   it("changes a single pet's saved selection and preview through the only rate selector", () => {
     const view = setup([dog], { dog1: "hotel" });

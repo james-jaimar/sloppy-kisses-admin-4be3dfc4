@@ -163,7 +163,7 @@ function RateCardsTable({ tenantId, canManage, confirm }: { tenantId: string | n
                 <td className="px-4 py-2">
                   <select value={draft.species ?? "dog"} onChange={(e) => setDraft({ ...draft, species: e.target.value as HotelSpecies })}
                     className="h-8 rounded border border-border bg-white px-2 text-sm">
-                    <option value="dog">Dog</option><option value="cat">Cat</option>
+                    {Object.entries(HOTEL_SPECIES_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                   </select>
                 </td>
                 <td className="px-4 py-2">

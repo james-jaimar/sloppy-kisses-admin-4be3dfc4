@@ -3,6 +3,11 @@ import { accommodationForPet, accommodationForStay, rescaleHotelExtras } from ".
 
 const catalog = [{ id: "walk", code: "walk" }];
 describe("hotel pet changes", () => {
+  it("never gives birds a dog or cat rate", () => {
+    const rates = [{ species: "dog", accommodation_type: "hotel" }, { species: "cat", accommodation_type: "cattery" }, { species: "other", accommodation_type: "bird_hotel" }];
+    expect(accommodationForPet({ species: "other" }, rates, "hotel")).toBe("bird_hotel");
+    expect(accommodationForPet({ species: "other" }, rates.slice(0, 2), "hotel")).toBe("");
+  });
   it("offers 22 walks when a second dog joins an 11-walk stay", () => {
     expect(rescaleHotelExtras([{ surcharge_id: "walk", quantity: 11 }], catalog, { pets: 1, dogs: 1 }, { pets: 2, dogs: 2 })[0].quantity).toBe(22);
   });

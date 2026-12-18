@@ -1,7 +1,7 @@
 import { useBookingPeekClick } from "@/features/bookings/BookingPeek";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { hotelResourceType, petsInRoom } from "./roomAllocation";
+import { roomAllowsPet, petsInRoom } from "./roomAllocation";
 import { useCurrentUser } from "@/lib/tenant/TenantContext";
 import { BOOKING_STATUS_META } from "@/features/bookings/statusMeta";
 import {
@@ -499,8 +499,7 @@ function AssignPanel({
       </div>
       <div className="space-y-2">
         {bookings.flatMap((b) => b.pets.map(pet => {
-          const wanted = hotelResourceType(pet.species);
-          const options = resources.filter((r) => r.type === wanted);
+          const options = resources.filter((r) => roomAllowsPet(r, pet.species));
           const petNames = pet.name ?? "Pet";
           return (
             <div key={`${b.id}:${pet.id}`} className="flex flex-wrap items-center gap-2 text-xs">

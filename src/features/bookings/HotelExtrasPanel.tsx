@@ -128,7 +128,7 @@ export function HotelExtrasPanel({
   }, [bookingId, existingQ.data]);
 
   const pets = selectedPets ?? petSizesQ.data ?? [];
-  const selectorSpecies = pets.length === 1 ? pets[0].species : species;
+  const selectorSpecies = pets.length > 0 ? pets[0].species : species;
   const species_rates = (ratesQ.data ?? []).filter((r) => r.species === selectorSpecies);
   // Default each pet to the first rate card of its own species, so a cat on a
   // "Hotel — dog" booking never defaults into a dog area.
@@ -301,7 +301,7 @@ export function HotelExtrasPanel({
         <div>
           <label htmlFor="hotel-accommodation-rate" className="mb-1 block text-xs font-medium">Accommodation (rate card)</label>
           {pets.length > 1 && (
-            <div className="mb-1 text-[11px] text-muted-foreground">Apply to all {selectorSpecies === "cat" ? "cats" : "dogs"} — adjust individual pets below.</div>
+            <div className="mb-1 text-[11px] text-muted-foreground">Apply to all {selectorSpecies === "cat" ? "cats" : selectorSpecies === "other" ? "birds / other pets" : "dogs"} — adjust individual pets below.</div>
           )}
           <select
             id="hotel-accommodation-rate"
@@ -327,7 +327,7 @@ export function HotelExtrasPanel({
           )}
           {species_rates.length === 0 && (
             <div className="mt-1 text-[11px] text-sk-orange">
-              No rate cards configured for {selectorSpecies === "cat" ? "cats" : "dogs"}. Set them up in Settings → Hotel & Cattery rates.
+              No rate cards configured for {selectorSpecies === "cat" ? "cats" : selectorSpecies === "other" ? "birds / other pets" : "dogs"}. Set them up in Settings → Hotel & Cattery rates.
             </div>
           )}
         </div>

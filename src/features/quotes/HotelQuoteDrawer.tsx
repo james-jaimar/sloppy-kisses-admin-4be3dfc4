@@ -89,9 +89,9 @@ export function HotelQuoteDrawer({
   const packagesQ = useGroomingPackages(tenantId, { activeOnly: true });
   const workflowQ = useHotelWorkflowSettings(tenantId);
 
-  const species: "dog" | "cat" = serviceType === "hotel_cat" ? "cat" : "dog";
-  const rates = (ratesQ.data ?? []).filter((r) => r.species === species);
   const selectedPets = (petsQ.data ?? []).filter((p: any) => petIds.includes(p.id));
+  const species = selectedPets[0]?.species ?? (serviceType === "hotel_cat" ? "cat" : "dog");
+  const rates = (ratesQ.data ?? []).filter((r) => r.species === species);
 
   const accFor = (petId: string) => {
     const pet = selectedPets.find(p => p.id === petId);
@@ -349,7 +349,7 @@ export function HotelQuoteDrawer({
           <label className="block">
             <div className={label}>Service</div>
             <select value={serviceType} onChange={(e) => { onServiceChange(e.target.value); setAccommodation(""); }} className={input}>
-              <option value="hotel_dog">Dog hotel</option>
+              <option value="hotel_dog">Dog / bird hotel</option>
               <option value="hotel_cat">Cat Hotel</option>
               <option value="daycare">Daycare</option>
             </select>

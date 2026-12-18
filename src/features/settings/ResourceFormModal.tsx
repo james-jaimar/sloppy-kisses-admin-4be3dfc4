@@ -6,6 +6,7 @@ import {
   useCreateResource,
   useUpdateResource,
   type ResourceRow,
+  type ResourceInput,
 } from "./resourceQueries";
 import type { ResourceType } from "@/features/bookings/queries";
 
@@ -34,6 +35,7 @@ export function ResourceFormModal({ tenantId, resource, onClose, lockType }: Pro
   const [sortOrder, setSortOrder] = useState<string>(
     resource?.sort_order != null ? String(resource.sort_order) : "100",
   );
+  const [hotelSpecies, setHotelSpecies] = useState<"dog" | "other">(resource?.hotel_species === "other" ? "other" : "dog");
   const [active, setActive] = useState(resource?.active ?? true);
 
   const create = useCreateResource(tenantId);
@@ -44,9 +46,10 @@ export function ResourceFormModal({ tenantId, resource, onClose, lockType }: Pro
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) return toast.error("Name is required");
-    const patch = {
+    const patch: ResourceInput = {
       name: trimmed,
       type,
+      hotel_species: type === "hotel_area" ? hotelSpecies : type === "cattery_area" ? "cat" : null,
       description: description.trim() || null,
       capacity: capacity.trim() ? Number(capacity) : null,
       sort_order: sortOrder.trim() ? Number(sortOrder) : 100,
@@ -93,6 +96,13 @@ export function ResourceFormModal({ tenantId, resource, onClose, lockType }: Pro
             ))}
           </select>
         </div>
+        {type === "hotel_area" && <label className="block text-sm font-medium">
+          Hotel species
+          <select aria-label="Hotel species" value={hotelSpecies} onChange={e => setHotelSpecies(e.target.value as "dog" | "other")} className={inputCls + " mt-1"}>
+            <option value="dog">Dog</option><option value="other">Bird / Other</option>
+          </select>
+          <span className="mt-1 block text-xs text-muted-foreground">Only pets of this species can use this area.</span>
+        </label>}
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <div className="mb-1 text-sm font-medium">Diary colour</div>

@@ -1,3 +1,8 @@
+## Bird Hotel (18 Dec 2026)
+- [x] Enable bird/Other rate cards and species-specific room allocation; add Bird Hotel at R120/night.
+- [ ] Update staff booking, quotes and editable resource settings.
+- [ ] Verify pricing, room separation and accommodation selection.
+
 ## Cut-and-stack grooming cards and mobile vans (18 Dec 2026)
 - [x] Impose job cards down the left-hand page stack, then down the right; grooming daily lists also follow family waiting-number order.
 - [x] Add the same job cards per mobile van, in route-stop order with saved grooming instructions and pet defaults.

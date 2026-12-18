@@ -51,7 +51,7 @@ import { hotelShopPayload, hotelTransportPreview, type HotelShopItem } from "@/f
 import { usePublicHolidays, movementBlockReason, MOVEMENT_RULES_NOTE } from "@/features/hotelForm/dayRules";
 import { type CapacityIssue } from "@/features/hotelCattery/HotelCapacityNotice";
 import { HotelPetRooms } from "@/features/hotelCattery/HotelPetRooms";
-import { hotelResourceType } from "@/features/hotelCattery/roomAllocation";
+import { roomAllowsPet } from "@/features/hotelCattery/roomAllocation";
 import { useSetBookingHotelSurcharges } from "@/features/settings/hotelRateCardQueries";
 import { GroomingExtrasPanel, type GroomingAddonSelection } from "./GroomingExtrasPanel";
 import { GroomingSlotPicker } from "@/features/grooming/GroomingSlotPicker";
@@ -108,7 +108,7 @@ import { NO_VISIT_DISCOUNT, discountedVisitDays, visitDiscountAmount, visitDisco
 const SERVICE_TYPES: { value: ServiceType; label: string; resourceType?: ResourceType }[] = [
   { value: "daycare", label: "Daycare", resourceType: "daycare_area" },
   { value: "daycare_assessment", label: "Daycare assessment", resourceType: "daycare_area" },
-  { value: "hotel_dog", label: "Hotel — dog", resourceType: "hotel_area" },
+  { value: "hotel_dog", label: "Hotel — dog / bird", resourceType: "hotel_area" },
   { value: "hotel_cat", label: "Hotel — cat", resourceType: "cattery_area" },
   { value: "grooming_inhouse", label: "Grooming (in-house)", resourceType: "inhouse_grooming" },
   { value: "grooming_mobile", label: "Grooming (mobile)", resourceType: "mobile_van" },
@@ -467,7 +467,7 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
     const bookingSpecies = serviceType === "hotel_cat" ? "cat" : "dog";
     for (const petId of petIds) {
       const pet = (petsQ.data ?? []).find(p => p.id === petId);
-      const defaultRoom = (resourcesQ.data ?? []).find(r => r.id === resourceId && r.type === hotelResourceType(pet?.species));
+      const defaultRoom = (resourcesQ.data ?? []).find(r => r.id === resourceId && roomAllowsPet(r, pet?.species));
       const acc = pet ? accommodationForPet({ species: pet.species, size: pet.size_override ?? pet.size }, hotelRatesQ.data ?? [], petAcc[petId] || fallback) : "";
       if (!acc) throw new Error(`Choose compatible accommodation for ${pet?.name ?? "this pet"}`);
       const { error } = await supabase
@@ -772,7 +772,7 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
       return !p || !accommodationForPet({ species: p.species, size: p.size_override ?? p.size }, hotelRatesQ.data ?? [], petAcc[id] || hotel.accommodation_type);
     })) return toast.error("Choose species-compatible accommodation for every pet before saving");
     if (kind === "hotel" && !isEdit && departureGroom) {
-      const dogNoPkg = (petsQ.data ?? []).find((p) => petIds.includes(p.id) && p.species !== "cat" && !departurePlans[p.id]?.packageId);
+      const dogNoPkg = (petsQ.data ?? []).find((p) => petIds.includes(p.id) && p.species === "dog" && !departurePlans[p.id]?.packageId);
       if (dogNoPkg) return toast.error(`Choose Express or Full groom for ${dogNoPkg.name}`);
     }
     if (kind === "grooming") {
@@ -1076,7 +1076,7 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
         if (kind === "hotel") await persistSurcharges(res.id);
         if (kind === "hotel") await persistAccommodation(res.id);
         if (kind === "hotel" && departureGroom) {
-          const dogs = (petsQ.data ?? []).filter((p) => petIds.includes(p.id) && p.species !== "cat");
+          const dogs = (petsQ.data ?? []).filter((p) => petIds.includes(p.id) && p.species === "dog");
           if (dogs.length) {
             const stayStart = new Date(startAt).toISOString().slice(0, 10);
             const stayEnd = endComputed.toISOString().slice(0, 10);
@@ -1548,7 +1548,7 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
         )}
         {kind === "hotel" && !isEdit && departureGroom && (
           <div className="space-y-3 rounded-lg border border-primary/30 bg-card p-3">
-            {(petsQ.data ?? []).filter((p) => petIds.includes(p.id) && p.species !== "cat").map((p) => {
+            {(petsQ.data ?? []).filter((p) => petIds.includes(p.id) && p.species === "dog").map((p) => {
               const plan = departurePlans[p.id] ?? { packageId: "", addonIds: [], showExtras: false };
               const pkg = (packagesQ.data ?? []).find((x) => x.id === plan.packageId);
               const extras = (addonsCatalogQ.data ?? []).filter((a: any) => groomingAddonPrice(a.code, Number(a.price_zar), pkg?.package_type) > 0);

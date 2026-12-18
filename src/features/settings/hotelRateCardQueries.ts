@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase/client";
 
-export type HotelSpecies = "dog" | "cat";
+export type HotelSpecies = "dog" | "cat" | "other";
 export type PetSizeBand = "xsmall" | "small" | "medium" | "large" | "xlarge" | "xxlarge";
 export const SIZE_BAND_ORDER: PetSizeBand[] = ["xsmall", "small", "medium", "large", "xlarge", "xxlarge"];
 export const SIZE_BAND_LABEL: Record<PetSizeBand, string> = {
@@ -44,7 +44,7 @@ export interface HotelBookingSurcharge {
   price_override_zar: number | null;
 }
 
-export const HOTEL_SPECIES_LABEL: Record<HotelSpecies, string> = { dog: "Dog", cat: "Cat" };
+export const HOTEL_SPECIES_LABEL: Record<HotelSpecies, string> = { dog: "Dog", cat: "Cat", other: "Bird / Other" };
 
 /* --------- Rate cards ---------- */
 export function useHotelRateCards(tenantId: string | null | undefined, opts?: { activeOnly?: boolean }) {

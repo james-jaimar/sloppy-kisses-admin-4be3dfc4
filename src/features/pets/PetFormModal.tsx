@@ -168,7 +168,7 @@ export function PetFormModal({ tenantId, customerId, pet, onClose, onSaved, onCr
               options={[
                 ["dog", "Dog"],
                 ["cat", "Cat"],
-                ["other", "Other"],
+                ["other", "Bird / Other"],
               ]}
             />
           </Field>
