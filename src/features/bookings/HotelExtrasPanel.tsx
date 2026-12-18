@@ -127,14 +127,26 @@ export function HotelExtrasPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookingId, existingQ.data]);
 
-  const species_rates = (ratesQ.data ?? []).filter((r) => r.species === species);
-  const activeRate = species_rates.find((r) => r.accommodation_type === accommodationType) ?? null;
-
   const pets = selectedPets ?? petSizesQ.data ?? [];
+  const selectorSpecies = pets.length === 1 ? pets[0].species : species;
+  const species_rates = (ratesQ.data ?? []).filter((r) => r.species === selectorSpecies);
   // Default each pet to the first rate card of its own species, so a cat on a
   // "Hotel — dog" booking never defaults into a dog area.
   function petAcc(p: { id: string; species: string | null; size?: PetSizeBand | null }) {
     return accommodationForPet(p, ratesQ.data ?? [], petAccommodations?.[p.id] || accommodationType);
+  }
+  const selectedAccommodation = pets.length === 1 ? petAcc(pets[0]) : accommodationType;
+  const activeRate = species_rates.find((r) => r.accommodation_type === selectedAccommodation) ?? null;
+
+  function changeAccommodation(value: string) {
+    onAccommodationChange(value);
+    // An explicit default change replaces stale selections for this species only.
+    // Other species retain their own accommodation on mixed stays.
+    for (const pet of pets) {
+      if (pet.species !== selectorSpecies) continue;
+      const accommodation = accommodationForPet(pet, ratesQ.data ?? [], value);
+      if (accommodation) onPetAccommodationChange?.(pet.id, accommodation);
+    }
   }
   useEffect(() => {
     if (!onPetAccommodationChange || !ratesQ.data) return;
@@ -157,7 +169,7 @@ export function HotelExtrasPanel({
   }
   function rateBlockReason(r: { min_size_band: PetSizeBand | null; max_size_band: PetSizeBand | null; display_name: string }) {
     if (pets.length === 0) return null;
-    const bad = pets.filter((p) => p.species === species && !rateAllowsPet(r, p.size));
+    const bad = pets.filter((p) => p.species === selectorSpecies && !rateAllowsPet(r, p.size));
     if (bad.length === 0) return null;
     const names = bad.map((p) => `${p.name}${p.size ? ` (${p.size})` : " (no size set)"}`).join(", ");
     return `Not available for: ${names}`;
@@ -227,7 +239,7 @@ export function HotelExtrasPanel({
     const grand = stayTotal + surchargeTotal - discountTotal + transportRows.reduce((sum, row) => sum + row.total, 0) + hotelShopTotal(shopItems);
     return { nights, stayRows, stayTotal, surchargeRows, surchargeTotal, grand, peak, lsPct, lsMin, discounts, discountTotal };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeRate, nights, peak, petCount, pets, petAccommodations, accommodationType, selection, surchargesQ.data, wfQ.data, discountPct, discountMode, discountAmount, separateRooms, transportRows, shopItems]);
+  }, [activeRate, ratesQ.data, nights, peak, petCount, pets, petAccommodations, accommodationType, selection, surchargesQ.data, wfQ.data, discountPct, discountMode, discountAmount, separateRooms, transportRows, shopItems]);
 
   const defaultQty = Math.max(1, pets.length || petCount || 1);
 
@@ -287,14 +299,15 @@ export function HotelExtrasPanel({
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <div className="mb-1 text-xs font-medium">Accommodation (rate card)</div>
+          <label htmlFor="hotel-accommodation-rate" className="mb-1 block text-xs font-medium">Accommodation (rate card)</label>
           {pets.length > 1 && (
-            <div className="mb-1 text-[11px] text-muted-foreground">Default for {species === "cat" ? "cats" : "dogs"} — set each pet below.</div>
+            <div className="mb-1 text-[11px] text-muted-foreground">Apply to all {selectorSpecies === "cat" ? "cats" : "dogs"} — adjust individual pets below.</div>
           )}
           <select
+            id="hotel-accommodation-rate"
             className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm"
-            value={accommodationType}
-            onChange={(e) => onAccommodationChange(e.target.value)}
+            value={selectedAccommodation}
+            onChange={(e) => changeAccommodation(e.target.value)}
           >
             <option value="">— Select accommodation —</option>
             {species_rates.map((r) => {
@@ -314,7 +327,7 @@ export function HotelExtrasPanel({
           )}
           {species_rates.length === 0 && (
             <div className="mt-1 text-[11px] text-sk-orange">
-              No rate cards configured for {species === "cat" ? "cats" : "dogs"}. Set them up in Settings → Hotel & Cattery rates.
+              No rate cards configured for {selectorSpecies === "cat" ? "cats" : "dogs"}. Set them up in Settings → Hotel & Cattery rates.
             </div>
           )}
         </div>
@@ -337,7 +350,7 @@ export function HotelExtrasPanel({
         </div>
       </div>
 
-      {pets.length > 0 && onPetAccommodationChange && (
+      {pets.length > 1 && onPetAccommodationChange && (
         <div className="mt-4">
           <div className="mb-2 text-xs font-medium">Accommodation per pet</div>
           <div className="space-y-2">
