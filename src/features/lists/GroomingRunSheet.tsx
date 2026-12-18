@@ -81,10 +81,10 @@ export function GroomingRunSheet({
   const time = (j: (typeof jobs)[number]) => `${fmtTime(j.start_at)}${j.duration_minutes ? `\n${j.duration_minutes} min` : ""}`;
   const pdf = () => layout === "master"
     ? downloadSheetPdf({
-        title: "Master parlour sheet", subtitle: dayLabel, landscape: true, fileName: `parlour-sheet-${pdfDay(day)}.pdf`,
+        title: "Master parlour sheet", subtitle: dayLabel, fileName: `parlour-sheet-${pdfDay(day)}.pdf`,
         total: { value: petTotal, label: "dogs", sub: `${jobs.length} appts` },
-        sections: [{ columns: [{ label: "Time", width: 18 }, { label: "Station", width: 22 }, { label: "Dog & breed", width: 50 }, { label: "Owner", width: 36 }, { label: "Service / brief" }, { label: "Condition of dog", width: 34 }, { label: "Groomer", width: 26 }, { label: "Start", width: 16 }, { label: "Finish", width: 16 }],
-          rows: familyOrder.map((j) => [time(j), j.groomer, petLine(j), owner(j), brief(j), "", "", "", ""]),
+        sections: [{ columns: [{ label: "Time / station", width: 22 }, { label: "Dog / owner", width: 50 }, { label: "Service / brief", width: 60 }, { label: "Parlour record", width: 54 }],
+          rows: familyOrder.map((j) => [`${time(j)}\n${j.groomer}`, `${petLine(j)}\n${owner(j)}`, brief(j), "Condition: _______________\n\nGroomer: ________________\n\nStart: ______  Finish: ______\n\nNotes: __________________"]),
           footer: "Write your name or initials when you take a dog. Front desk checked: ______________________" }],
       })
     : downloadSheetPdf({
@@ -163,11 +163,18 @@ export function GroomingRunSheet({
   );
 
   const writeBox = <div className="h-7 border-b border-dashed border-foreground/40" />;
+  const recordLine = (label: string) => (
+    <div className="flex min-w-0 items-end gap-1">
+      <span className="shrink-0 text-[10px] font-semibold print:text-[8pt]">{label}</span>
+      <span className="h-4 min-w-0 flex-1 border-b border-dotted border-foreground/60" />
+    </div>
+  );
 
   if (layout === "master") {
     return (
       <>
         {toggle}
+        <div className="mx-auto max-w-[210mm] [&_header]:print:!flex [&_header_h2]:print:text-[16pt] [&_header_p]:print:text-[10pt]">
         <Sheet
           title="Master parlour sheet"
           subtitle={dayLabel}
@@ -177,18 +184,14 @@ export function GroomingRunSheet({
             </div>
           }
         >
-          <table className={TABLE}>
+          <p className="mb-3 text-xs font-medium text-muted-foreground print:hidden">A4 portrait · Waiting-number order · Complete the parlour record as each dog is groomed.</p>
+          <table className={`${TABLE} [&_td]:break-words [&_td]:print:px-1 [&_th]:print:px-1`}>
             <thead>
               <tr>
-                <th className={TH} style={{ width: "8%" }}>Time</th>
-                <th className={TH} style={{ width: "9%" }}>Station</th>
-                <th className={TH} style={{ width: "20%" }}>Dog / owner</th>
-                <th className={TH} style={{ width: "18%" }}>Service / brief</th>
-                <th className={TH} style={{ width: "13%" }}>Condition of dog</th>
-                <th className={TH} style={{ width: "10%" }}>Groomer</th>
-                <th className={TH} style={{ width: "7%" }}>Start</th>
-                <th className={TH} style={{ width: "7%" }}>Finish</th>
-                <th className={TH}>Notes</th>
+                <th className={TH} style={{ width: "12%" }}>Time / station</th>
+                <th className={TH} style={{ width: "27%" }}>Dog / owner</th>
+                <th className={TH} style={{ width: "32%" }}>Service / brief</th>
+                <th className={TH} style={{ width: "29%" }}>Parlour record</th>
               </tr>
             </thead>
             <tbody>
@@ -197,15 +200,21 @@ export function GroomingRunSheet({
                   <td className={TD}>
                     <div className="font-bold">{fmtTime(j.start_at)}</div>
                     <div className="text-xs print:text-[8pt]">{j.duration_minutes ? `${j.duration_minutes} min` : ""}</div>
+                    <div className="mt-2 text-xs font-semibold print:text-[8pt]">{j.groomer}</div>
                   </td>
-                  <td className={TD}>{j.groomer}</td>
                   {dogCell(j)}
                   {briefCell(j)}
-                  <td className={TD}>{writeBox}</td>
-                  <td className={TD}>{writeBox}</td>
-                  <td className={TD}>{writeBox}</td>
-                  <td className={TD}>{writeBox}</td>
-                  <td className={TD}>{writeBox}</td>
+                  <td className={TD}>
+                    <div className="space-y-2 print:space-y-1.5">
+                      {recordLine("Condition:")}
+                      {recordLine("Groomer:")}
+                      <div className="grid grid-cols-2 gap-2">
+                        {recordLine("Start:")}
+                        {recordLine("Finish:")}
+                      </div>
+                      {recordLine("Notes:")}
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -214,6 +223,7 @@ export function GroomingRunSheet({
             Write your name or initials when you take a dog. Front desk checked: ______________________
           </p>
         </Sheet>
+        </div>
       </>
     );
   }
