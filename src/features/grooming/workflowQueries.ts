@@ -20,6 +20,8 @@ export interface GroomingWorkflowSettings {
   cancellation_notice_hours: number;
   sedation_enabled: boolean;
   sedation_default_fee_zar: number;
+  manual_discount_enabled?: boolean;
+  manual_discount_max_pct?: number;
 }
 
 export function useGroomingWorkflowSettings(tenantId: string | null | undefined) {

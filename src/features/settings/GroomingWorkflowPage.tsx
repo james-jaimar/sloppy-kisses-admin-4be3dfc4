@@ -33,6 +33,8 @@ export default function GroomingWorkflowPage() {
     puppy_half_price_max_months: 6,
     puppy_discount_pct: 50,
     daycare_enrolled_discount_pct: 0,
+    manual_discount_enabled: true,
+    manual_discount_max_pct: 100,
     pensioner_discount_days: [1, 3] as number[],
     cancellation_fee_pct: 100,
     cancellation_notice_hours: 24,
@@ -65,6 +67,8 @@ export default function GroomingWorkflowPage() {
         puppy_half_price_max_months: Number(d.puppy_half_price_max_months ?? 6),
         puppy_discount_pct: Number((d as any).puppy_discount_pct ?? 50),
         daycare_enrolled_discount_pct: Number((d as any).daycare_enrolled_discount_pct ?? 0),
+        manual_discount_enabled: Boolean(d.manual_discount_enabled ?? true),
+        manual_discount_max_pct: Number(d.manual_discount_max_pct ?? 100),
         pensioner_discount_days: (d.pensioner_discount_days ?? [1, 3]) as number[],
         cancellation_fee_pct: Number(d.cancellation_fee_pct ?? 100),
         cancellation_notice_hours: Number(d.cancellation_notice_hours ?? 24),
@@ -220,6 +224,23 @@ export default function GroomingWorkflowPage() {
               <input type="text" disabled={!canManage}
                 value={form.pensioner_discount_days.join(",")}
                 onChange={(e) => setForm((f) => ({ ...f, pensioner_discount_days: e.target.value.split(",").map((s) => Number(s.trim())).filter((n) => !Number.isNaN(n)) }))}
+                className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm" />
+            </Field>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Visit discounts at booking" hint="Lets staff take a Rand amount or percentage off a grooming visit when they book it. It shows as its own line on the invoice.">
+              <label className="flex h-10 items-center gap-2 text-sm">
+                <input type="checkbox" className="h-4 w-4 accent-primary" disabled={!canManage}
+                  checked={form.manual_discount_enabled}
+                  onChange={(e) => setForm((f) => ({ ...f, manual_discount_enabled: e.target.checked }))} />
+                Allow visit discounts
+              </label>
+            </Field>
+            <Field label="Largest visit discount (%)" hint="Staff cannot discount a visit by more than this share of its total.">
+              <input type="number" min={0} max={100} step="1" disabled={!canManage || !form.manual_discount_enabled}
+                value={form.manual_discount_max_pct}
+                onChange={(e) => setForm((f) => ({ ...f, manual_discount_max_pct: Math.min(100, Math.max(0, Number(e.target.value))) }))}
                 className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm" />
             </Field>
           </div>

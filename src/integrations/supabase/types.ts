@@ -3777,6 +3777,9 @@ export type Database = {
           tenant_id: string
           travel_fee: number
           updated_at: string
+          visit_discount_pct: number | null
+          visit_discount_reason: string | null
+          visit_discount_zar: number
         }
         ComputedFields: never
         Insert: {
@@ -3813,6 +3816,9 @@ export type Database = {
           tenant_id: string
           travel_fee?: number
           updated_at?: string
+          visit_discount_pct?: number | null
+          visit_discount_reason?: string | null
+          visit_discount_zar?: number
         }
         Update: {
           actual_end_at?: string | null
@@ -3848,6 +3854,9 @@ export type Database = {
           tenant_id?: string
           travel_fee?: number
           updated_at?: string
+          visit_discount_pct?: number | null
+          visit_discount_reason?: string | null
+          visit_discount_zar?: number
         }
         Relationships: [
           {
@@ -4399,6 +4408,8 @@ export type Database = {
           daycare_enrolled_discount_pct: number
           default_mobile_travel_fee_zar: number
           id: string
+          manual_discount_enabled: boolean
+          manual_discount_max_pct: number
           matted_rate_per_15min_zar: number
           min_lead_hours: number
           overtime_threshold_minutes: number
@@ -4434,6 +4445,8 @@ export type Database = {
           daycare_enrolled_discount_pct?: number
           default_mobile_travel_fee_zar?: number
           id?: string
+          manual_discount_enabled?: boolean
+          manual_discount_max_pct?: number
           matted_rate_per_15min_zar?: number
           min_lead_hours?: number
           overtime_threshold_minutes?: number
@@ -4468,6 +4481,8 @@ export type Database = {
           daycare_enrolled_discount_pct?: number
           default_mobile_travel_fee_zar?: number
           id?: string
+          manual_discount_enabled?: boolean
+          manual_discount_max_pct?: number
           matted_rate_per_15min_zar?: number
           min_lead_hours?: number
           overtime_threshold_minutes?: number
@@ -10467,6 +10482,10 @@ export type Database = {
       }
       grooming_sync_instruction_addons: {
         Args: { p_booking_id: string }
+        Returns: undefined
+      }
+      grooming_sync_visit_discount: {
+        Args: { p_invoice_id: string }
         Returns: undefined
       }
       hotel_booking_stay_lines: {

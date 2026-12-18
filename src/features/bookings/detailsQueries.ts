@@ -26,6 +26,9 @@ export interface GroomingDetails {
   pensioner_discount: boolean;
   recurring: boolean;
   grooming_notes: string | null;
+  visit_discount_zar?: number;
+  visit_discount_pct?: number | null;
+  visit_discount_reason?: string | null;
 }
 
 // ---------- Hotel ----------

@@ -101,6 +101,9 @@ import {
 } from "@/features/hotelForm/accommodationForm";
 import { supabase } from "@/lib/supabase/client";
 import { startCombinedComms } from "./bookingComms";
+import { StayDiscountFields } from "@/features/hotelCattery/StayDiscountFields";
+import type { StayDiscount } from "@/features/hotelCattery/stayDiscount";
+import { NO_VISIT_DISCOUNT, discountedVisitDays, visitDiscountAmount, visitDiscountFields, type VisitDiscountScope } from "@/features/grooming/visitDiscount";
 
 const SERVICE_TYPES: { value: ServiceType; label: string; resourceType?: ResourceType }[] = [
   { value: "daycare", label: "Daycare", resourceType: "daycare_area" },
@@ -215,6 +218,9 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
   const invoiceSettingsQ = useInvoicingSettings(tenantId);
   const groomingWfQ = useGroomingWorkflowSettings(tenantId);
   const [sendGroomingEmails, setSendGroomingEmails] = useState(true);
+  const [visitDiscount, setVisitDiscount] = useState<StayDiscount>(NO_VISIT_DISCOUNT);
+  const [visitDiscountReason, setVisitDiscountReason] = useState("");
+  const [visitDiscountScope, setVisitDiscountScope] = useState<VisitDiscountScope>("first");
   const [bookingInProgress, setBookingInProgress] = useState(false);
 
   const isDaycare = serviceType === "daycare" || serviceType === "daycare_assessment";
@@ -752,6 +758,11 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
     ? Number(grooming.travel_fee ?? groomingWfQ.data?.default_mobile_travel_fee_zar ?? 0)
     : 0;
   const estimateTotalPerVisit = estimatePerVisit + reviewTravelFee;
+  // One manual discount per visit, saved on the visit's first appointment.
+  const visitDiscountRules = { enabled: groomingWfQ.data?.manual_discount_enabled, maxPct: groomingWfQ.data?.manual_discount_max_pct };
+  const visitDiscountsAllowed = kind === "grooming" && !isEdit && visitDiscountRules.enabled !== false;
+  const visitDiscountZar = visitDiscountsAllowed ? visitDiscountAmount(estimateTotalPerVisit, visitDiscount, visitDiscountRules) : 0;
+  const discountedDays = reviewSchedule && visitDiscountZar > 0 ? discountedVisitDays(reviewSchedule.days, visitDiscountScope) : [];
 
   async function saveBooking(confirmed = false) {
     if (bookingInProgress) return;
@@ -971,9 +982,12 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
         const createdIds: string[] = [];
         // Several appointments at once: save quietly, then send ONE confirmation
         // listing every appointment and each visit's invoice exactly once.
+        const discountDays = visitDiscountZar > 0 ? discountedVisitDays(days, visitDiscountScope) : [];
+        const discountFields = visitDiscountFields(estimateTotalPerVisit, visitDiscount, visitDiscountReason, visitDiscountRules);
         for (const day of days) {
           const groupId = petIds.length > 1 ? newId() : null;
-          for (const s of appointments.filter((appointment) => appointment.day === day)) {
+          const dayAppointments = appointments.filter((appointment) => appointment.day === day);
+          for (const s of dayAppointments) {
             const res = await create.mutateAsync({
               customer_id: customerId,
               pet_ids: s.petIds,
@@ -992,7 +1006,10 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
             });
             createdIds.push(res.id);
             const plan = planFor(s.key);
-            await saveDetails(res.id, { packageId: plan.packageId, durationMinutes: s.mins, mattedSurchargeZar: planPrice(s.key).mattedSurchargeZar, quiet: true });
+            await saveDetails(res.id, {
+              packageId: plan.packageId, durationMinutes: s.mins, mattedSurchargeZar: planPrice(s.key).mattedSurchargeZar, quiet: true,
+              visitDiscount: s === dayAppointments[0] && discountDays.includes(day) ? discountFields : undefined,
+            });
             await persistGroomingAddons(res.id, plan.addons);
             await persistInstructions(res.id, plan.instructions);
             setBatchProgress({ done: createdIds.length, total });
@@ -1096,7 +1113,7 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
 
   async function saveDetails(
     bookingId: string,
-    opts?: { packageId?: string | null; durationMinutes?: number; mattedSurchargeZar?: number; quiet?: boolean },
+    opts?: { packageId?: string | null; durationMinutes?: number; mattedSurchargeZar?: number; quiet?: boolean; visitDiscount?: ReturnType<typeof visitDiscountFields> },
   ) {
     if (kind === "grooming") {
       // Source service_package label from selected rate-card package so we
@@ -1116,6 +1133,7 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
           service_package: pkg?.name ?? grooming.service_package ?? null,
           duration_minutes: opts?.durationMinutes ?? durationMins,
           matted_surcharge_zar: opts?.mattedSurchargeZar ?? planPrice(groomCardKeys[0] ?? EDIT_KEY).mattedSurchargeZar,
+          ...(opts?.visitDiscount ?? {}),
         },
       });
     } else if (kind === "hotel") {
@@ -1703,6 +1721,20 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
               );
             })}
 
+            {visitDiscountsAllowed && (
+              <div className="rounded-xl border border-border p-3">
+                <StayDiscountFields idPrefix="grooming" label="Discount on visit" reasonLabel="Reason (shown on invoice)"
+                  reasonPlaceholder="e.g. goodwill, staff discount"
+                  value={visitDiscount} reason={visitDiscountReason} base={estimateTotalPerVisit} longStayPct={0}
+                  onChange={(value, reason) => { setVisitDiscount(value); setVisitDiscountReason(reason); }} />
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {visitDiscountZar > 0
+                    ? `R${visitDiscountZar.toFixed(2)} off the visit total${isMultiPetGrooming ? " for all dogs" : ""}, on top of any automatic discount.`
+                    : "One discount for the whole visit. Leave at 0 for none."}
+                </p>
+              </div>
+            )}
+
             <div className="pt-2">
               <StepHeading
                 n={2}
@@ -2150,10 +2182,21 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
             <div className="border-t border-border pt-4 text-sm">
               <div className="flex justify-between gap-4"><span>Grooming</span><span>R{estimatePerVisit.toFixed(2)}</span></div>
               {reviewTravelFee > 0 && <div className="mt-1 flex justify-between gap-4"><span>Mobile travel fee</span><span>R{reviewTravelFee.toFixed(2)}</span></div>}
+              {visitDiscountZar > 0 && <div className="mt-1 flex justify-between gap-4 text-sk-green">
+                <span>Discount{visitDiscount.mode === "percentage" ? ` (${Number(visitDiscount.percentage.toFixed(2))}%)` : ""}{visitDiscountReason.trim() ? ` — ${visitDiscountReason.trim()}` : ""}{reviewSchedule.days.length > 1 ? (discountedDays.length > 1 ? " · every visit" : " · first visit only") : ""}</span>
+                <span>−R{visitDiscountZar.toFixed(2)}</span>
+              </div>}
               {reviewSchedule.days.length > 1 ? <>
-                <div className="mt-1 flex justify-between gap-4 font-semibold"><span>Per visit</span><span>R{estimateTotalPerVisit.toFixed(2)}</span></div>
-                <div className="mt-1 flex justify-between gap-4 font-semibold"><span>Total ({reviewSchedule.days.length} visits)</span><span>R{(estimateTotalPerVisit * reviewSchedule.days.length).toFixed(2)}</span></div>
-              </> : <div className="mt-1 flex justify-between gap-4 text-base font-semibold"><span>Total (VAT incl.)</span><span>R{estimateTotalPerVisit.toFixed(2)}</span></div>}
+                <div className="mt-1 flex justify-between gap-4 font-semibold"><span>Per visit{visitDiscountZar > 0 ? " before discount" : ""}</span><span>R{estimateTotalPerVisit.toFixed(2)}</span></div>
+                <div className="mt-1 flex justify-between gap-4 font-semibold"><span>Total ({reviewSchedule.days.length} visits)</span><span>R{(estimateTotalPerVisit * reviewSchedule.days.length - visitDiscountZar * discountedDays.length).toFixed(2)}</span></div>
+              </> : <div className="mt-1 flex justify-between gap-4 text-base font-semibold"><span>Total (VAT incl.)</span><span>R{(estimateTotalPerVisit - visitDiscountZar).toFixed(2)}</span></div>}
+              {visitDiscountZar > 0 && reviewSchedule.days.length > 1 && (
+                <label className="mt-2 flex items-center gap-2 text-sm">
+                  <input type="checkbox" className="h-4 w-4 accent-primary" checked={visitDiscountScope === "all"}
+                    onChange={(e) => setVisitDiscountScope(e.target.checked ? "all" : "first")} />
+                  Apply this discount to every visit in the series
+                </label>
+              )}
               <p className="mt-1 text-xs text-muted-foreground">Final invoices may differ if discounts or other charges apply.</p>
             </div>
             <label className="flex items-start gap-3 border-t border-border pt-4 text-sm">
