@@ -1,7 +1,9 @@
 ## Bird Hotel (18 Dec 2026)
 - [x] Enable bird/Other rate cards and species-specific room allocation; add Bird Hotel at R120/night.
-- [ ] Update staff booking, quotes and editable resource settings.
-- [ ] Verify pricing, room separation and accommodation selection.
+- [x] Update staff booking, quotes, signed-in portal and editable resource species settings; dog-only extras exclude birds.
+- [x] 34 focused tests passed; Chromium checked the real accommodation/room/resource controls using seeded query data. Live pricing checks confirm R360 for three nights, R720 for two birds, five bird spaces, and rejection of dog rates. Occupied-room species changes are blocked and tested without retained writes. Preview build OK.
+- [x] Independent review: occupied-room protection added; fresh-database configuration finding does not apply to this connected external database (resource and rate explicitly configured and read back). Migration history is platform-managed.
+- [ ] Signed-in staff/portal end-to-end booking and Settings save await a staff session; external Supabase cannot mint a sandbox login. Anonymous public bird booking is not included.
 
 ## Cut-and-stack grooming cards and mobile vans (18 Dec 2026)
 - [x] Impose job cards down the left-hand page stack, then down the right; grooming daily lists also follow family waiting-number order.
