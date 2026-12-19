@@ -80,17 +80,38 @@ export function looksLikeHtml(s: string): boolean {
   return /<(p|div|ul|ol|li|h[1-4]|strong|em|a|br)\b[^>]*>/i.test(String(s ?? ""));
 }
 
+/**
+ * A line-height Outlook cannot inflate: a fixed pixel height with the "exactly"
+ * rule. Desktop Outlook (Word) stretches unitless line-heights, which is what
+ * blew the invoice email apart into page-high gaps.
+ */
+export function fixedLine(size: number, ratio: number): string {
+  return `line-height:${Math.round(size * ratio)}px;mso-line-height-rule:exactly`;
+}
+
+/**
+ * Plain-text body → one fixed-height paragraph per blank-line-separated block,
+ * single newlines kept as line breaks. Expects already-escaped text.
+ */
+export function textToParagraphs(escaped: string, colour = "#1f2028", size = 15): string {
+  const blocks = String(escaped ?? "").replace(/\r\n?/g, "\n").split(/\n{2,}/)
+    .map((b) => b.replace(/^\n+|\n+$/g, "")).filter((b) => b.trim() !== "");
+  return blocks.map((b, i) =>
+    `<p style="margin:0 0 ${i === blocks.length - 1 ? 0 : 14}px;font-size:${size}px;${fixedLine(size, 1.6)};color:${colour}">${b.replace(/\n/g, "<br/>")}</p>`
+  ).join("\n");
+}
+
 /** Wrap sanitised body HTML so every element carries an explicit email-safe style. */
 export function styleBodyHtml(html: string, colour = "#3f3f46", size = 15): string {
   return String(html ?? "")
-    .replace(/<p(\s|>)/gi, `<p style="margin:0 0 14px;font-size:${size}px;line-height:1.65;color:${colour}"$1`)
-    .replace(/<li(\s|>)/gi, `<li style="font-size:${size - 1}px;line-height:1.6;color:${colour};margin-bottom:6px"$1`)
+    .replace(/<p(\s|>)/gi, `<p style="margin:0 0 14px;font-size:${size}px;${fixedLine(size, 1.65)};color:${colour}"$1`)
+    .replace(/<li(\s|>)/gi, `<li style="font-size:${size - 1}px;${fixedLine(size - 1, 1.6)};color:${colour};margin-bottom:6px"$1`)
     .replace(/<ul(\s|>)/gi, `<ul style="margin:0 0 14px;padding-left:20px"$1`)
     .replace(/<ol(\s|>)/gi, `<ol style="margin:0 0 14px;padding-left:20px"$1`)
-    .replace(/<h1(\s|>)/gi, `<h1 style="margin:18px 0 10px;font-size:${size + 7}px;line-height:1.3;color:#18181b"$1`)
-    .replace(/<h2(\s|>)/gi, `<h2 style="margin:18px 0 10px;font-size:${size + 4}px;line-height:1.3;color:#18181b"$1`)
-    .replace(/<h3(\s|>)/gi, `<h3 style="margin:16px 0 8px;font-size:${size + 2}px;line-height:1.35;color:#18181b"$1`)
-    .replace(/<h4(\s|>)/gi, `<h4 style="margin:16px 0 8px;font-size:${size}px;line-height:1.35;color:#18181b"$1`)
-    .replace(/<blockquote(\s|>)/gi, `<blockquote style="margin:0 0 14px;padding:8px 14px;border-left:3px solid #e4e4e7;color:#52525b;font-size:${size}px;line-height:1.6"$1`)
+    .replace(/<h1(\s|>)/gi, `<h1 style="margin:18px 0 10px;font-size:${size + 7}px;${fixedLine(size + 7, 1.3)};color:#18181b"$1`)
+    .replace(/<h2(\s|>)/gi, `<h2 style="margin:18px 0 10px;font-size:${size + 4}px;${fixedLine(size + 4, 1.3)};color:#18181b"$1`)
+    .replace(/<h3(\s|>)/gi, `<h3 style="margin:16px 0 8px;font-size:${size + 2}px;${fixedLine(size + 2, 1.35)};color:#18181b"$1`)
+    .replace(/<h4(\s|>)/gi, `<h4 style="margin:16px 0 8px;font-size:${size}px;${fixedLine(size, 1.35)};color:#18181b"$1`)
+    .replace(/<blockquote(\s|>)/gi, `<blockquote style="margin:0 0 14px;padding:8px 14px;border-left:3px solid #e4e4e7;color:#52525b;font-size:${size}px;${fixedLine(size, 1.6)}"$1`)
     .replace(/<hr(\s|\/|>)/gi, `<hr style="border:none;border-top:1px solid #ececf1;margin:18px 0"$1`);
 }
