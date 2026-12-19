@@ -81,9 +81,9 @@ export function looksLikeHtml(s: string): boolean {
 }
 
 /**
- * A line-height Outlook cannot inflate: a fixed pixel height with the "exactly"
- * rule. Desktop Outlook (Word) stretches unitless line-heights, which is what
- * blew the invoice email apart into page-high gaps.
+ * An explicit text line-height, including Outlook's fixed-height rule.
+ * Apply this to text elements, not the body or outer layout tables: mail apps
+ * can rewrite those containers and propagate their line boxes unexpectedly.
  */
 export function fixedLine(size: number, ratio: number): string {
   return `line-height:${Math.round(size * ratio)}px;mso-line-height-rule:exactly`;
@@ -99,6 +99,16 @@ export function textToParagraphs(escaped: string, colour = "#1f2028", size = 15)
   return blocks.map((b, i) =>
     `<p style="margin:0 0 ${i === blocks.length - 1 ? 0 : 14}px;font-size:${size}px;${fixedLine(size, 1.6)};color:${colour}">${b.replace(/\n/g, "<br/>")}</p>`
   ).join("\n");
+}
+
+/** Use cell padding rather than paragraph margins for outbound plain-text bodies. */
+export function textToEmailRows(escaped: string, colour = "#1f2028", size = 15): string {
+  const blocks = String(escaped ?? "").replace(/\r\n?/g, "\n").split(/\n{2,}/)
+    .map((b) => b.trim()).filter(Boolean);
+  const rows = blocks.map((b, i) =>
+    `<tr><td valign="top" style="padding:0 0 ${i === blocks.length - 1 ? 0 : 14}px;font-family:Arial,Helvetica,sans-serif;font-size:${size}px;${fixedLine(size, 1.6)};color:${colour};word-break:break-word;overflow-wrap:anywhere"><p style="margin:0;padding:0;font-size:${size}px;${fixedLine(size, 1.6)}">${b.replace(/\n/g, "<br/>")}</p></td></tr>`
+  ).join("\n");
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;table-layout:fixed;border-collapse:collapse">${rows}</table>`;
 }
 
 /** Wrap sanitised body HTML so every element carries an explicit email-safe style. */

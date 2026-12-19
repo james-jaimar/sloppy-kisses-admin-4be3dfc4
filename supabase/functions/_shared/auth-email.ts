@@ -250,18 +250,18 @@ function wrapHtml(heading: string, body: string, cta: string, ctx: RenderCtx) {
     : "";
   return `<!doctype html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/></head><body style="margin:0;padding:0;background:#f6f6f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1f2028;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f6f7;padding:40px 12px;"><tr><td align="center">
-    <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;max-width:560px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;table-layout:fixed;background:#ffffff;border-radius:16px;overflow:hidden;max-width:560px;">
       <tr><td align="center" style="background:${ctx.primaryColour};padding:28px 32px;">
         ${logo}
-        <div style="font-size:18px;font-weight:700;color:#ffffff;">${ctx.tenantName}</div>
+        <div style="font-size:18px;line-height:24px;mso-line-height-rule:exactly;font-weight:700;color:#ffffff;">${ctx.tenantName}</div>
       </td></tr>
       <tr><td style="padding:36px 40px 40px;">
-        <h1 style="font-size:22px;margin:0 0 16px;color:#1f2028;">${heading}</h1>
-        <p style="font-size:15px;line-height:1.55;margin:0 0 24px;color:#4a4d57;">${body}</p>
+        <h1 style="font-size:22px;line-height:28px;mso-line-height-rule:exactly;margin:0 0 16px;color:#1f2028;">${heading}</h1>
+        <p style="font-size:15px;line-height:24px;mso-line-height-rule:exactly;margin:0 0 24px;color:#4a4d57;">${body}</p>
         ${button}
-        <p style="font-size:12px;color:#8a8d97;margin:32px 0 0;">If the button doesn't work, paste this link into your browser:<br/><a href="${ctx.actionUrl}" style="color:${ctx.primaryColour};word-break:break-all;">${ctx.actionUrl}</a></p>
+        <p style="font-size:12px;line-height:18px;mso-line-height-rule:exactly;color:#8a8d97;margin:32px 0 0;">If the button doesn't work, paste this link into your browser:<br/><a href="${ctx.actionUrl}" style="color:${ctx.primaryColour};word-break:break-all;">${ctx.actionUrl}</a></p>
         <hr style="border:none;border-top:1px solid #eceef1;margin:32px 0 20px;" />
-        <p style="font-size:12px;color:#8a8d97;margin:0;">Sent by ${ctx.tenantName}. If you weren't expecting this email, you can safely ignore it.</p>
+        <p style="font-size:12px;line-height:18px;mso-line-height-rule:exactly;color:#8a8d97;margin:0;">Sent by ${ctx.tenantName}. If you weren't expecting this email, you can safely ignore it.</p>
       </td></tr>
     </table>
   </td></tr></table>

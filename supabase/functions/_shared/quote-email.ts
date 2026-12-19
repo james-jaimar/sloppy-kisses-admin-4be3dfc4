@@ -6,7 +6,7 @@
 // card, the arrival windows, the packing list, the accommodation areas — is
 // rendered here so the layout always stays on brand.
 
-import { htmlToText, looksLikeHtml, sanitizeEmailHtml, styleBodyHtml, wrapHtmlLines } from "./html-email.ts";
+import { htmlToText, looksLikeHtml, sanitizeEmailHtml, styleBodyHtml, textToEmailRows, wrapHtmlLines } from "./html-email.ts";
 import { DEFAULT_QUOTE_EMAIL_SETTINGS, type QuoteEmailSettings } from "./quote-email-defaults.ts";
 
 export interface QuoteEmailInput {
@@ -61,12 +61,7 @@ export const DEFAULT_QUOTE_INTRO =
 function paragraphs(text: string): string {
   // The intro can come from a rich-text template — keep it as HTML in that case.
   if (looksLikeHtml(text)) return styleBodyHtml(sanitizeEmailHtml(text));
-  return String(text ?? "")
-    .split(/\n{2,}/)
-    .map((p) => p.trim())
-    .filter(Boolean)
-    .map((p) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.65;color:#3f3f46">${esc(p).replace(/\n/g, "<br/>")}</p>`)
-    .join("");
+  return textToEmailRows(esc(text), "#3f3f46", 15);
 }
 
 /** Minimal, safe markdown -> HTML for the tenant's house guidelines. */
@@ -83,7 +78,7 @@ function markdown(src: string, brand: string): string {
     if (list.length) {
       out.push(
         `<ul style="margin:0 0 12px;padding-left:18px">${list
-          .map((li) => `<li style="font-size:14px;line-height:1.6;color:#52525b;margin-bottom:5px">${li}</li>`)
+          .map((li) => `<li style="font-size:14px;line-height:22px;mso-line-height-rule:exactly;color:#52525b;margin-bottom:5px">${li}</li>`)
           .join("")}</ul>`,
       );
       list = [];
@@ -105,7 +100,7 @@ function markdown(src: string, brand: string): string {
     const li = /^[-*•]\s+(.*)$/.exec(line) ?? /^\d+[.)]\s+(.*)$/.exec(line);
     if (li) { list.push(inline(li[1])); continue; }
     flush();
-    out.push(`<p style="margin:0 0 10px;font-size:14px;line-height:1.65;color:#52525b">${inline(line)}</p>`);
+    out.push(`<p style="margin:0 0 10px;font-size:14px;line-height:23px;mso-line-height-rule:exactly;color:#52525b">${inline(line)}</p>`);
   }
   flush();
   // One block per line keeps the encoded message well under the 998-char
@@ -177,11 +172,11 @@ export function buildQuoteEmail(i: QuoteEmailInput): { html: string; text: strin
   .sk-body{word-break:break-word}
 </style>
 <title>${esc(i.quoteNumber)}</title></head>
-<body class="sk-body" style="margin:0;padding:0;background:#f4f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#3f3f46">
+<body class="sk-body" style="margin:0;padding:0;background:#f4f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#3f3f46">
   <div style="display:none;max-height:0;overflow:hidden;opacity:0">Your quote ${esc(i.quoteNumber)} for ${esc(pets)} — ${esc(stayLine)}.</div>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f6;padding:24px 12px">
     <tr><td align="center">
-      <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;table-layout:fixed;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
 
         <!-- Hero -->
         <tr><td style="background:${brand};border-radius:18px 18px 0 0;padding:28px 28px 26px;text-align:center">
@@ -189,7 +184,7 @@ export function buildQuoteEmail(i: QuoteEmailInput): { html: string; text: strin
             ? `<img src="${esc(i.logoUrl)}" alt="${esc(i.tenantName)} logo" width="150" style="max-width:150px;height:auto;margin:0 auto 8px;display:block"/><div style="font-size:14px;font-weight:700;color:#ffffff;margin-bottom:10px">${esc(i.tenantName)}</div>`
             : `<div style="font-size:20px;font-weight:800;color:#ffffff;margin-bottom:10px">${esc(i.tenantName)}</div>`}
           <div style="font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.85);font-weight:700">${esc(s.hero_label)}</div>
-          <div style="font-size:27px;line-height:1.25;font-weight:800;color:#ffffff;margin-top:8px">${esc(s.hero_headline)}</div>
+          <div style="font-size:27px;line-height:34px;mso-line-height-rule:exactly;font-weight:800;color:#ffffff;margin-top:8px">${esc(s.hero_headline)}</div>
         </td></tr>
 
         <!-- Intro -->

@@ -5,7 +5,7 @@
 import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
 import { guardSend } from "./send-guard.ts";
-import { sanitizeEmailHtml, styleBodyHtml, textToParagraphs, wrapHtmlLines } from "./html-email.ts";
+import { sanitizeEmailHtml, styleBodyHtml, textToEmailRows, wrapHtmlLines } from "./html-email.ts";
 import { publicBrandLogoUrl } from "./public-brand-logo.ts";
 
 
@@ -83,7 +83,7 @@ export function renderBrandedHtml(
     : "";
   const bodyHtml = opts?.isHtml
     ? styleBodyHtml(sanitizeEmailHtml(bodyText), "#1f2028", 15)
-    : textToParagraphs(escapeHtml(bodyText), "#1f2028", 15);
+    : textToEmailRows(escapeHtml(bodyText), "#1f2028", 15);
   const heading = opts?.heading
     ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:0 0 20px;"><h1 style="margin:0;font-size:22px;line-height:28px;mso-line-height-rule:exactly;color:#1f2028;">${escapeHtml(opts.heading)}</h1></td></tr></table>`
     : "";
@@ -108,24 +108,26 @@ ${caption}</table></td></tr></table>`;
 <meta name="x-apple-disable-message-reformatting"/>
 <!--[if mso]><style>body,table,td,div,p,a,li{font-family:Arial,Helvetica,sans-serif !important}</style><![endif]-->
 <style>body,table,td,div,p,a,li{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}table{border-collapse:collapse}</style>
-</head><body style="margin:0;padding:0;background:#f6f6f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:15px;line-height:24px;color:#1f2028;word-break:break-word;">
+</head><body style="margin:0;padding:0;background:#f6f6f7;font-family:Arial,Helvetica,sans-serif;color:#1f2028;">
   ${preheader}
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f6f7;padding:40px 12px;"><tr><td align="center">
-    <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:16px;overflow:hidden;max-width:560px;">
-      <tr><td align="center" style="background:${primary};padding:28px 32px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f6f6f7;"><tr><td align="center" style="padding:24px 12px;">
+    <!--[if mso]><table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:#ffffff;border-radius:16px;overflow:hidden;max-width:560px;table-layout:fixed;">
+      <tr><td align="center" style="background:${primary};padding:28px 24px;font-size:18px;line-height:24px;mso-line-height-rule:exactly;">
         ${logo}
         <div style="font-size:18px;line-height:24px;mso-line-height-rule:exactly;font-weight:700;color:#ffffff;letter-spacing:.2px;">${escapeHtml(name)}</div>
       </td></tr>
-      <tr><td style="padding:36px 40px 40px;">
+      <tr><td style="padding:28px 24px 32px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:24px;mso-line-height-rule:exactly;">
         ${heading}
         ${cta}
-        <div style="font-size:15px;color:#1f2028;">${bodyHtml}</div>
+        ${bodyHtml}
         <hr style="border:none;border-top:1px solid #eceef1;margin:32px 0 20px;" />
         <p style="font-size:12px;line-height:18px;mso-line-height-rule:exactly;color:#8a8d97;margin:0;">Sent by ${escapeHtml(name)}${
     appUrl ? ` · <a href="${appUrl}" style="color:${primary};text-decoration:none;">${escapeHtml(appUrl.replace(/^https?:\/\//, ""))}</a>` : ""
   }.</p>
       </td></tr>
     </table>
+    <!--[if mso]></td></tr></table><![endif]-->
   </td></tr></table></body></html>`;
   return wrapHtmlLines(html);
 }
