@@ -21,7 +21,8 @@ BEGIN
   IF (run->>'invoices')::int <> (pv->>'customers')::int OR (run->>'lines')::int <> (pv->>'lines')::int THEN
     RAISE EXCEPTION 'Run % differs from preview %', run, pv; END IF;
   SELECT round(sum(total),2) INTO s FROM public.invoices WHERE tenant_id=t AND status='draft' AND billing_period_start=DATE '2027-01-01';
-  IF s <> (pv->>'gross_total')::numeric THEN RAISE EXCEPTION 'Invoice totals % differ from preview %', s, pv->>'gross_total'; END IF;
+  -- Pending hotel-stay credits come off the same invoices, so compare with the net preview total.
+  IF s <> (pv->>'total')::numeric THEN RAISE EXCEPTION 'Invoice totals % differ from preview %', s, pv; END IF;
   IF EXISTS (SELECT 1 FROM public.invoices i WHERE i.tenant_id=t AND i.status='draft' AND i.billing_period_start=DATE '2027-01-01'
              AND public._daycare_billed_in_xero(t, i.customer_id, DATE '2027-01-01')) THEN
     RAISE EXCEPTION 'A family already invoiced in Xero was billed again'; END IF;
@@ -46,6 +47,6 @@ BEGIN
   again := public.generate_monthly_daycare_invoices(t, DATE '2027-01-01', false, false);
   IF (again->>'lines')::int <> 0 OR (again->>'invoices')::int <> 0 THEN RAISE EXCEPTION 'Second run billed again: %', again; END IF;
 
-  msg := format('preview=%s run=%s family3=%s', pv, run, fam IS NOT NULL);
+  msg := format('preview=%s run=%s family3=%s', pv, run - 'invoice_ids', fam IS NOT NULL);
   RAISE EXCEPTION 'TEST PASSED, rolled back: %', msg;
 END $$;
