@@ -445,3 +445,10 @@
 - [ ] First live credit entry in Xero not yet observed; check Settings → Xero sync log after the next re-bill or payment in advance.
 - [ ] Credit entries from before 17 Dec 2026 (incl. the two payments in advance of R3,340 and R2,100, and INV-70309) are not sent to Xero: owner to decide.
 - [ ] Signed-in staff walkthrough waits on a staff session.
+
+## January 2027 daycare: move billing from Xero to the app (21 Dec 2026)
+- [x] Monthly billing skips families whose month was already invoiced in Xero.
+- [ ] Bring the 9 approved Xero invoices (20 Dec) into the app for January.
+- [ ] 10% off each additional dog (James, 21 Dec) as a setting, in preview and run.
+- [ ] Give James the Xero-vs-app comparison file and ordered checklist.
+- [ ] Owner: delete 79 Xero drafts and stop the repeating templates; fix enrolments with different days; then run January billing.

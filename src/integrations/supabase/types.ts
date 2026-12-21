@@ -10048,6 +10048,14 @@ export type Database = {
         Args: { target_customer_id: string }
         Returns: Database["public"]["Enums"]["notification_status"]
       }
+      _daycare_billed_in_xero: {
+        Args: {
+          p_customer_id: string
+          p_period_start: string
+          p_tenant_id: string
+        }
+        Returns: boolean
+      }
       _daycare_count_days: {
         Args: { p_days: string[]; p_from: string; p_to: string }
         Returns: number
