@@ -6,13 +6,13 @@ import { BookingStatusChip } from "./statusMeta";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, BadgeCheck, Plus } from "lucide-react";
+import { AlertTriangle, BadgeCheck, Pencil, Plus } from "lucide-react";
 import { PetFormModal } from "@/features/pets/PetFormModal";
 import { ModalShell } from "@/components/modals/ModalShell";
 import { Button } from "@/components/ui/button";
 import { useInvoicingSettings } from "@/features/invoices/queries";
 import { groomingInvoiceReleaseDay } from "@/features/grooming/invoiceRelease";
-import { useCustomerPets } from "@/features/customers/queries";
+import { useCustomerPets, type PetRow } from "@/features/customers/queries";
 import { CustomerCombobox } from "@/components/customers/CustomerCombobox";
 import { AddressSelector } from "@/features/customers/AddressSelector";
 import { useRadiusCheck, ServiceRadiusNotice } from "@/features/transport/ServiceRadiusNotice";
@@ -86,6 +86,7 @@ import {
   StayWindowSection,
   buildAccommodationForm,
   emptyAccommodationForm,
+  petFromRecord,
   syncFormPets,
 } from "@/features/hotelForm/AccommodationFields";
 import {
@@ -311,7 +312,9 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
   const isMobileVan = serviceType === "grooming_mobile";
   const { hasPermission, profile } = useCurrentUser();
   const [addingPet, setAddingPet] = useState(false);
+  const [editingPet, setEditingPet] = useState<PetRow | null>(null);
   const canCreatePet = profile?.user_type === "platform" || hasPermission("pets.create");
+  const canUpdatePet = profile?.user_type === "platform" || hasPermission("pets.update");
   const canOverrideAddress = profile?.user_type === "platform" || hasPermission("settings.manage");
   const isTransport = serviceType === "pickup_dropoff";
   const needsVanAddress = isMobileVan || isTransport;
@@ -1294,11 +1297,35 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
               <PetFormModal
                 tenantId={tenantId}
                 customerId={customerId}
+                compact
                 onClose={() => setAddingPet(false)}
                 onCreated={async (id) => {
                   setAddingPet(false);
                   await petsQ.refetch();
                   setPetIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+                }}
+              />
+            )}
+            {editingPet && customerId && (
+              <PetFormModal
+                tenantId={tenantId}
+                customerId={customerId}
+                pet={editingPet}
+                compact
+                onClose={() => setEditingPet(null)}
+                onSaved={async (saved) => {
+                  setEditingPet(null);
+                  await petsQ.refetch();
+                  if (kind === "hotel") {
+                    await accomPetsQ.refetch();
+                    if (saved) {
+                      const updated = petFromRecord(saved);
+                      setAccom((prev) => ({
+                        ...prev,
+                        pets: prev.pets.map((fp) => (fp.pet_id === saved.id ? updated : fp)),
+                      }));
+                    }
+                  }
                 }}
               />
             )}
@@ -1310,20 +1337,49 @@ export function BookingFormModal({ tenantId, onClose, onSaved, booking, prefill 
               <div className="flex flex-wrap gap-2">
                 {petsQ.data?.map((p) => {
                   const active = petIds.includes(p.id);
+                  const breed = p.breed?.trim();
+                  const icon = p.species === "cat" ? "🐱" : p.species === "other" ? "🐾" : "🐶";
                   return (
-                    <button
+                    <div
                       key={p.id}
-                      type="button"
-                      onClick={() => togglePet(p.id)}
                       className={
-                        "rounded-full border px-3 py-1 text-xs font-medium transition-colors " +
+                        "inline-flex max-w-full items-center overflow-hidden rounded-full border text-xs font-medium transition-colors " +
                         (active
                           ? "border-sk-coral bg-sk-coral text-white"
-                          : "border-border bg-white text-foreground hover:bg-muted")
+                          : "border-border bg-white text-foreground")
                       }
                     >
-                      {p.name} {p.pet_number ? `· ${p.pet_number}` : ""} {p.species === "cat" ? "🐱" : "🐶"}
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => togglePet(p.id)}
+                        aria-pressed={active}
+                        className={
+                          "px-3 py-1 text-left transition-colors " +
+                          (active ? "hover:bg-sk-coral-dark/30" : "hover:bg-muted")
+                        }
+                      >
+                        {p.name}
+                        {breed ? ` · ${breed}` : ""}
+                        {p.pet_number ? ` · ${p.pet_number}` : ""} {icon}
+                      </button>
+                      {canUpdatePet && (
+                        <button
+                          type="button"
+                          onClick={() => setEditingPet(p)}
+                          aria-label={`Edit ${p.name}`}
+                          title={`Edit ${p.name}`}
+                          className={
+                            "inline-flex shrink-0 items-center gap-1 border-l px-2.5 py-1 transition-colors " +
+                            (active
+                              ? "border-white/25 text-white hover:bg-sk-coral-dark"
+                              : "border-border text-muted-foreground hover:bg-muted hover:text-foreground")
+                          }
+                        >
+                          <Pencil className="h-3 w-3" />
+                          <span>Edit</span>
+                        </button>
+                      )}
+                    </div>
                   );
                 })}
               </div>

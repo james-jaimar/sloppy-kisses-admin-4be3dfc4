@@ -435,6 +435,7 @@ export function useUpdatePet(tenantId: string | null | undefined) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["pets"] });
+      qc.invalidateQueries({ queryKey: ["accom_pets"] });
     },
   });
 }

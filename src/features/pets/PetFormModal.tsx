@@ -16,11 +16,13 @@ interface Props {
   customerId: string;
   pet?: PetRow | null; // present = edit
   onClose: () => void;
-  onSaved?: () => void;
+  onSaved?: (saved?: PetRow) => void;
   /** Called with the new pet's id after a successful create. */
   onCreated?: (id: string) => void;
   /** Pre-fill the pet's name (e.g. typed at the counter). */
   prefillName?: string;
+  /** Compact popup sizing and elevated overlay when opened on top of another modal. */
+  compact?: boolean;
 }
 
 interface FormState {
@@ -69,7 +71,7 @@ function fromPet(p?: PetRow | null): FormState {
   };
 }
 
-export function PetFormModal({ tenantId, customerId, pet, onClose, onSaved, onCreated, prefillName }: Props) {
+export function PetFormModal({ tenantId, customerId, pet, onClose, onSaved, onCreated, prefillName, compact }: Props) {
   const isEdit = Boolean(pet);
   const [form, setForm] = useState<FormState>(() => {
     const base = fromPet(pet);
@@ -119,15 +121,17 @@ export function PetFormModal({ tenantId, customerId, pet, onClose, onSaved, onCr
     };
 
     try {
+      let saved: PetRow | undefined;
       if (isEdit && pet) {
-        await update.mutateAsync({ id: pet.id, patch: payload });
+        saved = await update.mutateAsync({ id: pet.id, patch: payload });
         toast.success("Pet updated");
       } else {
         const created = await create.mutateAsync({ ...payload, customer_id: customerId });
+        saved = created;
         toast.success(`Pet ${created.pet_number} added`);
         onCreated?.(created.id);
       }
-      onSaved?.();
+      onSaved?.(saved);
       onClose();
     } catch (err: any) {
       toast.error(err?.message ?? "Failed to save pet");
@@ -145,8 +149,10 @@ export function PetFormModal({ tenantId, customerId, pet, onClose, onSaved, onCr
           : "A new pet number will be assigned automatically."
       }
       onClose={onClose}
+      className={compact ? "max-w-lg" : undefined}
+      overlayClassName={compact ? "z-[70]" : undefined}
     >
-      <form onSubmit={handleSubmit} className="space-y-5 p-6">
+      <form onSubmit={handleSubmit} className={compact ? "space-y-4 p-4" : "space-y-5 p-6"}>
         {isEdit && pet?.pet_number && (
           <Field label="Pet number">
             <input
