@@ -18,9 +18,10 @@ export function TakePaymentDialog({ tenantId, onClose, presetCustomerId }: Props
   const [suggested, setSuggested] = useState(0);
 
   const openQ = useCustomerOpenInvoices(tenantId, customerId);
-  const invoices = (openQ.data ?? []) as any[];
+  const invoices = openQ.data ?? [];
 
-  const only = presetCustomerId && invoices.length === 1 && !openQ.isFetching && !openQ.isError ? invoices[0] : null;
+  // Background refetches must not toggle the single-invoice auto-selection and remount the form.
+  const only = presetCustomerId && invoices.length === 1 && !openQ.isLoading && !openQ.isError ? invoices[0] : null;
   const selectedId = invoiceId ?? only?.id;
   if (selectedId && customerId) {
     return (

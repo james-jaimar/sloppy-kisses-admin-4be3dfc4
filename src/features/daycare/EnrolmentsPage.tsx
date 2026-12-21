@@ -14,6 +14,8 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 import { NewQuoteDrawer } from "@/features/quotes/NewQuoteDrawer";
 import { Can } from "@/components/auth/Can";
 import { useColumnTable, type ColumnDef } from "@/components/table/useColumnTable";
+import { useDaycarePaymentStatuses } from "./useDaycarePaymentStatuses";
+import { DaycarePaymentChip } from "./DaycarePaymentChip";
 
 const zar = (n: number) => `R${n.toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -46,6 +48,8 @@ export default function EnrolmentsPage() {
   const [quoteOpen, setQuoteOpen] = useState(false);
 
   const rows = useMemo(() => listQ.data ?? [], [listQ.data]);
+  const paymentCustomerIds = useMemo(() => rows.map((row) => row.customer_id), [rows]);
+  const paymentByCustomer = useDaycarePaymentStatuses(tenantId, paymentCustomerIds);
   const settingsQ = useDaycareWorkflowSettings(tenantId);
   const extraDogPct = Number(settingsQ.data?.extra_dog_discount_pct ?? 0);
   const [params, setParams] = useSearchParams();
@@ -135,18 +139,19 @@ export default function EnrolmentsPage() {
                     <tr>
                       <th className="px-5 py-3">Client</th>
                       <th className="px-5 py-3">Dogs, plan and days</th>
+                      <th className="px-5 py-3">Daycare payment</th>
                       <th className="px-5 py-3 text-right">Monthly</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {listQ.isLoading && (
-                      <tr><td colSpan={3} className="px-5 py-10 text-center text-muted-foreground">Loading enrolments…</td></tr>
+                      <tr><td colSpan={4} className="px-5 py-10 text-center text-muted-foreground">Loading enrolments…</td></tr>
                     )}
                     {listQ.isError && (
-                      <tr><td colSpan={3} className="px-5 py-10 text-center text-sk-coral-dark">Enrolments could not be loaded. Please refresh.</td></tr>
+                      <tr><td colSpan={4} className="px-5 py-10 text-center text-sk-coral-dark">Enrolments could not be loaded. Please refresh.</td></tr>
                     )}
                     {!listQ.isLoading && !listQ.isError && households.length === 0 && (
-                      <tr><td colSpan={3} className="px-5 py-10 text-center text-muted-foreground">
+                      <tr><td colSpan={4} className="px-5 py-10 text-center text-muted-foreground">
                         {rows.length === 0 ? "No enrolments yet." : "No households match this search."}
                       </td></tr>
                     )}
@@ -199,6 +204,9 @@ export default function EnrolmentsPage() {
                             ))}
                           </div>
                         </td>
+                        <td className="px-5 py-3">
+                          <DaycarePaymentChip tenantId={tenantId as string} customerId={h.customerId} payment={paymentByCustomer[h.customerId]} />
+                        </td>
                         <td className="px-5 py-3 text-right font-semibold tabular-nums">{zar(h.monthlyTotal)}</td>
                       </tr>
                     ))}
@@ -221,16 +229,18 @@ export default function EnrolmentsPage() {
               <thead className="bg-sk-surface-muted text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 <tr>
                   {enrolmentColumns.map((c) => table.headerCell(c.key))}
+                  <th className="px-5 py-3">Daycare payment</th>
                   <th className="px-5 py-3 text-right">Actions</th>
                 </tr>
                 <tr>
                   {enrolmentColumns.map((c) => table.filterCell(c.key))}
                   <th />
+                  <th />
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {table.rows.length === 0 && (
-                  <tr><td colSpan={8} className="px-5 py-10 text-center text-muted-foreground">
+                  <tr><td colSpan={9} className="px-5 py-10 text-center text-muted-foreground">
                     {rows.length === 0 ? "No enrolments yet." : "No enrolments match these filters."}
                   </td></tr>
                 )}
@@ -272,6 +282,9 @@ export default function EnrolmentsPage() {
                       ) : (
                         <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">Inactive</span>
                       )}
+                    </td>
+                    <td className="px-5 py-3">
+                      <DaycarePaymentChip tenantId={tenantId as string} customerId={r.customer_id} payment={paymentByCustomer[r.customer_id]} compact />
                     </td>
                     <td className="px-5 py-3 text-right">
                       <div className="inline-flex gap-2">

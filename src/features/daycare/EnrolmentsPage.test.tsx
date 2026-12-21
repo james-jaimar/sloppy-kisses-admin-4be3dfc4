@@ -33,6 +33,15 @@ vi.mock("./EnrolmentDrawer", () => ({ EnrolmentDrawer: () => null }));
 vi.mock("./DaySwapDialog", () => ({ DaySwapDialog: () => null }));
 vi.mock("@/features/quotes/NewQuoteDrawer", () => ({ NewQuoteDrawer: () => null }));
 vi.mock("./DaycareBillingPage", () => ({ daycareTabs: () => [] }));
+vi.mock("./useDaycarePaymentStatuses", () => ({
+  useDaycarePaymentStatuses: () => ({
+    "Brenda Van Zyl": { status: "paid", invoiceId: "inv-1", invoiceNumber: "INV-1", balanceDue: 0, dueDate: "2027-01-01", periodStart: "2027-01-01", invoiceCount: 1 },
+    "Zane Hartman": { status: "overdue", invoiceId: "inv-2", invoiceNumber: "INV-2", balanceDue: 1843, dueDate: "2026-12-01", periodStart: "2026-12-01", invoiceCount: 1 },
+  }),
+}));
+vi.mock("./DaycarePaymentChip", () => ({
+  DaycarePaymentChip: ({ payment }: { payment?: { status: string } }) => <span>{payment?.status ?? "missing"}</span>,
+}));
 
 /** Amounts without the locale's separators: R1 843,00 and R1,843.00 both read R184300. */
 const digits = (t?: string | null) => (t ?? "").replace(/[\s,.]/g, "");
@@ -48,15 +57,20 @@ describe("Daycare enrolments by household", () => {
     const brenda = screen.getByRole("link", { name: "Brenda Van Zyl" }).closest("tr")!;
     expect(within(brenda).getByText(/SK02676 · 3 dogs/)).toBeTruthy();
     expect(within(brenda).getAllByText("10% off")).toHaveLength(2);
+    expect(within(brenda).getByText("paid")).toBeTruthy();
     const zane = screen.getByRole("link", { name: "Zane Hartman" }).closest("tr")!;
     expect(within(zane).getAllByText("Special price")).toHaveLength(2);
     expect(digits(zane.lastElementChild?.textContent)).toBe("R184300");
+    expect(within(zane).getByText("overdue")).toBeTruthy();
   });
 
   it("switches to one row per dog", () => {
     show();
     fireEvent.click(screen.getByRole("button", { name: "By dog" }));
     expect(screen.getByText("Showing 5 of 5")).toBeTruthy();
+    expect(screen.getAllByText("Daycare payment")).toHaveLength(1);
+    expect(screen.getAllByText("paid")).toHaveLength(3);
+    expect(screen.getAllByText("overdue")).toHaveLength(2);
     expect(screen.queryByLabelText("Search households")).toBeNull();
   });
 

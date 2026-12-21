@@ -10,5 +10,5 @@ describe("front desk financial rules", () => {
   it("never treats an unissued zero balance as paid", () => { expect(invoiceState({ status: "draft", balance_due: 0 })).toBe("draft"); });
   it("does not count cancelled debt as payable", () => { expect(outstandingTotal([{ ...inv, status: "cancelled" }])).toBe(0); });
   it("retains partial outstanding balances", () => { expect(invoiceState({ status: "part_paid", balance_due: 250 })).toBe("outstanding"); });
-  it("refreshes every positive allocation and shared screens", () => { const keys = paymentRefreshKeys("tenant", "one", [{ invoice_id: "two", amount: 100 }, { invoice_id: "three", amount: 0 }]); expect(keys).toContainEqual(["invoice", "tenant", "two"]); expect(keys).not.toContainEqual(["invoice", "tenant", "three"]); expect(keys).toContainEqual(["desk-booking-invoices"]); expect(keys).toContainEqual(["global-search"]); });
+  it("refreshes every positive allocation and shared screens", () => { const keys = paymentRefreshKeys("tenant", "one", [{ invoice_id: "two", amount: 100 }, { invoice_id: "three", amount: 0 }]); expect(keys).toContainEqual(["invoice", "tenant", "two"]); expect(keys).not.toContainEqual(["invoice", "tenant", "three"]); expect(keys).toContainEqual(["desk-booking-invoices"]); expect(keys).toContainEqual(["daycare-payment-statuses"]); expect(keys).toContainEqual(["global-search"]); });
 });

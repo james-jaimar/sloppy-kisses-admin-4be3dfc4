@@ -5,6 +5,10 @@ import { toast } from "sonner";
 import { AttendanceRow, AttendanceStatus, useUpsertAttendance } from "./queries";
 import { PetAvatar } from "@/features/pets/photo/PetAvatar";
 import { AddGroomButton, GroomTodayChip, type PetGroomToday } from "@/features/grooming/daycareLink";
+import { paymentCardTone } from "@/features/mobileVans/paymentCardTone";
+import { cn } from "@/lib/utils";
+import { DaycarePaymentChip } from "./DaycarePaymentChip";
+import type { DaycarePaymentStatus } from "./paymentStatus";
 
 
 interface Props {
@@ -19,6 +23,7 @@ interface Props {
   attendance?: AttendanceRow | null;
   mode: "expected" | "checked_in";
   groom?: PetGroomToday | null;
+  payment?: DaycarePaymentStatus;
   onAddGroom?: () => void;
 }
 
@@ -50,7 +55,7 @@ export function DaycarePetCard(p: Props) {
   }
 
   return (
-    <div className="sk-card flex flex-col gap-3 p-4">
+    <div className={cn("sk-card flex flex-col gap-3 p-4", paymentCardTone(p.payment?.status))}>
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-start gap-2">
           <PetAvatar petId={p.pet_id} petName={p.pet_name} size="sm" editable />
@@ -78,6 +83,7 @@ export function DaycarePetCard(p: Props) {
           </span>
         )}
       </div>
+      <DaycarePaymentChip tenantId={p.tenantId} customerId={p.customer_id} payment={p.payment} compact />
       {p.groom && (
         <div><GroomTodayChip groom={p.groom} /></div>
       )}

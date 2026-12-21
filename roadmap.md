@@ -1,3 +1,9 @@
+## Daycare payment traffic lights (21 Dec 2026)
+- [x] Show monthly daycare invoice status only on daily board cards, list view and both enrolment views; older overdue daycare balances remain red.
+- [x] Link invoice details and offer the existing take-payment flow without blocking attendance or including other services in status decisions; fixed single-invoice payment-form flicker during background refreshes.
+- [x] Thirty-six focused tests passed; real Chromium sample-data checks covered board, list, both enrolment views, phone layout and the payment form with no writes or browser errors. Preview build OK.
+- [ ] Signed-in staff walkthrough remains unavailable because the external user-managed Supabase cannot mint a staff session; screen checks used controlled sample data.
+
 ## Bird Hotel (18 Dec 2026)
 - [x] Enable bird/Other rate cards and species-specific room allocation; add Bird Hotel at R120/night.
 - [x] Update staff booking, quotes, signed-in portal and editable resource species settings; dog-only extras exclude birds.

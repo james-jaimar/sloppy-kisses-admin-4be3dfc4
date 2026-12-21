@@ -6,6 +6,8 @@ import { AttendanceRow, AttendanceStatus, ExpectedItem, useUpsertAttendance } fr
 import { PetAvatar } from "@/features/pets/photo/PetAvatar";
 import { usePetPhotos } from "@/features/pets/photo/petPhotoQueries";
 import { AddGroomButton, GroomTodayChip, type PetGroomToday } from "@/features/grooming/daycareLink";
+import { DaycarePaymentChip } from "./DaycarePaymentChip";
+import type { DaycarePaymentStatus } from "./paymentStatus";
 
 
 interface Props {
@@ -14,6 +16,7 @@ interface Props {
   expectedItems: ExpectedItem[];
   attendance: AttendanceRow[];
   groomsByPet?: Map<string, PetGroomToday>;
+  paymentByCustomer?: Record<string, DaycarePaymentStatus>;
   onAddGroom?: (petId: string, customerId: string) => void;
 }
 
@@ -50,7 +53,7 @@ const LS_SEARCH = "sk.daycare.list.search";
 const LS_STATUS = "sk.daycare.list.status";
 const LS_SORT = "sk.daycare.list.sort";
 
-export function DaycareListView({ tenantId, attendanceDate, expectedItems, attendance, groomsByPet, onAddGroom }: Props) {
+export function DaycareListView({ tenantId, attendanceDate, expectedItems, attendance, groomsByPet, paymentByCustomer = {}, onAddGroom }: Props) {
   const upsert = useUpsertAttendance(tenantId);
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
@@ -244,12 +247,13 @@ export function DaycareListView({ tenantId, attendanceDate, expectedItems, atten
         </div>
       )}
       <div className={`sk-scroll-x ${rows.length === 0 ? "hidden" : ""}`}>
-        <table className="w-full min-w-[720px] text-sm">
+        <table className="w-full min-w-[940px] text-sm">
           <thead className="bg-sk-surface-muted text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
               <SortTh col="pet" label="Pet" />
               <SortTh col="owner" label="Owner" />
               <SortTh col="plan" label="Plan" className="hidden md:table-cell" />
+              <th className="px-4 py-3 text-left font-medium">Daycare payment</th>
               <SortTh col="status" label="Status" />
               <th className="px-4 py-3 text-left font-medium hidden sm:table-cell">In / Out</th>
               <th className="px-4 py-3 text-right font-medium">Actions</th>
@@ -289,6 +293,9 @@ export function DaycareListView({ tenantId, attendanceDate, expectedItems, atten
                   </td>
                   <td className="px-4 py-3 hidden md:table-cell text-muted-foreground">
                     {r.plan_name || "—"}
+                  </td>
+                  <td className="px-4 py-3">
+                    <DaycarePaymentChip tenantId={tenantId} customerId={r.customer_id} payment={paymentByCustomer[r.customer_id]} compact />
                   </td>
                   <td className="px-4 py-3">
                     <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${meta.className}`}>

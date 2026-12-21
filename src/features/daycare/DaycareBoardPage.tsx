@@ -20,6 +20,7 @@ import { WalkInDialog } from "./WalkInDialog";
 import { Can } from "@/components/auth/Can";
 import { BookingFormModal } from "@/features/bookings/BookingFormModal";
 import { suggestedGroomStart, useGroomsByPetForDay } from "@/features/grooming/daycareLink";
+import { useDaycarePaymentStatuses } from "./useDaycarePaymentStatuses";
 
 function startOfDay(d: Date) { const c = new Date(d); c.setHours(0,0,0,0); return c; }
 function addDays(d: Date, n: number) { const c = new Date(d); c.setDate(c.getDate() + n); return c; }
@@ -42,7 +43,12 @@ export default function DaycareBoardPage() {
 
   const expected = useExpectedForDay(tenantId, day);
   const attendanceQ = useAttendanceForDay(tenantId, day);
-  const attendance = attendanceQ.data ?? [];
+  const attendance = useMemo(() => attendanceQ.data ?? [], [attendanceQ.data]);
+  const paymentCustomerIds = useMemo(
+    () => [...expected.items, ...attendance].map((item) => item.customer_id),
+    [expected.items, attendance],
+  );
+  const paymentByCustomer = useDaycarePaymentStatuses(tenantId, paymentCustomerIds);
   const settingsQ = useDaycareWorkflowSettings(tenantId);
   const grace = settingsQ.data?.stay_play_grace_minutes ?? 15;
   const capacity = settingsQ.data?.daily_capacity ?? null;
@@ -177,6 +183,7 @@ export default function DaycareBoardPage() {
             expectedItems={expected.items}
             attendance={attendance}
             groomsByPet={groomsByPet}
+            paymentByCustomer={paymentByCustomer}
             onAddGroom={onAddGroom}
           />
         )}
@@ -209,6 +216,7 @@ export default function DaycareBoardPage() {
                       badge={it.source === "swap-in" ? "Swap-in" : undefined}
                       attendance={attendanceByPet.get(it.pet_id) ?? null}
                       groom={groomsByPet.get(it.pet_id) ?? null}
+                      payment={paymentByCustomer[it.customer_id]}
                       onAddGroom={onAddGroom ? () => onAddGroom(it.pet_id, it.customer_id) : undefined}
                       mode="expected"
                     />
@@ -241,6 +249,7 @@ export default function DaycareBoardPage() {
                       customer_name={a.customer?.full_name ?? ""}
                       attendance={a}
                       groom={groomsByPet.get(a.pet_id) ?? null}
+                      payment={paymentByCustomer[a.customer_id]}
                       onAddGroom={onAddGroom ? () => onAddGroom(a.pet_id, a.customer_id) : undefined}
                       mode="checked_in"
                     />

@@ -25,7 +25,7 @@ export function outstandingTotal(invoices: DeskInvoice[]) {
 }
 export function paymentRefreshKeys(tenantId: string, invoiceId: string, allocations: { invoice_id: string; amount: number }[] = []) {
   const ids = [...new Set([invoiceId, ...allocations.filter(a => a.amount > 0).map(a => a.invoice_id)])];
-  return [...ids.map(id => ["invoice", tenantId, id]), ...["invoices", "payments", "customer-open-invoices", "booking_invoice", "desk-booking-invoices", "booking-payment-flags", "global-search", "customer_credit_balance", "customer_credit_ledger", "customer_aging"].map(key => [key])];
+  return [...ids.map(id => ["invoice", tenantId, id]), ...["invoices", "payments", "customer-open-invoices", "booking_invoice", "desk-booking-invoices", "booking-payment-flags", "daycare-payment-statuses", "global-search", "customer_credit_balance", "customer_credit_ledger", "customer_aging"].map(key => [key])];
 }
 export function visitInvoiceState(invoices: DeskInvoice[]) {
   const rows = uniqueInvoices(invoices);
