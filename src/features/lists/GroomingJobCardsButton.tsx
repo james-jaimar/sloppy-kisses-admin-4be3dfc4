@@ -3,6 +3,7 @@ import { Files } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { buildGroomingJobCards, downloadGroomingJobCards } from "./jobCardsPdf";
+import { loadJobCardPhotos } from "./jobCardPhotos";
 import { pdfDay } from "./sheetPdf";
 import { useGroomingJobCardData, type GroomJobRow, type PetAlerts } from "./queries";
 
@@ -41,7 +42,9 @@ export function GroomingJobCardsButton({
         preserveJobOrder: Boolean(van),
       });
       const vanSuffix = van ? `-${van.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}` : "";
-      await downloadGroomingJobCards(cards, preferences.data, `grooming-job-cards${vanSuffix}-${pdfDay(day)}.pdf`);
+      // A missing or unreadable picture never holds up printing: that card keeps its full notes area.
+      const photos = await loadJobCardPhotos(cards.map((card) => card.pet.id)).catch(() => ({}));
+      await downloadGroomingJobCards(cards, preferences.data, `grooming-job-cards${vanSuffix}-${pdfDay(day)}.pdf`, photos);
       toast.success("Grooming sheets downloaded");
     } catch {
       toast.error("Couldn't create the grooming sheets. Please try again.");

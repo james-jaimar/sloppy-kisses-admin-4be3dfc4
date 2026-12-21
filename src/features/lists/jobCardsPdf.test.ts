@@ -6,6 +6,7 @@ import {
   buildGroomingJobCards,
   createGroomingJobCardsDoc,
   cutAndStackPages,
+  fitFontSize,
   mobileGroomingCardJobs,
   printableChoiceTokens,
   type GroomingJobCardCatalog,
@@ -200,5 +201,21 @@ describe("mobile grooming job cards", () => {
       dateLabel: "18 Dec 2026", preserveJobOrder: true });
     expect(cards[0].preferences?.notes).toBe("Gentle handling");
     expect(cards[1].preferences?.selections.head_face).toBe("square");
+  });
+});
+
+describe("job card type size", () => {
+  it("uses the largest size that still fits the space, and the minimum when nothing fits", () => {
+    const heightAt = (fontSize: number) => fontSize * 10;
+    expect(fitFontSize(heightAt, 83, 10, 5.5)).toBe(8.2);
+    expect(fitFontSize(heightAt, 500, 10, 5.5)).toBe(10);
+    expect(fitFontSize(heightAt, 20, 10, 5.5)).toBe(5.5);
+  });
+
+  it("prints a dog's picture without adding pages and tolerates dogs without one", async () => {
+    const cards = buildGroomingJobCards({ jobs: [job()], waitingNumbers: new Map(), catalog: catalog(), dateLabel: "11 Dec 2026" });
+    const pixel = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/yQALCAABAAEBAREA/8wABgAQEAX/2gAIAQEAAD8A0s8g/9k=";
+    const doc = await createGroomingJobCardsDoc(cards, catalog(), { "pet-1": pixel });
+    expect(doc.getNumberOfPages()).toBe(1);
   });
 });

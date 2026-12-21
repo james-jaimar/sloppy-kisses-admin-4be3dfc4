@@ -197,6 +197,27 @@ function sexLabel(pet: GroomJobRow["pets"][number]) {
   return sex;
 }
 
+/** Line pitch and reversed-pill geometry scale with the type so any size stays legible. */
+const LINE_PITCH = 0.54;
+const PILL_RISE = 0.37;
+const PILL_HEIGHT = 0.51;
+const PILL_PAD = 0.165;
+const TITLE_HEIGHT = 4.6;
+const SECTION_OVERHEAD = TITLE_HEIGHT + 1.3;
+const HEADER_HEIGHT = 37;
+const SHAMPOO_WIDTH = 42.5;
+const MIN_NOTES_HEIGHT = 27;
+const MAX_FONT_SIZE = 10;
+const MIN_FONT_SIZE = 5.5;
+
+/** Largest size, in 0.2pt steps from max, whose measured height fits; min when none does. */
+export function fitFontSize(measure: (fontSize: number) => number, available: number, max: number, min: number): number {
+  for (let tenths = Math.round(max * 10); tenths > Math.round(min * 10); tenths -= 2) {
+    if (measure(tenths / 10) <= available) return tenths / 10;
+  }
+  return min;
+}
+
 function drawHeader(doc: JsPDF, card: GroomingJobCard | null, x: number, y: number, w: number) {
   const ownerW = 94;
   cell(doc, x, y, ownerW, 10, "OWNER'S NAME / SK NUMBER");
@@ -206,17 +227,17 @@ function drawHeader(doc: JsPDF, card: GroomingJobCard | null, x: number, y: numb
   doc.setFontSize(7.3);
   text(doc, card?.dateLabel ?? "", x + ownerW + 1.2, y + 7.6, w - ownerW - 2.4);
 
-  const petW = 84;
+  const petW = 72;
   cell(doc, x, y + 10, petW, 14, "PET'S NAME");
   cell(doc, x + petW, y + 10, w - petW, 14, "BREED / M-F");
   doc.setFontSize(12);
   text(doc, card?.pet.name?.toUpperCase() ?? "", x + 1.2, y + 18.7, petW - 2.4);
   doc.setFont("helvetica", "normal").setFontSize(5.5);
   text(doc, card?.job.package_name ?? "", x + 1.2, y + 22, petW - 2.4);
-  doc.setFont("helvetica", "bold").setFontSize(7);
-  text(doc, card?.pet.breed ?? "", x + petW + 1.2, y + 18.2, w - petW - 2.4);
-  doc.setFontSize(6.2);
-  text(doc, card ? sexLabel(card.pet) : "", x + petW + 1.2, y + 22, w - petW - 2.4);
+  doc.setFont("helvetica", "bold");
+  fittedText(doc, card?.pet.breed?.trim() ?? "", x + petW + 1.2, y + 18.7, w - petW - 3.6, 12);
+  doc.setFontSize(6.6);
+  text(doc, card ? sexLabel(card.pet) : "", x + petW + 1.2, y + 22.3, w - petW - 2.4);
 
   const dropW = 29;
   const callW = 68;
@@ -228,9 +249,9 @@ function drawHeader(doc: JsPDF, card: GroomingJobCard | null, x: number, y: numb
     doc.setFont("helvetica", "bold").setFontSize(10.5).setTextColor(255);
     doc.text(formatTime(card.job.start_at), x + dropW / 2, y + 33.4, { align: "center" });
   }
-  doc.setFont("helvetica", "bold").setFontSize(6.5).setTextColor(15);
+  doc.setFont("helvetica", "bold").setTextColor(15);
   const call = card?.preferences?.told_office_to_call || String(card?.preferences?.selections?.told_office_to_call ?? "");
-  text(doc, call, x + dropW + 1.2, y + 31.5, callW - 2.4);
+  fittedText(doc, call, x + dropW + 1.2, y + 32.4, callW - 2.4, 9);
   const stationX = x + dropW + callW;
   const stationW = w - dropW - callW;
   const numberW = 12;
@@ -251,8 +272,26 @@ function drawHeader(doc: JsPDF, card: GroomingJobCard | null, x: number, y: numb
 
 function section(doc: JsPDF, x: number, y: number, w: number, h: number, title: string) {
   doc.setDrawColor(35).setLineWidth(0.22).rect(x, y, w, h);
-  doc.setFont("helvetica", "bold").setFontSize(6.4).setTextColor(20);
-  doc.text(title, x + 1.2, y + 3.1);
+  doc.setFont("helvetica", "bold").setFontSize(7).setTextColor(0);
+  doc.text(title, x + 1.2, y + 3.4);
+}
+
+/** Helvetica widths scale with the type size, so each label is measured once at 10pt. */
+const widthAtTenPoint = new Map<string, number>();
+function labelWidth(doc: JsPDF, label: string, bold: boolean, fontSize: number): number {
+  const key = `${bold ? "b" : "n"}|${label}`;
+  let width = widthAtTenPoint.get(key);
+  if (width === undefined) {
+    doc.setFont("helvetica", bold ? "bold" : "normal").setFontSize(10);
+    width = doc.getTextWidth(label);
+    widthAtTenPoint.set(key, width);
+  }
+  return width * fontSize / 10;
+}
+
+/** Width a token occupies; `reversed` is the wider bold black pill used for saved choices. */
+function tokenWidth(doc: JsPDF, label: string, reversed: boolean, fontSize: number): number {
+  return labelWidth(doc, label, reversed, fontSize) + (reversed ? fontSize * PILL_PAD * 2 : 0);
 }
 
 function drawToken(
@@ -262,20 +301,20 @@ function drawToken(
   baseline: number,
   fontSize: number,
 ): number {
+  const width = tokenWidth(doc, token.label, token.selected, fontSize);
   doc.setFont("helvetica", token.selected ? "bold" : "normal").setFontSize(fontSize);
-  const labelWidth = doc.getTextWidth(token.label);
   if (token.selected) {
-    const width = labelWidth + 1.8;
-    doc.setFillColor(15, 15, 15).roundedRect(x, baseline - 2.45, width, 3.35, 0.45, 0.45, "F");
-    doc.setTextColor(255).text(token.label, x + 0.9, baseline);
-    doc.setTextColor(35);
+    doc.setFillColor(0, 0, 0).roundedRect(x, baseline - fontSize * PILL_RISE, width, fontSize * PILL_HEIGHT, 0.45, 0.45, "F");
+    doc.setTextColor(255).text(token.label, x + fontSize * PILL_PAD, baseline);
+    doc.setTextColor(0);
     return width;
   }
-  doc.setTextColor(45).text(token.label, x, baseline);
-  return labelWidth;
+  doc.setTextColor(0).text(token.label, x, baseline);
+  return width;
 }
 
-function drawChoiceGroup(
+/** Lays out one "Label: choice choice" group and returns its height; draw=false only measures. */
+function layoutChoiceGroup(
   doc: JsPDF,
   group: InstructionGroup,
   options: InstructionOption[],
@@ -283,40 +322,41 @@ function drawChoiceGroup(
   x: number,
   baseline: number,
   width: number,
-  fontSize = 5.5,
-  hideLabel = false,
+  fontSize: number,
+  hideLabel: boolean,
+  draw: boolean,
 ): number {
-  const lineHeight = 3.45;
+  const lineHeight = fontSize * LINE_PITCH;
   const right = x + width;
   let cursor = x;
   let lines = 1;
-  doc.setFont("helvetica", "bold").setFontSize(fontSize).setTextColor(20);
   if (!hideLabel) {
     const label = `${group.label}:`;
-    doc.text(label, cursor, baseline);
-    cursor += doc.getTextWidth(label) + 1.1;
+    if (draw) doc.setFont("helvetica", "bold").setFontSize(fontSize).setTextColor(0).text(label, cursor, baseline);
+    cursor += labelWidth(doc, label, true, fontSize) + 1.1;
   }
   if (group.kind === "text" || group.kind === "number") {
+    if (!draw) return lineHeight;
     const raw = preferences?.selections?.[group.code];
     const value = raw === null || raw === undefined ? "" : String(raw);
     if (value) {
-      cursor += drawToken(doc, { code: value, label: value, selected: true }, cursor, baseline, fontSize) + 1;
+      drawToken(doc, { code: value, label: value, selected: true }, cursor, baseline, fontSize);
     } else {
-      doc.setDrawColor(100).setLineWidth(0.18).line(cursor, baseline + 0.6, Math.min(right, cursor + 22), baseline + 0.6);
+      doc.setDrawColor(100).setLineWidth(0.18).line(cursor, baseline + 0.6, Math.min(right, cursor + 26), baseline + 0.6);
     }
     return lineHeight;
   }
-  const tokens = printableChoiceTokens(group, options, preferences);
-  for (const token of tokens) {
-    doc.setFont("helvetica", token.selected ? "bold" : "normal").setFontSize(fontSize);
-    const tokenWidth = doc.getTextWidth(token.label) + (token.selected ? 1.8 : 0);
-    const gap = token.selected ? 1.2 : doc.getTextWidth(OPTION_SEPARATOR);
-    if (cursor > x && cursor + tokenWidth > right) {
+  const gapOpen = tokenWidth(doc, OPTION_SEPARATOR, false, fontSize);
+  for (const token of printableChoiceTokens(group, options, preferences)) {
+    const reversed = token.selected;
+    const widthNeeded = tokenWidth(doc, token.label, reversed, fontSize);
+    if (cursor > x && cursor + widthNeeded > right) {
       baseline += lineHeight;
       cursor = x;
       lines += 1;
     }
-    cursor += drawToken(doc, token, cursor, baseline, fontSize) + gap;
+    if (draw) drawToken(doc, token, cursor, baseline, fontSize);
+    cursor += widthNeeded + (reversed ? Math.max(1.2, gapOpen * 0.7) : gapOpen);
   }
   return lines * lineHeight;
 }
@@ -325,55 +365,99 @@ function optionsFor(catalog: GroomingJobCardCatalog, groupId: string) {
   return catalog.options.filter((option) => option.group_id === groupId).sort((a, b) => a.sort_order - b.sort_order);
 }
 
-function drawShampoo(doc: JsPDF, card: GroomingJobCard | null, catalog: GroomingJobCardCatalog, x: number, y: number, w: number, h: number) {
-  section(doc, x, y, w, h, "SHAMPOO / CONDITIONER");
-  const group = catalog.groups.find((item) => item.code === "shampoo");
-  if (!group) return;
-  let baseline = y + 7.4;
-  for (const token of printableChoiceTokens(group, optionsFor(catalog, group.id), card?.preferences ?? null)) {
-    drawToken(doc, token, x + 1.3, baseline, 6.3);
-    baseline += 4.15;
-  }
-}
-
-function drawGroups(
+function layoutGroups(
   doc: JsPDF,
   card: GroomingJobCard | null,
   catalog: GroomingJobCardCatalog,
   codes: string[],
   x: number,
-  y: number,
+  baseline: number,
   w: number,
-  fontSize = 5.5,
-) {
-  let baseline = y;
+  fontSize: number,
+  draw: boolean,
+  hideLabels = false,
+): number {
+  let height = 0;
   for (const code of codes) {
     const group = catalog.groups.find((item) => item.code === code);
     if (!group) continue;
-    baseline += drawChoiceGroup(
+    height += layoutChoiceGroup(
       doc, group, optionsFor(catalog, group.id), card?.preferences ?? null,
-      x, baseline, w, fontSize, code === "body",
+      x, baseline + height, w, fontSize, hideLabels || code === "body", draw,
     );
+  }
+  return height;
+}
+
+interface CardLayout {
+  fontSize: number;
+  headH: number;
+  bodyH: number;
+  legsH: number;
+  accessoriesH: number;
+  medicalH: number;
+}
+
+/**
+ * One type size and one set of section heights for the whole print run: the largest
+ * type at which every dog's checklist, with its saved choices reversed, still fits.
+ */
+function cardLayout(doc: JsPDF, catalog: GroomingJobCardCatalog, cards: GroomingJobCard[], w: number, h: number): CardLayout {
+  const inner = w - 2.4;
+  const subjects: (GroomingJobCard | null)[] = [null, ...cards];
+  const handlingLine = cards.some((card) => card.alerts?.alerts.length);
+  const shampoo = catalog.groups.find((item) => item.code === "shampoo");
+  const shampooOptions = shampoo ? optionsFor(catalog, shampoo.id) : [];
+  const measure = (fontSize: number): CardLayout => {
+    const pitch = fontSize * LINE_PITCH;
+    const shampooFits = shampooOptions.every((option) => tokenWidth(doc, option.label, true, fontSize) <= SHAMPOO_WIDTH - 2.6);
+    const lines = (codes: string[], width = inner, hideLabels = false) => Math.max(
+      pitch,
+      ...subjects.map((card) => layoutGroups(doc, card, catalog, codes, 0, 0, width, fontSize, false, hideLabels)),
+    );
+    const head = Math.max(lines(HEAD_GROUPS, inner - SHAMPOO_WIDTH), shampooOptions.length * pitch, shampooFits ? 0 : Infinity);
+    return {
+      fontSize,
+      headH: SECTION_OVERHEAD + head,
+      bodyH: SECTION_OVERHEAD + lines(BODY_GROUPS),
+      legsH: SECTION_OVERHEAD + lines(LEG_GROUPS),
+      accessoriesH: SECTION_OVERHEAD + lines(["accessories"], inner, true),
+      medicalH: SECTION_OVERHEAD + lines(["medical"], inner, true) + (handlingLine ? pitch + 0.6 : 0),
+    };
+  };
+  const total = (layout: CardLayout) => layout.headH + layout.bodyH + layout.legsH + layout.accessoriesH + layout.medicalH;
+  const available = h - HEADER_HEIGHT - MIN_NOTES_HEIGHT;
+  return measure(fitFontSize((fontSize) => total(measure(fontSize)), available, MAX_FONT_SIZE, MIN_FONT_SIZE));
+}
+
+function firstBaseline(y: number, fontSize: number) {
+  return y + TITLE_HEIGHT + 0.5 + fontSize * PILL_RISE;
+}
+
+function drawShampoo(doc: JsPDF, card: GroomingJobCard | null, catalog: GroomingJobCardCatalog, x: number, y: number, w: number, h: number, fontSize: number) {
+  section(doc, x, y, w, h, "SHAMPOO / CONDITIONER");
+  const group = catalog.groups.find((item) => item.code === "shampoo");
+  if (!group) return;
+  const tokens = printableChoiceTokens(group, optionsFor(catalog, group.id), card?.preferences ?? null);
+  const pitch = fontSize * LINE_PITCH;
+  const step = Math.min(pitch * 1.5, Math.max(pitch, (h - SECTION_OVERHEAD) / Math.max(1, tokens.length)));
+  let baseline = firstBaseline(y, fontSize);
+  for (const token of tokens) {
+    drawToken(doc, token, x + 1.3, baseline, fontSize);
+    baseline += step;
   }
 }
 
-function drawAccessories(doc: JsPDF, card: GroomingJobCard | null, catalog: GroomingJobCardCatalog, x: number, y: number, w: number, h: number) {
-  section(doc, x, y, w, h, "ACCESSORIES");
-  const group = catalog.groups.find((item) => item.code === "accessories");
-  if (group) drawChoiceGroup(doc, group, optionsFor(catalog, group.id), card?.preferences ?? null, x + 1.2, y + 7.2, w - 2.4, 6.2, true);
-}
-
-function drawMedical(doc: JsPDF, card: GroomingJobCard | null, catalog: GroomingJobCardCatalog, x: number, y: number, w: number, h: number) {
+function drawMedical(doc: JsPDF, card: GroomingJobCard | null, catalog: GroomingJobCardCatalog, x: number, y: number, w: number, h: number, fontSize: number) {
   section(doc, x, y, w, h, "SPECIAL INSTRUCTIONS / MEDICAL CONDITIONS");
-  const group = catalog.groups.find((item) => item.code === "medical");
-  if (group) drawChoiceGroup(doc, group, optionsFor(catalog, group.id), card?.preferences ?? null, x + 1.2, y + 7, w - 2.4, 5.9, true);
+  layoutGroups(doc, card, catalog, ["medical"], x + 1.2, firstBaseline(y, fontSize), w - 2.4, fontSize, true, true);
   if (card?.alerts?.alerts.length) {
-    const baseline = y + h - 1.8;
-    doc.setFont("helvetica", "bold").setFontSize(5.6).setTextColor(20);
+    const baseline = y + h - 0.9 - fontSize * (PILL_HEIGHT - PILL_RISE);
+    doc.setFont("helvetica", "bold").setFontSize(fontSize).setTextColor(0);
     doc.text("Handling:", x + 1.2, baseline);
     let cursor = x + 1.2 + doc.getTextWidth("Handling:") + 1.2;
     for (const alert of card.alerts.alerts) {
-      cursor += drawToken(doc, { code: alert, label: alert, selected: true }, cursor, baseline, 5.6) + 1.2;
+      cursor += drawToken(doc, { code: alert, label: alert, selected: true }, cursor, baseline, fontSize) + 1.2;
     }
   }
 }
@@ -402,20 +486,45 @@ function noteLines(card: GroomingJobCard | null, catalog: GroomingJobCardCatalog
   return notes;
 }
 
-function drawNotes(doc: JsPDF, card: GroomingJobCard | null, catalog: GroomingJobCardCatalog, x: number, y: number, w: number, h: number) {
+const NOTE_LINE_RATIO = 0.46;
+const NOTE_RULE_GAP = 5;
+
+function drawNotes(
+  doc: JsPDF, card: GroomingJobCard | null, catalog: GroomingJobCardCatalog,
+  x: number, y: number, w: number, h: number, maxFontSize: number, photo: string | null,
+) {
   section(doc, x, y, w, h, "FURTHER INSTRUCTIONS");
+  // The dog's picture sits in the bottom right corner; text and writing lines stop short of it.
+  let photoW = 0;
+  if (photo) {
+    const size = Math.min(h - 2.4, 32);
+    const photoX = x + w - 1.2 - size;
+    const photoY = y + h - 1.2 - size;
+    try {
+      doc.addImage(photo, "JPEG", photoX, photoY, size, size);
+      doc.setDrawColor(35).setLineWidth(0.22).rect(photoX, photoY, size, size);
+      photoW = size + 2;
+    } catch {
+      photoW = 0;
+    }
+  }
   const source = noteLines(card, catalog).join("\n");
   const contentX = x + 1.4;
-  const contentW = w - 2.8;
-  const top = y + 6.2;
+  const contentW = w - 2.8 - photoW;
+  const top = y + TITLE_HEIGHT + 0.5;
   const bottom = y + h - 2;
+  const split = (fontSize: number) =>
+    source ? doc.setFont("helvetica", "normal").setFontSize(fontSize).splitTextToSize(source, contentW) as string[] : [];
+  const sizes: number[] = [];
+  for (let size = maxFontSize; size > 4.3; size -= 0.6) sizes.push(size);
+  sizes.push(4.3);
   let chosen: { lines: string[]; fontSize: number; lineHeight: number; rules: number } | null = null;
-  for (const fontSize of [5.3, 4.8, 4.3]) {
-    const lineHeight = fontSize * 0.48;
-    const lines = source ? doc.setFont("helvetica", "normal").setFontSize(fontSize).splitTextToSize(source, contentW) as string[] : [];
-    for (const rules of [3, 2, 1]) {
-      const rulesHeight = rules * 4;
-      if (lines.length * lineHeight <= bottom - top - rulesHeight + 0.5) {
+  for (const fontSize of sizes) {
+    const lineHeight = fontSize * NOTE_LINE_RATIO;
+    const lines = split(fontSize);
+    const maxRules = Math.max(1, Math.floor((bottom - top) / NOTE_RULE_GAP));
+    for (let rules = lines.length ? Math.min(maxRules, 2) : maxRules; rules >= 1; rules -= 1) {
+      if (lines.length * lineHeight <= bottom - top - rules * NOTE_RULE_GAP + 0.5) {
         chosen = { lines, fontSize, lineHeight, rules };
         break;
       }
@@ -424,43 +533,63 @@ function drawNotes(doc: JsPDF, card: GroomingJobCard | null, catalog: GroomingJo
   }
   if (!chosen) {
     const fontSize = 4.3;
-    const lineHeight = fontSize * 0.48;
-    const lines = doc.setFont("helvetica", "normal").setFontSize(fontSize).splitTextToSize(source, contentW) as string[];
+    const lineHeight = fontSize * NOTE_LINE_RATIO;
+    const lines = split(fontSize);
     const max = Math.max(1, Math.floor((bottom - top) / lineHeight));
     const clipped = lines.slice(0, max);
     if (lines.length > max) clipped[max - 1] = ellipsize(doc, `${clipped[max - 1]}  Continued in booking`, contentW);
     chosen = { lines: clipped, fontSize, lineHeight, rules: 0 };
   }
-  doc.setFont("helvetica", "normal").setFontSize(chosen.fontSize).setTextColor(25);
-  chosen.lines.forEach((line, index) => doc.text(line, contentX, top + index * chosen!.lineHeight));
+  doc.setFont("helvetica", "normal").setFontSize(chosen.fontSize).setTextColor(0);
+  const textTop = top + chosen.fontSize * 0.27;
+  chosen.lines.forEach((line, index) => doc.text(line, contentX, textTop + index * chosen!.lineHeight));
   doc.setDrawColor(115).setLineWidth(0.18);
   for (let index = 0; index < chosen.rules; index += 1) {
-    const lineY = bottom - (chosen.rules - 1 - index) * 4;
-    doc.line(contentX, lineY, x + w - 1.4, lineY);
+    const lineY = bottom - (chosen.rules - 1 - index) * NOTE_RULE_GAP;
+    doc.line(contentX, lineY, contentX + contentW, lineY);
   }
 }
 
-function drawJobCard(doc: JsPDF, card: GroomingJobCard | null, catalog: GroomingJobCardCatalog, x: number, y: number, w: number, h: number) {
+function drawJobCard(
+  doc: JsPDF, card: GroomingJobCard | null, catalog: GroomingJobCardCatalog, layout: CardLayout,
+  x: number, y: number, w: number, h: number, photo: string | null,
+) {
+  const size = layout.fontSize;
   doc.setFillColor(255, 255, 255).rect(x, y, w, h, "F");
   drawHeader(doc, card, x, y, w);
-  const shampooW = 42.5;
-  drawShampoo(doc, card, catalog, x, y + 37, shampooW, 48);
-  section(doc, x + shampooW, y + 37, w - shampooW, 48, "HEAD");
-  drawGroups(doc, card, catalog, HEAD_GROUPS, x + shampooW + 1.2, y + 44, w - shampooW - 2.4, 6.1);
+  let top = y + HEADER_HEIGHT;
+  drawShampoo(doc, card, catalog, x, top, SHAMPOO_WIDTH, layout.headH, size);
+  section(doc, x + SHAMPOO_WIDTH, top, w - SHAMPOO_WIDTH, layout.headH, "HEAD");
+  layoutGroups(doc, card, catalog, HEAD_GROUPS, x + SHAMPOO_WIDTH + 1.2, firstBaseline(top, size), w - SHAMPOO_WIDTH - 2.4, size, true);
+  top += layout.headH;
 
-  section(doc, x, y + 85, w, 25, "BODY");
-  drawGroups(doc, card, catalog, BODY_GROUPS, x + 1.2, y + 92, w - 2.4, 6.1);
+  section(doc, x, top, w, layout.bodyH, "BODY");
+  layoutGroups(doc, card, catalog, BODY_GROUPS, x + 1.2, firstBaseline(top, size), w - 2.4, size, true);
+  top += layout.bodyH;
 
-  section(doc, x, y + 110, w, 31, "LEGS & TAIL");
-  drawGroups(doc, card, catalog, LEG_GROUPS, x + 1.2, y + 117, w - 2.4, 5.9);
+  section(doc, x, top, w, layout.legsH, "LEGS & TAIL");
+  layoutGroups(doc, card, catalog, LEG_GROUPS, x + 1.2, firstBaseline(top, size), w - 2.4, size, true);
+  top += layout.legsH;
 
-  drawAccessories(doc, card, catalog, x, y + 141, w, 12);
-  drawMedical(doc, card, catalog, x, y + 153, w, 22);
-  drawNotes(doc, card, catalog, x, y + 175, w, h - 175);
+  section(doc, x, top, w, layout.accessoriesH, "ACCESSORIES");
+  layoutGroups(doc, card, catalog, ["accessories"], x + 1.2, firstBaseline(top, size), w - 2.4, size, true, true);
+  top += layout.accessoriesH;
+
+  drawMedical(doc, card, catalog, x, top, w, layout.medicalH, size);
+  top += layout.medicalH;
+
+  drawNotes(doc, card, catalog, x, top, w, y + h - top, size, photo);
 }
 
-/** Build the complete landscape A4 document. The unused half of an odd last page is a blank card. */
-export async function createGroomingJobCardsDoc(cards: GroomingJobCard[], catalog: GroomingJobCardCatalog): Promise<JsPDF> {
+/**
+ * Build the complete landscape A4 document. The unused half of an odd last page is a blank card.
+ * `photos` maps pet id to a JPEG data URL; dogs without one keep the full width for notes.
+ */
+export async function createGroomingJobCardsDoc(
+  cards: GroomingJobCard[],
+  catalog: GroomingJobCardCatalog,
+  photos: Record<string, string> = {},
+): Promise<JsPDF> {
   const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "landscape", compress: true });
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -468,23 +597,30 @@ export async function createGroomingJobCardsDoc(cards: GroomingJobCard[], catalo
   const cardHeight = 202;
   const leftX = 3;
   const rightX = pageWidth - 3 - cardWidth;
+  const layout = cardLayout(doc, catalog, cards, cardWidth, cardHeight);
   const pages = cutAndStackPages(cards);
   const pageCount = pages.length;
+  const photoFor = (card: GroomingJobCard | null) => (card ? photos[card.pet.id] ?? null : null);
   for (let page = 0; page < pageCount; page += 1) {
     if (page > 0) doc.addPage("a4", "landscape");
     doc.setFillColor(255, 255, 255).rect(0, 0, pageWidth, 210, "F");
     doc.setDrawColor(145).setLineWidth(0.2).setLineDashPattern([1.2, 1.2], 0);
     doc.line(pageWidth / 2, 5, pageWidth / 2, 205);
     doc.setLineDashPattern([], 0);
-    drawJobCard(doc, pages[page].left, catalog, leftX, 4, cardWidth, cardHeight);
-    drawJobCard(doc, pages[page].right, catalog, rightX, 4, cardWidth, cardHeight);
+    drawJobCard(doc, pages[page].left, catalog, layout, leftX, 4, cardWidth, cardHeight, photoFor(pages[page].left));
+    drawJobCard(doc, pages[page].right, catalog, layout, rightX, 4, cardWidth, cardHeight, photoFor(pages[page].right));
     doc.setFont("helvetica", "normal").setFontSize(5).setTextColor(100);
     doc.text(`${page + 1} / ${pageCount}`, pageWidth / 2, 208, { align: "center" });
   }
   return doc;
 }
 
-export async function downloadGroomingJobCards(cards: GroomingJobCard[], catalog: GroomingJobCardCatalog, fileName: string) {
-  const doc = await createGroomingJobCardsDoc(cards, catalog);
+export async function downloadGroomingJobCards(
+  cards: GroomingJobCard[],
+  catalog: GroomingJobCardCatalog,
+  fileName: string,
+  photos: Record<string, string> = {},
+) {
+  const doc = await createGroomingJobCardsDoc(cards, catalog, photos);
   doc.save(fileName);
 }

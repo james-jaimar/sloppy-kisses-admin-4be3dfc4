@@ -39,6 +39,20 @@ async function signMany(ids: string[]): Promise<Record<string, string>> {
   return map;
 }
 
+/** Latest photo per pet with a short-lived URL; also used outside React by printed sheets. */
+export async function fetchLatestPetPhotos(petIds: string[]): Promise<Record<string, PetPhoto>> {
+  const ids = Array.from(new Set(petIds.filter(Boolean)));
+  if (ids.length === 0) return {};
+  const docs = await fetchPetPhotoDocs(ids);
+  const latest: Record<string, PetPhotoDoc> = {};
+  for (const d of docs) if (!latest[d.pet_id]) latest[d.pet_id] = d;
+  const picks = Object.values(latest);
+  const urls = await signMany(picks.map((d) => d.id));
+  const out: Record<string, PetPhoto> = {};
+  for (const d of picks) out[d.pet_id] = { ...d, url: urls[d.id] ?? null };
+  return out;
+}
+
 /**
  * Latest photo per pet, with a short-lived thumbnail URL.
  * Batched on purpose: a daycare board renders dozens of pets at once.
@@ -50,16 +64,7 @@ export function usePetPhotos(petIds: (string | null | undefined)[]) {
     enabled: ids.length > 0,
     staleTime: 4 * 60_000,
     refetchInterval: 4 * 60_000,
-    queryFn: async (): Promise<Record<string, PetPhoto>> => {
-      const docs = await fetchPetPhotoDocs(ids);
-      const latest: Record<string, PetPhotoDoc> = {};
-      for (const d of docs) if (!latest[d.pet_id]) latest[d.pet_id] = d;
-      const picks = Object.values(latest);
-      const urls = await signMany(picks.map((d) => d.id));
-      const out: Record<string, PetPhoto> = {};
-      for (const d of picks) out[d.pet_id] = { ...d, url: urls[d.id] ?? null };
-      return out;
-    },
+    queryFn: () => fetchLatestPetPhotos(ids),
   });
 }
 
