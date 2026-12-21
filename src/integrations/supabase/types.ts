@@ -2462,6 +2462,7 @@ export type Database = {
           end_reason: string | null
           id: string
           invoice_id: string | null
+          monthly_price_override: number | null
           notes: string | null
           notice_given_at: string | null
           paused_from: string | null
@@ -2484,6 +2485,7 @@ export type Database = {
           end_reason?: string | null
           id?: string
           invoice_id?: string | null
+          monthly_price_override?: number | null
           notes?: string | null
           notice_given_at?: string | null
           paused_from?: string | null
@@ -2505,6 +2507,7 @@ export type Database = {
           end_reason?: string | null
           id?: string
           invoice_id?: string | null
+          monthly_price_override?: number | null
           notes?: string | null
           notice_given_at?: string | null
           paused_from?: string | null
