@@ -38,6 +38,7 @@ export default function DaycareWorkflowPage() {
     saturday_price_zar: 350,
     saturday_existing_clients_only: true,
     trials_weekdays_only: true,
+    extra_dog_discount_pct: 10,
   });
 
   useEffect(() => {
@@ -56,6 +57,7 @@ export default function DaycareWorkflowPage() {
         saturday_price_zar: Number(settingsQ.data.saturday_price_zar ?? 350),
         saturday_existing_clients_only: settingsQ.data.saturday_existing_clients_only ?? true,
         trials_weekdays_only: settingsQ.data.trials_weekdays_only ?? true,
+        extra_dog_discount_pct: Number((settingsQ.data as any).extra_dog_discount_pct ?? 0),
       });
     }
   }, [settingsQ.data]);
@@ -66,6 +68,7 @@ export default function DaycareWorkflowPage() {
         ...form,
         daily_capacity: form.daily_capacity === "" ? null : Number(form.daily_capacity),
         stay_play_grace_minutes: Number(form.stay_play_grace_minutes) || 0,
+        extra_dog_discount_pct: Math.min(100, Math.max(0, Number(form.extra_dog_discount_pct) || 0)),
       } as any);
       toast.success("Daycare workflow settings saved");
     } catch (err: any) { toast.error(err?.message ?? "Failed to save"); }
@@ -174,6 +177,14 @@ export default function DaycareWorkflowPage() {
                 onChange={(e) => setForm((f) => ({ ...f, trials_weekdays_only: e.target.checked }))} />
               Trial and assessment days: Monday to Friday only
             </label>
+          </div>
+          <div className="space-y-4 border-t border-border pt-5">
+            <div className="text-sm font-semibold">Monthly billing</div>
+            <Field label="Additional-dog discount (%)" hint="A family's highest-priced dog pays full price; every other dog gets this off its monthly daycare. Use 0 for no discount.">
+              <input aria-label="Additional-dog discount" type="number" min={0} max={100} step="0.5" disabled={!canManage}
+                value={form.extra_dog_discount_pct} onChange={(e) => setForm((f) => ({ ...f, extra_dog_discount_pct: Number(e.target.value) }))}
+                className="h-10 w-full rounded-lg border border-border bg-background px-3 text-sm" />
+            </Field>
           </div>
           <div className="flex justify-end">
             <Button disabled={!canManage || update.isPending} onClick={save}>

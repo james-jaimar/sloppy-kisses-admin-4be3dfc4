@@ -19,7 +19,7 @@ const fmt = (y: number, m: number, d: number) => `${pad(d)} ${MONTHS[m]} ${y}`;
 const zar = (n: number) => `R${n.toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 interface Row { enrolment_id: string; customer_id: string; customer_name: string | null; customer_email: string | null; pet_name: string | null; plan_name: string | null; end_date: string | null; amount: number }
-interface Summary { customers: number; lines: number; total: number; gross_total: number; hotel_credit_lines: number; hotel_credit_total: number }
+interface Summary { customers: number; lines: number; total: number; gross_total: number; hotel_credit_lines: number; hotel_credit_total: number; xero_invoiced: number; extra_dog_discount: number }
 
 export function daycareTabs(navigate: (p: string) => void, active: string, canBill: boolean) {
   const t = [
@@ -77,6 +77,7 @@ export default function DaycareBillingPage() {
         customers: Number(r.customers ?? 0), lines: Number(r.lines ?? 0), total: Number(r.total ?? 0),
         gross_total: Number(r.gross_total ?? r.total ?? 0), hotel_credit_lines: Number(r.hotel_credit_lines ?? 0),
         hotel_credit_total: Number(r.hotel_credit_total ?? 0),
+        xero_invoiced: Number(r.xero_invoiced_customers ?? 0), extra_dog_discount: Number(r.extra_dog_discount_total ?? 0),
       });
       setRows(((b.data ?? []) as any[]).map((x) => ({ ...x, amount: Number(x.amount ?? 0) })));
     } catch (e: any) {
@@ -170,6 +171,13 @@ export default function DaycareBillingPage() {
               <Kpi label="Hotel-stay credits" value={summary.hotel_credit_lines ? `−${zar(summary.hotel_credit_total)}` : "None"} />
               <Kpi label="Total to invoice" value={zar(summary.total)} strong />
             </div>
+
+            {(summary.xero_invoiced > 0 || summary.extra_dog_discount > 0) && (
+              <div className="rounded-xl border border-border bg-muted p-4 text-sm text-muted-foreground">
+                {summary.xero_invoiced > 0 && <p>{summary.xero_invoiced} {summary.xero_invoiced === 1 ? "family is" : "families are"} left out because Xero already invoiced them for {label}.</p>}
+                {summary.extra_dog_discount > 0 && <p>Additional-dog discounts of {zar(summary.extra_dog_discount)} are already taken off the total.</p>}
+              </div>
+            )}
 
             {summary.lines === 0 ? (
               <div className="rounded-xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">

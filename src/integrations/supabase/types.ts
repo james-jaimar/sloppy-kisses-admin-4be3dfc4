@@ -2711,6 +2711,7 @@ export type Database = {
           block_unvaccinated: boolean
           created_at: string
           daily_capacity: number | null
+          extra_dog_discount_pct: number
           id: string
           late_arrival_cutoff: string
           photo_gate_mode: string
@@ -2731,6 +2732,7 @@ export type Database = {
           block_unvaccinated?: boolean
           created_at?: string
           daily_capacity?: number | null
+          extra_dog_discount_pct?: number
           id?: string
           late_arrival_cutoff?: string
           photo_gate_mode?: string
@@ -2750,6 +2752,7 @@ export type Database = {
           block_unvaccinated?: boolean
           created_at?: string
           daily_capacity?: number | null
+          extra_dog_discount_pct?: number
           id?: string
           late_arrival_cutoff?: string
           photo_gate_mode?: string
@@ -10055,6 +10058,24 @@ export type Database = {
           p_tenant_id: string
         }
         Returns: boolean
+      }
+      _daycare_billing_rows: {
+        Args: { p_period_start: string; p_tenant_id: string }
+        Returns: {
+          amount: number
+          base_amount: number
+          customer_email: string
+          customer_id: string
+          customer_name: string
+          days_all: number
+          days_used: number
+          discount_pct: number
+          end_date: string
+          enrolment_id: string
+          notice_label: string
+          pet_name: string
+          plan_name: string
+        }[]
       }
       _daycare_count_days: {
         Args: { p_days: string[]; p_from: string; p_to: string }

@@ -370,6 +370,7 @@ export interface DaycareWorkflowSettings {
   saturday_price_zar: number;
   saturday_existing_clients_only: boolean;
   trials_weekdays_only: boolean;
+  extra_dog_discount_pct: number;
 }
 
 export function useDaycareWorkflowSettings(tenantId: string | null | undefined) {
