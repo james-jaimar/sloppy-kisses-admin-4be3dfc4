@@ -104,9 +104,11 @@ export interface DaycareEnrolment {
   active: boolean;
   notes: string | null;
   invoice_id: string | null;
+  /** Exact monthly amount for this dog instead of the plan price; no additional-dog discount on top. */
+  monthly_price_override: number | null;
   pet: { id: string; name: string | null; species: string | null; breed: string | null } | null;
-  customer: { id: string; full_name: string | null } | null;
-  plan: { id: string; name: string } | null;
+  customer: { id: string; full_name: string | null; customer_number?: string | null } | null;
+  plan: { id: string; name: string; price?: number | null; days_per_week?: number | null } | null;
 }
 
 export function useDaycareEnrolments(tenantId: string | null | undefined, opts?: { activeOnly?: boolean }) {
@@ -119,10 +121,11 @@ export function useDaycareEnrolments(tenantId: string | null | undefined, opts?:
         .from("daycare_enrolments")
         .select(`
           id, tenant_id, pet_id, customer_id, daycare_plan_id, start_date, end_date,
-          selected_days, active, notes, invoice_id,
+          selected_days, active, notes, invoice_id, monthly_price_override,
+          paused_from, paused_to, notice_given_at, end_reason, assessment_waived,
           pet:pets(id, name, species, breed),
-          customer:customers(id, full_name),
-          plan:daycare_plans(id, name)
+          customer:customers(id, full_name, customer_number),
+          plan:daycare_plans(id, name, price, days_per_week)
         `)
         .eq("tenant_id", tenantId as string)
         .order("start_date", { ascending: false });
@@ -140,6 +143,7 @@ export function useCreateEnrolment(tenantId: string) {
     mutationFn: async (input: {
       pet_id: string; customer_id: string; daycare_plan_id: string | null;
       start_date: string; end_date?: string | null; selected_days: string[]; notes?: string | null; active?: boolean;
+      monthly_price_override?: number | null;
     }) => {
       const { data, error } = await supabase.from("daycare_enrolments").insert({
         tenant_id: tenantId,

@@ -63,6 +63,7 @@ export function EnrolmentDrawer({ tenantId, open, onOpenChange, editing }: Props
   const [endDate, setEndDate] = useState("");
   const [days, setDays] = useState<Weekday[]>([]);
   const [notes, setNotes] = useState("");
+  const [specialPrice, setSpecialPrice] = useState("");
   const [active, setActive] = useState(true);
   const [assessmentWaived, setAssessmentWaived] = useState(false);
   const [pausedFrom, setPausedFrom] = useState("");
@@ -83,6 +84,7 @@ export function EnrolmentDrawer({ tenantId, open, onOpenChange, editing }: Props
       setEndDate(editing.end_date ?? "");
       setDays((editing.selected_days ?? []) as Weekday[]);
       setNotes(editing.notes ?? "");
+      setSpecialPrice(editing.monthly_price_override != null ? String(editing.monthly_price_override) : "");
       setActive(editing.active);
       setAssessmentWaived(Boolean((editing as any).assessment_waived));
       setPausedFrom((editing as any).paused_from ?? "");
@@ -92,7 +94,7 @@ export function EnrolmentDrawer({ tenantId, open, onOpenChange, editing }: Props
       setLeaveDate(editing.end_date ?? "");
     } else {
       setPetId(""); setPlanId(""); setStartDate(""); setEndDate("");
-      setDays([]); setNotes(""); setActive(true); setAssessmentWaived(false);
+      setDays([]); setNotes(""); setSpecialPrice(""); setActive(true); setAssessmentWaived(false);
       setPausedFrom(""); setPausedTo(""); setNoticeGivenAt(""); setEndReason(""); setLeaveDate("");
     }
     setCustomerId(null);
@@ -112,9 +114,11 @@ export function EnrolmentDrawer({ tenantId, open, onOpenChange, editing }: Props
   }
 
   const selectedPlan = (plansQ.data ?? []).find((p) => p.id === planId) ?? null;
+  const specialPriceValue = parseSpecialPrice(specialPrice);
+  const monthlyPrice = specialPriceValue ?? Number(selectedPlan?.price ?? 0);
   const quote = useMemo(
-    () => (editing ? null : prorataQuote(startDate, endDate || null, days, Number(selectedPlan?.price ?? 0))),
-    [editing, startDate, endDate, days, selectedPlan?.price],
+    () => (editing ? null : prorataQuote(startDate, endDate || null, days, monthlyPrice)),
+    [editing, startDate, endDate, days, monthlyPrice],
   );
   const showProrata = !!quote?.isPartial && quote.amount > 0;
   const adding = editing ? 1 : Math.max(1, petIds.length);
@@ -163,6 +167,7 @@ export function EnrolmentDrawer({ tenantId, open, onOpenChange, editing }: Props
     }
     const ownerId = editing ? editing.customer_id : customerId;
     if (!ownerId) { toast.error("Pick a customer first"); return; }
+    if (specialPrice.trim() && specialPriceValue == null) { toast.error("Special monthly price must be an amount of R0 or more"); return; }
     try {
       if (editing) {
         await update.mutateAsync({
@@ -173,6 +178,7 @@ export function EnrolmentDrawer({ tenantId, open, onOpenChange, editing }: Props
             end_date: endDate || null,
             selected_days: days,
             notes: notes || null,
+            monthly_price_override: specialPriceValue,
             active,
             assessment_waived: assessmentWaived,
             paused_from: pausedFrom || null,
@@ -199,6 +205,7 @@ export function EnrolmentDrawer({ tenantId, open, onOpenChange, editing }: Props
             end_date: endDate || null,
             selected_days: days,
             notes: notes || null,
+            monthly_price_override: specialPriceValue,
             active,
             assessment_waived: assessmentWaived,
           } as any);
@@ -314,6 +321,18 @@ export function EnrolmentDrawer({ tenantId, open, onOpenChange, editing }: Props
                 <option key={p.id} value={p.id}>{p.name}</option>
               ))}
             </select>
+          </Field>
+          <Field label="Special monthly price (optional)">
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground">R</span>
+              <input inputMode="decimal" value={specialPrice} onChange={(e) => setSpecialPrice(e.target.value)}
+                placeholder={selectedPlan?.price != null ? `Plan price ${Number(selectedPlan.price).toFixed(2)}` : "Leave blank to use the plan price"}
+                className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm" />
+            </div>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Charged each month for this dog instead of the plan price, with no additional-dog discount on top.
+              {!editing && petIds.length > 1 ? " Applies to each dog you are enrolling." : ""}
+            </p>
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Start date">
@@ -480,6 +499,14 @@ export function EnrolmentDrawer({ tenantId, open, onOpenChange, editing }: Props
       </SheetContent>
     </Sheet>
   );
+}
+
+/** Blank means "use the plan price"; anything else must be an amount of R0 or more. */
+export function parseSpecialPrice(text: string): number | null {
+  const t = text.trim().replace(",", ".");
+  if (!t) return null;
+  const n = Number(t);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null;
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {

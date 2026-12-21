@@ -453,7 +453,11 @@
 - [x] Fixed before first run: monthly invoice totals dropped VAT; daycare lines went to general sales in Xero.
 - [x] Rollback run (supabase/tests/daycare-monthly-billing.sql) passed: 100 families, 136 dogs, R212,657.98 after R8,377.02 hotel-stay credits.
 - [x] Comparison file saved to Files (daycare-january-xero-vs-app.csv).
-- [ ] Owner: correct the enrolments whose days differ from Xero (23 families in the file), then delete the 79 Xero drafts, stop the 96 repeating templates, and run January billing.
+- [x] Enrolments by household is the default Daycare → Enrolments view (By dog still available); special monthly price per dog, charged exactly with no additional-dog discount.
+- [x] 22 families aligned with Xero's repeating invoices (days per week, special prices, Claire McDermot's Max and Lorraine Thornton's Zenz enrolled). Trial run rolled back: 100 families, 138 lines, R216,428.00 before R8,377.02 hotel-stay credits = R208,050.98; 85 of 85 templated families match Xero except Kaylee Oberholster.
+- [x] Final check file saved to Files (daycare-january-final-check.csv).
+- [ ] Owner: delete the 79 Xero drafts, stop the 96 repeating templates (before 23 Dec), then run January billing with Charlotte.
+- [ ] Charlotte to confirm: 14 families with no Xero repeating invoice (13 with no monthly daycare invoice since Oct; Karabo Motsepe was billed per day); Kaylee Oberholster (two Xero templates, 1 day vs 2 days); Steffanie Schuster's four days; Ulrike Coetzee's three dogs (before February); Zenz's dog record.
 - [ ] Owner to decide: Mike Rees (R1,846.16), Roland Topper (R507.70) and two other hotel-stay credits were not deducted by Xero; held for February.
 - [ ] Owner to decide: extras on 13 Xero templates (transport, grooming) are not billed by the monthly daycare run.
 - [ ] ensure_daycare_prorata_invoice totals invoices the same VAT-dropping way; not changed, check before the next mid-month enrolment.
