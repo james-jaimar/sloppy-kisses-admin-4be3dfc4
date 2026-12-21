@@ -447,8 +447,14 @@
 - [ ] Signed-in staff walkthrough waits on a staff session.
 
 ## January 2027 daycare: move billing from Xero to the app (21 Dec 2026)
-- [x] Monthly billing skips families whose month was already invoiced in Xero.
-- [ ] Bring the 9 approved Xero invoices (20 Dec) into the app for January.
-- [ ] 10% off each additional dog (James, 21 Dec) as a setting, in preview and run.
-- [ ] Give James the Xero-vs-app comparison file and ordered checklist.
-- [ ] Owner: delete 79 Xero drafts and stop the repeating templates; fix enrolments with different days; then run January billing.
+- [x] Monthly billing skips families whose month was already invoiced in Xero; their hotel-stay credits wait for the next run.
+- [x] 9 approved Xero invoices (20 Dec, R26,170) brought in as January invoices; totals match Xero; Roland Topper's R3,340 advance applied.
+- [x] 10% off each additional dog (James, 21 Dec) as a Daycare workflow setting, shared by preview, list and run.
+- [x] Fixed before first run: monthly invoice totals dropped VAT; daycare lines went to general sales in Xero.
+- [x] Rollback run (supabase/tests/daycare-monthly-billing.sql) passed: 100 families, 136 dogs, R212,657.98 after R8,377.02 hotel-stay credits.
+- [x] Comparison file saved to Files (daycare-january-xero-vs-app.csv).
+- [ ] Owner: correct the enrolments whose days differ from Xero (23 families in the file), then delete the 79 Xero drafts, stop the 96 repeating templates, and run January billing.
+- [ ] Owner to decide: Mike Rees (R1,846.16), Roland Topper (R507.70) and two other hotel-stay credits were not deducted by Xero; held for February.
+- [ ] Owner to decide: extras on 13 Xero templates (transport, grooming) are not billed by the monthly daycare run.
+- [ ] ensure_daycare_prorata_invoice totals invoices the same VAT-dropping way; not changed, check before the next mid-month enrolment.
+- [ ] Signed-in walkthrough of Monthly billing and the new setting waits on a staff session.

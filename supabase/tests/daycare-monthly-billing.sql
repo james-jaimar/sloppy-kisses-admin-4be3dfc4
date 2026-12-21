@@ -30,11 +30,13 @@ BEGIN
   -- Three dogs on the same R1,100 plan: 1100 + 990 + 990, VAT included.
   SELECT e.customer_id INTO fam FROM public.daycare_enrolments e JOIN public.daycare_plans p ON p.id=e.daycare_plan_id
    WHERE e.tenant_id=t AND e.active AND NOT public._daycare_billed_in_xero(t, e.customer_id, DATE '2027-01-01')
+     AND NOT EXISTS (SELECT 1 FROM public.hotel_daycare_credits h WHERE h.customer_id=e.customer_id)
    GROUP BY e.customer_id HAVING count(*)=3 AND min(p.price)=1100 AND max(p.price)=1100 LIMIT 1;
   IF fam IS NOT NULL AND (SELECT total FROM public.invoices WHERE customer_id=fam AND status='draft' AND billing_period_start=DATE '2027-01-01') <> 3080
   THEN RAISE EXCEPTION 'Three-dog family should total 3080'; END IF;
   SELECT e.customer_id INTO solo FROM public.daycare_enrolments e JOIN public.daycare_plans p ON p.id=e.daycare_plan_id
    WHERE e.tenant_id=t AND e.active AND NOT public._daycare_billed_in_xero(t, e.customer_id, DATE '2027-01-01')
+     AND NOT EXISTS (SELECT 1 FROM public.hotel_daycare_credits h WHERE h.customer_id=e.customer_id)
    GROUP BY e.customer_id HAVING count(*)=1 AND max(p.price)=1100 LIMIT 1;
   IF (SELECT total FROM public.invoices WHERE customer_id=solo AND status='draft' AND billing_period_start=DATE '2027-01-01') <> 1100
      OR (SELECT tax_total FROM public.invoices WHERE customer_id=solo AND status='draft' AND billing_period_start=DATE '2027-01-01') <> 143.48
