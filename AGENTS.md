@@ -45,4 +45,3 @@ Render grooming save progress in a body-level portal above the review dialog; ne
 - Invoice corrections go through rebill_invoice (full credit, held customer credit, auto-settled draft copy); never edit issued invoices in place.
 - Repeat series: later visits get held drafts (no auto-release); staff reminded on Invoices.
 
-- Monthly daycare billing rows (who is billed, pro-rata, additional-dog discount, Xero-invoiced skip) come only from _daycare_billing_rows, shared by preview, list and run; invoice totals are left to the invoice line triggers. Why: a hand-summed total dropped VAT and the three paths could disagree.
