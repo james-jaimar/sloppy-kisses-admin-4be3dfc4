@@ -473,3 +473,8 @@
 - [ ] Owner to decide: extras on 13 Xero templates (transport, grooming) are not billed by the monthly daycare run.
 - [ ] ensure_daycare_prorata_invoice totals invoices the same VAT-dropping way; not changed, check before the next mid-month enrolment.
 - [ ] Signed-in walkthrough of Monthly billing and the new setting waits on a staff session.
+
+## Customer statement fix (22 Dec 2026)
+- [x] Statement lists every charged invoice (issued ones were missing), defaults to the whole current month, shows older unpaid invoices and the same outstanding total as the customer profile; This month / Last month / Last 90 days / All time and custom dates.
+- [x] 5 rule tests and a sample-data screen check (Kerry Lamb's figures) passed.
+- [ ] Signed-in staff check of a real statement waits on a staff session.
