@@ -37,6 +37,30 @@ function upload(name: string) {
 }
 
 describe("bank reconciliation clear and fresh upload", () => {
+  it("opens and reopens empty even when saved statements are available", async () => {
+    const first = render(<MemoryRouter><BankReconTab tenantId="tenant" /></MemoryRouter>);
+    expect(screen.queryByText(/October.*credit/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/November.*credit/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Re-check" })).toBeDisabled();
+    upload("October.pdf");
+    await waitFor(() => expect(screen.getByText(/October.*credit/)).toBeInTheDocument());
+    first.unmount();
+    mount();
+    expect(screen.queryByText(/October.*credit/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Record 0 matched payments" })).toBeDisabled();
+  });
+
+  it("a failed replacement upload never restores earlier rows", async () => {
+    mount();
+    upload("October.pdf");
+    await waitFor(() => expect(screen.getByText(/October.*credit/)).toBeInTheDocument());
+    mocks.read.mockRejectedValueOnce(new Error("Unreadable PDF"));
+    upload("Broken.pdf");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Clear session" })).toBeEnabled());
+    expect(screen.queryByText(/October.*credit/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Record 0 matched payments" })).toBeDisabled();
+  });
+
   it("imports approved Yoco CSV rows without invoking the PDF reader or recording payments", async () => {
     mount();
     const csv = "sep=,\nReceipt,Date,Time,Status,Total (incl. tax),Currency,Note,Items\n2026/12/037040,2026/12/12,13:08:12,Approved,445,ZAR,SKO1870,Custom Amount\n2026/12/037041,2026/12/12,13:09:00,Aborted,445,ZAR,SK01870,Custom Amount\n";
@@ -49,16 +73,18 @@ describe("bank reconciliation clear and fresh upload", () => {
     expect(mocks.record).not.toHaveBeenCalled();
   });
 
-  it("clears the current rows and recording actions without posting any payments", () => {
+  it("clears the current rows and recording actions without posting any payments", async () => {
     mount();
-    expect(screen.getByText(/October.*credit/)).toBeInTheDocument();
+    upload("October.pdf");
+    await waitFor(() => expect(screen.getByText(/October.*credit/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Clear session" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "Clear session" }));
     expect(screen.queryByText(/October.*credit/)).not.toBeInTheDocument();
     expect(screen.queryByText(/November.*credit/)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Record 0 matched payments" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Re-check" })).toBeDisabled();
     expect(mocks.record).not.toHaveBeenCalled();
-    expect(mocks.import).not.toHaveBeenCalled();
+    expect(mocks.import).toHaveBeenCalledOnce();
     expect(mocks.rematch).not.toHaveBeenCalled();
   });
 

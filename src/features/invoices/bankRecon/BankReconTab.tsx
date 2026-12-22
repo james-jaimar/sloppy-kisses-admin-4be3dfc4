@@ -29,7 +29,7 @@ export function BankReconTab({ tenantId }: { tenantId: string }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [session, setSession] = useState<{ name: string; hashes: string[]; skipped?: number } | null>(null);
-  const linesQ = useBankLines(tenantId);
+  const linesQ = useBankLines(tenantId, session?.hashes ?? null);
   const importM = useImportStatement(tenantId);
   const rematch = useRematch(tenantId);
   const record = useRecordMatched(tenantId);
@@ -99,7 +99,7 @@ export function BankReconTab({ tenantId }: { tenantId: string }) {
         {canRecord && <button disabled={working || !lines.length} onClick={() => rematch.mutateAsync(session?.hashes ?? null).then(() => toast.success("Matching refreshed successfully"), (e) => toast.error(e.message))} className="inline-flex h-10 items-center gap-2 rounded-lg border px-3 text-sm font-semibold hover:bg-muted disabled:opacity-50"><RefreshCw className="h-4 w-4" /> Re-check</button>}
         {canRecord && <button disabled={working || !matched.length} onClick={recordAll} className="inline-flex h-10 items-center gap-2 rounded-lg bg-sk-coral px-3 text-sm font-semibold text-white hover:bg-sk-coral-dark disabled:opacity-50"><CheckCircle2 className="h-4 w-4" /> Record {matched.length} matched payments</button>}
       </div>
-      <p className="text-sm text-muted-foreground">{session?.name ? `Current statement: ${session.name}.` : session ? "Session cleared. Upload the next statement to start a fresh check." : "Showing saved statement history."} Clear session only clears this view — saved statements and recorded payments are kept.</p>
+      <p className="text-sm text-muted-foreground">{session?.name ? `Current statement: ${session.name}.` : session ? "Session cleared. Upload the next statement to start a fresh check." : "Upload a statement to start a fresh reconciliation."} Only this upload appears here. Earlier statements never carry over; recorded payments are kept to prevent duplicates.</p>
       {session?.skipped !== undefined && <p className="text-sm text-muted-foreground">Yoco report: {lines.length} approved incoming transactions · {session.skipped} non-approved, non-positive or duplicate rows skipped. Amounts are before Yoco fees; merchant payouts remain separate.</p>}
       {busy && <div className="flex items-center gap-2 rounded-lg border bg-muted/50 p-3 text-sm"><Loader2 className="h-4 w-4 animate-spin" /> {busy}</div>}
 
@@ -118,7 +118,7 @@ export function BankReconTab({ tenantId }: { tenantId: string }) {
       </div>
 
       <div className="overflow-x-auto rounded-xl border bg-card">
-        {linesQ.isError && <p role="alert" className="p-4 text-sm text-destructive">Could not load statement history. <button onClick={() => linesQ.refetch()} className="underline">Retry</button></p>}
+        {linesQ.isError && <p role="alert" className="p-4 text-sm text-destructive">Could not load the current statement. <button onClick={() => linesQ.refetch()} className="underline">Retry</button></p>}
         <table className="w-full text-sm">
           <thead className="border-b bg-muted/40 text-left text-xs uppercase text-muted-foreground">
             <tr><th className="px-4 py-2">Date</th><th className="px-4 py-2">Bank description</th><th className="px-4 py-2 text-right">Amount</th><th className="px-4 py-2">Status</th><th className="px-4 py-2">Invoice / customer</th><th className="px-4 py-2" /></tr>

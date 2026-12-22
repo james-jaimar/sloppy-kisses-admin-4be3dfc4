@@ -6,7 +6,7 @@ describe("bank reconciliation session", () => {
   it("clears only the view, retaining saved rows", () => {
     expect(sessionLines(lines, [])).toEqual([]);
     expect(lines).toHaveLength(2);
-    expect(sessionLines(lines, null)).toEqual(lines);
+    expect(sessionLines(lines, null)).toEqual([]);
   });
   it("selects only fresh statement rows, including deduplicated re-uploads", () => {
     expect(sessionLines(lines, ["november", "november"])).toEqual([lines[1]]);

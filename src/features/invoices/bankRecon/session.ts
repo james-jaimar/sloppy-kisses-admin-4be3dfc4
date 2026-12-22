@@ -1,6 +1,6 @@
-/** null shows saved history; an empty session shows nothing without deleting it. */
+/** Only the current upload is visible; no upload means an empty workspace. */
 export function sessionLines<T extends { line_hash: string }>(lines: T[], hashes: string[] | null): T[] {
-  if (hashes === null) return lines;
+  if (!hashes?.length) return [];
   const selected = new Set(hashes);
   return lines.filter((line) => selected.has(line.line_hash));
 }

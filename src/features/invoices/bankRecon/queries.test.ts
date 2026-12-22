@@ -2,9 +2,9 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ from: vi.fn(), matcher: vi.fn(), makeMatcher: vi.fn(), update: vi.fn(), rpc: vi.fn(), invalidate: vi.fn() }));
 vi.mock("@/lib/supabase/client", () => ({ supabase: { from: mocks.from, rpc: mocks.rpc } }));
-vi.mock("@tanstack/react-query", () => ({ useMutation: (options: any) => options, useQuery: vi.fn(), useQueryClient: () => ({ invalidateQueries: mocks.invalidate }) }));
+vi.mock("@tanstack/react-query", () => ({ useMutation: (options: any) => options, useQuery: (options: any) => options, useQueryClient: () => ({ invalidateQueries: mocks.invalidate }) }));
 vi.mock("./matcher", () => ({ createMatcher: mocks.makeMatcher }));
-import { rematchLines, useRecordMatched } from "./queries";
+import { rematchLines, useBankLines, useRecordMatched } from "./queries";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -49,4 +49,25 @@ it("a cleared session does not read or mutate saved rows", async () => {
   await rematchLines("tenant", []);
   expect(mocks.from).not.toHaveBeenCalled();
   expect(mocks.makeMatcher).not.toHaveBeenCalled();
+});
+it("no upload never loads or rechecks saved statements", async () => {
+  const query: any = useBankLines("tenant", null);
+  expect(query.enabled).toBe(false);
+  expect(await query.queryFn()).toEqual([]);
+  await rematchLines("tenant", null);
+  expect(mocks.from).not.toHaveBeenCalled();
+});
+
+it("loads only the current upload hashes", async () => {
+  const inFilter = vi.fn();
+  const chain: any = {};
+  for (const method of ["select", "eq", "order"]) chain[method] = vi.fn(() => chain);
+  chain.in = inFilter.mockReturnValue(chain);
+  chain.range = vi.fn().mockResolvedValue({ data: [], error: null });
+  mocks.from.mockReturnValue(chain);
+  const query: any = useBankLines("tenant", ["nov", "nov"]);
+  expect(query.enabled).toBe(true);
+  expect(query.queryKey).toEqual(["bank-lines", "tenant", ["nov", "nov"]]);
+  await query.queryFn();
+  expect(inFilter).toHaveBeenCalledExactlyOnceWith("line_hash", ["nov"]);
 });

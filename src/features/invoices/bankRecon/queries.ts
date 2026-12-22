@@ -27,13 +27,21 @@ async function fetchAll(build: (from: number, to: number) => any) {
   }
 }
 
-export function useBankLines(tenantId: string | null) {
+export function useBankLines(tenantId: string | null, hashes: string[] | null) {
   return useQuery({
-    queryKey: ["bank-lines", tenantId],
-    enabled: Boolean(tenantId),
-    queryFn: async (): Promise<BankLine[]> => fetchAll((a, b) => db.from("bank_statement_lines")
+    queryKey: ["bank-lines", tenantId, hashes],
+    enabled: Boolean(tenantId && hashes?.length),
+    queryFn: async (): Promise<BankLine[]> => {
+      if (!hashes?.length) return [];
+      const rows: BankLine[] = [];
+      const unique = [...new Set(hashes)];
+      for (let i = 0; i < unique.length; i += 200) {
+        rows.push(...await fetchAll((a, b) => db.from("bank_statement_lines")
       .select("*, invoice:invoices(id, invoice_number, balance_due, customer:customers(full_name)), customer:customers(full_name, customer_number), payment:payments(id, payment_allocations(amount, invoice:invoices(invoice_number)))")
-      .eq("tenant_id", tenantId).order("txn_date").order("created_at").range(a, b)),
+      .eq("tenant_id", tenantId).in("line_hash", unique.slice(i, i + 200)).order("txn_date").order("created_at").range(a, b)));
+      }
+      return rows;
+    },
   });
 }
 
@@ -55,7 +63,7 @@ async function chunked<T>(items: T[], size: number, fn: (t: T) => Promise<void>)
 
 /** Use a fresh matcher for this session, preserving recorded/ignored lines and other uploads. */
 export async function rematchLines(tenantId: string, hashes: string[] | null = null) {
-  if (hashes?.length === 0) return;
+  if (!hashes?.length) return;
   const candidates = await fetchAll((a, b) => db.from("bank_statement_lines").select("id, line_hash, txn_date, description, amount, status, invoice_id, customer_id, match_reason, source")
     .eq("tenant_id", tenantId).not("status", "in", "(reconciled,ignored)").order("txn_date").order("created_at").range(a, b));
   const open = sessionLines(candidates, hashes);
