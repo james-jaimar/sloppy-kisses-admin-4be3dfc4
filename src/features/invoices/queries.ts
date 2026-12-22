@@ -2,13 +2,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
+import type { InvoiceTypeEvidence } from "./invoiceType";
+
 import { paymentRefreshKeys, invoiceState } from "@/features/shared/payments/invoiceSummary";
 
 type InvoiceRow = Database["public"]["Tables"]["invoices"]["Row"];
 type ItemRow = Database["public"]["Tables"]["invoice_items"]["Row"];
 type PaymentRow = Database["public"]["Tables"]["payments"]["Row"];
 
-export interface InvoiceListItem extends InvoiceRow {
+export interface InvoiceListItem extends InvoiceRow, Omit<InvoiceTypeEvidence, "notes"> {
   customer: { id: string; full_name: string | null; customer_number: string | null } | null;
 }
 
@@ -18,14 +20,16 @@ export interface InvoiceDetail extends InvoiceRow {
   payments: PaymentRow[];
 }
 
-export function useInvoices(tenantId: string | null | undefined, opts?: { status?: string; customerId?: string; from?: string; to?: string; unpaidOnly?: boolean; range?: { from: string; to: string; field: "issue_date" | "due_date" } | null }) {
+export function useInvoices(tenantId: string | null | undefined, opts?: { includeTypes?: boolean; status?: string; customerId?: string; from?: string; to?: string; unpaidOnly?: boolean; range?: { from: string; to: string; field: "issue_date" | "due_date" } | null }) {
   return useQuery({
     queryKey: ["invoices", tenantId, opts],
     enabled: Boolean(tenantId),
     queryFn: async (): Promise<InvoiceListItem[]> => {
       let q = supabase
         .from("invoices")
-        .select("*, customer:customers(id, full_name, customer_number)")
+        .select(opts?.includeTypes
+          ? "*, customer:customers(id, full_name, customer_number), booking:bookings!invoices_booking_id_fkey(service_type), type_items:invoice_items(description, source_type, product_id, stock_movement_id, booking:bookings!invoice_items_booking_id_fkey(service_type))"
+          : "*, customer:customers(id, full_name, customer_number)")
         .eq("tenant_id", tenantId as string)
         .order("issue_date", { ascending: false, nullsFirst: true })
         .order("created_at", { ascending: false })

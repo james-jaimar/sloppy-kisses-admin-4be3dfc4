@@ -1,3 +1,8 @@
+## Invoice service filter (22 Dec 2026)
+- [x] Add invoice type alongside month and status; use booking and invoice-line services plus monthly daycare evidence without changing billing.
+- [x] Check daycare + overdue, mobile line-only invoices, reset and reload in Chromium with controlled sample data; 17 focused tests passed.
+- [x] Final preview validation passed; saved the invoice-filter change. Live staff-session check unavailable on this external backend.
+
 ## Daycare payment traffic lights (21 Dec 2026)
 - [x] Show monthly daycare invoice status only on daily board cards, list view and both enrolment views; older overdue daycare balances remain red.
 - [x] Link invoice details and offer the existing take-payment flow without blocking attendance or including other services in status decisions; fixed single-invoice payment-form flicker during background refreshes.

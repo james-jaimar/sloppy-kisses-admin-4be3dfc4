@@ -9,6 +9,7 @@ import { RecurringInvoiceReminders } from "./recurring/RecurringInvoiceReminders
 import { NewInvoiceDrawer } from "./NewInvoiceDrawer";
 import { BankReconTab } from "./bankRecon/BankReconTab";
 import { format, parseISO } from "date-fns";
+import { INVOICE_TYPES, matchesInvoiceType } from "./invoiceType";
 import { INVOICE_RANGES, invoiceRangeBounds, type InvoiceRange } from "./invoiceRange";
 import { Can, useCan } from "@/components/auth/Can";
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -71,6 +72,7 @@ export default function InvoicesListPage() {
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
   const period = params.get("period") ?? "";
+  const invoiceType = params.get("type") ?? "";
   // Default to this month so the list stays light; custom from/to dates override the preset.
   const range = (params.get("range") as InvoiceRange) || "this_month";
   const rangeBounds = from || to ? null : invoiceRangeBounds(range);
@@ -107,7 +109,7 @@ export default function InvoicesListPage() {
     else setP({ pSort: key, pDir: "desc" });
   };
 
-  const listQ = useInvoices(tenantId, { unpaidOnly, range: rangeBounds ? { ...rangeBounds, field: dateField } : null });
+  const listQ = useInvoices(tenantId, { includeTypes: true, unpaidOnly, range: rangeBounds ? { ...rangeBounds, field: dateField } : null });
   const paymentsQ = useAllPayments(tab === "payments" ? tenantId : null);
   const settingsQ = useInvoicingSettings(tenantId);
   const issueMut = useIssueInvoice(tenantId ?? "");
@@ -132,6 +134,8 @@ export default function InvoicesListPage() {
   const filtered = useMemo(() => {
     const term = q.trim().toLowerCase();
     return (listQ.data ?? []).filter((r) => {
+      // Service type combines with the existing status, date and search filters.
+      if (!matchesInvoiceType(r, invoiceType)) return false;
       // status filter
       if (activeStatuses.length && !activeStatuses.includes(r.status)) return false;
       // voided
@@ -149,7 +153,7 @@ export default function InvoicesListPage() {
       }
       return true;
     });
-  }, [listQ.data, activeStatuses, includeVoided, from, to, period, q, dateField]);
+  }, [listQ.data, activeStatuses, includeVoided, from, to, period, q, dateField, invoiceType]);
 
   const sorted = useMemo(() => {
     const arr = [...filtered];
@@ -444,11 +448,19 @@ export default function InvoicesListPage() {
                 </button>}
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <label className="flex items-center gap-2 text-xs">
+                  <span className="uppercase tracking-wide text-muted-foreground">Invoice type</span>
+                  <select aria-label="Invoice type" value={invoiceType} onChange={(e) => setP({ type: e.target.value || null })}
+                    className="h-9 rounded-lg border border-border bg-white px-2 text-sm">
+                    <option value="">All types</option>
+                    {INVOICE_TYPES.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
+                  </select>
+                </label>
                 <span className="text-xs uppercase tracking-wide text-muted-foreground">Status</span>
                 {STATUS_OPTIONS.map((s) => {
                   const on = activeStatuses.includes(s.code);
                   return (
-                    <button key={s.code} onClick={() => toggleStatus(s.code)}
+                    <button key={s.code} aria-pressed={on} onClick={() => toggleStatus(s.code)}
                       className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${on ? "border-sk-coral bg-sk-coral-soft text-sk-coral-dark" : "border-border bg-white text-muted-foreground hover:bg-sk-surface-muted"}`}>
                       {s.label}
                     </button>
@@ -462,7 +474,7 @@ export default function InvoicesListPage() {
                   <input type="checkbox" checked={includeVoided} onChange={(e) => setP({ voided: e.target.checked ? "1" : null })} />
                   Include voided
                 </label>
-                {(activeStatuses.length || unpaidOnly || includeVoided || from || to || period || q) ? (
+                {(activeStatuses.length || unpaidOnly || includeVoided || from || to || period || q || invoiceType) ? (
                   <button onClick={() => setParams({})} className="ml-auto text-xs text-muted-foreground hover:text-foreground">
                     Clear filters
                   </button>
