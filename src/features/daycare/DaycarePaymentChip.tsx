@@ -36,11 +36,16 @@ export function DaycarePaymentChip({
   const meta = META[payment.status];
   const { Icon } = meta;
   const amount = ["unpaid", "overdue"].includes(payment.status) ? ` ${fmtZar(payment.balanceDue)}` : "";
+  const periods = payment.periodStarts ?? (payment.periodStart ? [payment.periodStart] : []);
+  const periodLabel = periods.map((period) => new Date(`${period}T12:00:00`).toLocaleDateString("en-ZA", {
+    month: "short", year: "numeric",
+  })).join(" / ");
   const invoiceLabel = payment.invoiceNumber
     ? `${payment.invoiceNumber}${payment.invoiceCount > 1 ? ` +${payment.invoiceCount - 1}` : ""}`
     : null;
   const title = [
     "Daycare invoices only",
+    periodLabel ? `Daycare for ${periodLabel}` : null,
     invoiceLabel ? `Invoice ${invoiceLabel}` : null,
     payment.dueDate ? `Due ${dueLabel(payment.dueDate)}` : null,
     amount ? `Outstanding${amount}` : null,
@@ -52,7 +57,7 @@ export function DaycarePaymentChip({
       title={title}
     >
       <Icon className="h-3.5 w-3.5" />
-      {meta.label}{amount}
+      {periodLabel && `${periodLabel}: `}{meta.label}{amount}
     </span>
   );
 

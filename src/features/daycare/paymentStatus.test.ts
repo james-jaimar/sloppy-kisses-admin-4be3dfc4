@@ -51,6 +51,23 @@ describe("daycare payment traffic lights", () => {
     expect(only([invoice({ status: "paid", balance_due: 0 })]).status).toBe("paid");
   });
 
+  it("identifies January coverage even when payment is recorded in December", () => {
+    const status = only([invoice({ status: "paid", balance_due: 0, due_date: "2026-12-28" })]);
+    expect(status.status).toBe("paid");
+    expect(status.periodStart).toBe("2027-01-01");
+    expect(status.periodStarts).toEqual(["2027-01-01"]);
+  });
+
+  it("retains every unpaid billing month when the balance covers several invoices", () => {
+    const status = only([
+      invoice({ id: "dec", billing_period_start: "2026-12-01", due_date: "2026-12-01" }),
+      invoice({ id: "jan" }),
+    ]);
+    expect(status.periodStarts).toEqual(["2026-12-01", "2027-01-01"]);
+    expect(status.balanceDue).toBe(2200);
+    expect(status.status).toBe("overdue");
+  });
+
   it("does not treat a draft or a zero-balance draft as paid", () => {
     expect(only([invoice({ status: "draft", balance_due: 0 })]).status).toBe("draft");
   });

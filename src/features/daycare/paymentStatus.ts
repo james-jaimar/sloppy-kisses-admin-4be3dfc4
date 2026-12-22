@@ -12,6 +12,7 @@ export interface DaycarePaymentStatus {
   balanceDue: number;
   dueDate: string | null;
   periodStart: string | null;
+  periodStarts?: string[];
   invoiceCount: number;
 }
 
@@ -44,6 +45,7 @@ function fromInvoice(
     balanceDue,
     dueDate: invoice.due_date,
     periodStart: invoice.billing_period_start,
+    periodStarts: [...new Set(invoices.map((inv) => inv.billing_period_start).filter(Boolean))].sort(),
     invoiceCount: invoices.length,
   };
 }
